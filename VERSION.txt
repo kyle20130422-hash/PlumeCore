@@ -1,4 +1,5 @@
-PlumeCore Web 1.2.0
+PlumeCore Web 1.3.0
 Engine: PlumeCore2D v11.5.0
-Hub: Web 1.2.0 (workbench redesign)
-Features: Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML export, PWA.
+Hub: Web 1.3.0 (export center)
+Builder: PlumeCore Builder 0.1.0 (Windows x64)
+Features: Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML5 export, Windows EXE Builder (portable/NSIS/directory), PWA.

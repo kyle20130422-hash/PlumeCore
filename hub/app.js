@@ -47,7 +47,7 @@
   function setView(name) {
     $$('.nav-item').forEach(b => b.classList.toggle('active',b.dataset.view===name));
     $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
-    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',cloud:'雲端專案'})[name] || '專案管理';
+    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'})[name] || '專案管理';
     if (name === 'cloud') refreshCloud().catch(e => notify(e.message,'error'));
     updateInspector();
   }

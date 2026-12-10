@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PlumeCore Builder</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">PC</div>
+    <div class="brand-copy"><strong>PlumeCore Builder</strong><small>WINDOWS GAME PACKAGER · 0.1.0</small></div>
+    <div class="topbar-right"><span class="status-indicator"></span><span>本機建置環境</span></div>
+  </header>
+  <main class="workspace">
+    <section class="intro">
+      <div class="eyebrow">EXPORT WORKSPACE / WINDOWS X64</div>
+      <h1>將遊戲封裝成 Windows 程式</h1>
+      <p>匯入 PlumeCore 編輯器產生的 HTML 遊戲檔，設定視窗與發佈格式，再由本機建置工具輸出 EXE。</p>
+    </section>
+
+    <section class="panel source-panel">
+      <div class="panel-heading"><div><span class="step">01</span><strong>遊戲來源</strong></div><span class="muted">支援 .html / .htm</span></div>
+      <div class="drop-zone" id="dropZone" tabindex="0">
+        <div class="drop-symbol">HTML</div>
+        <strong id="gameFileName">將遊戲 HTML 拖曳到這裡</strong>
+        <small id="gameFileMeta">或按下方按鈕選擇由 PlumeCore 匯出的檔案</small>
+        <button class="button" id="chooseGameButton" type="button">選擇遊戲 HTML</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><span class="step">02</span><strong>程式設定</strong></div></div>
+      <div class="settings-grid">
+        <label class="field wide">遊戲名稱<input id="gameName" maxlength="70" value="我的 PlumeCore 遊戲" autocomplete="off"></label>
+        <label class="field">版本<input id="gameVersion" value="1.0.0" placeholder="1.0.0"></label>
+        <label class="field">輸出格式<select id="target">
+          <option value="portable">單檔可攜 EXE</option>
+          <option value="nsis">安裝程式 Setup.exe</option>
+          <option value="dir">未封裝資料夾</option>
+        </select></label>
+        <label class="field">視窗寬度<input id="windowWidth" type="number" min="640" max="3840" step="1" value="1280"></label>
+        <label class="field">視窗高度<input id="windowHeight" type="number" min="360" max="2160" step="1" value="720"></label>
+      </div>
+      <label class="check-row"><input type="checkbox" id="fullscreen"><span>啟動時以全螢幕顯示</span></label>
+      <div class="optional-row"><div><strong>Windows 圖示（選填）</strong><small id="iconName">未設定，使用系統預設圖示</small></div><button class="button" id="chooseIconButton" type="button">選擇 .ico</button></div>
+    </section>
+
+    <section class="panel output-panel">
+      <div class="panel-heading"><div><span class="step">03</span><strong>輸出位置</strong></div></div>
+      <div class="path-row"><div><small>建置結果資料夾</small><strong id="outputPath">載入中…</strong></div><button class="button" id="chooseOutputButton" type="button">更改位置</button></div>
+      <div class="notice"><strong>建置條件</strong><span id="nodeStatus">正在檢查 Node.js…</span><span>第一次建置需要網路下載 Electron 與 Windows 打包元件。完成後的遊戲 EXE 不需要 Node.js。</span></div>
+      <div class="actions"><button class="button primary" id="buildButton" type="button" disabled>開始建置 Windows EXE</button><button class="button" id="openOutputButton" type="button">開啟輸出資料夾</button></div>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="panel-heading"><div><span class="step">LOG</span><strong>建置紀錄</strong></div><button class="text-button" id="clearLogButton" type="button">清除</button></div>
+      <pre id="buildLog" aria-live="polite">PlumeCore Builder 已啟動。請先選擇遊戲 HTML。</pre>
+    </section>
+  </main>
+  <footer><span>PlumeCore Builder 0.1.0</span><span>本機執行 · 專案不會自動上傳</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>

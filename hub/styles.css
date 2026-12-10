@@ -25,3 +25,20 @@ body{display:grid;grid-template-columns:216px minmax(420px,1fr) 270px;overflow:h
 .engine-slot small{color:#778992;font-size:8px;line-height:1.4}.engine-slot .tag{margin-left:auto;white-space:nowrap}
 @media(max-width:1150px){body{grid-template-columns:216px minmax(400px,1fr)}.inspector{display:none}.main-area{grid-column:2}}
 @media(max-width:740px){body{display:block;height:auto;min-height:100vh;overflow:auto}.sidebar{position:sticky;top:0;z-index:10;width:auto;height:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}.main-area{height:auto;min-height:calc(100vh - 90px);margin-left:0}.inspector{display:none}.engine-future-slots{grid-template-columns:1fr}}
+
+/* Export center */
+.export-target-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.export-target{min-width:0;display:flex;align-items:center;gap:16px;padding:18px;border:1px solid var(--line);background:#171f26;border-radius:5px}
+.export-target.windows{border-color:#315a55;background:#172321}
+.export-target-mark{width:58px;height:58px;flex:none;display:grid;place-items:center;border:1px solid #315b67;background:#1b3038;border-radius:6px;color:#75d9dc;font-weight:800;font-size:13px}
+.export-target.windows .export-target-mark{border-color:#32675d;background:#1b342e;color:#8de0c2}
+.export-target-copy{flex:1;min-width:0}
+.export-target-copy h2{font-size:14px;margin:0 0 6px}
+.export-target-copy p{font-size:10px;line-height:1.7;color:#85959e;margin:0 0 8px}
+.export-steps{margin-top:18px;padding:18px;border:1px solid var(--line);background:#171f26;border-radius:5px}
+.export-steps h3{font-size:13px;margin:0 0 12px}
+.export-steps ol{padding-left:20px;margin:0;color:#c5d1d7;font-size:11px;line-height:2}
+.export-steps p{margin:12px 0 8px;color:#82919b;font-size:10px;line-height:1.7}
+.guide-link{font-size:10px;color:#8fdde0;text-decoration:none}
+@media(max-width:980px){.export-target-grid{grid-template-columns:1fr}.export-target{flex-wrap:wrap}.export-target .btn{margin-left:74px}}
+@media(max-width:680px){.export-target{align-items:flex-start;flex-wrap:wrap}.export-target-copy{min-width:calc(100% - 80px)}.export-target .btn{margin-left:74px}}

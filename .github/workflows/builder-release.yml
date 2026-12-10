@@ -1,0 +1,82 @@
+name: Build PlumeCore Builder for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "builder/**"
+      - ".github/workflows/builder-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run PlumeCore editor and Hub tests
+        run: npm test --prefix editor
+
+      - name: Install Builder dependencies
+        working-directory: builder
+        run: npm install --no-audit --no-fund
+
+      - name: Verify Builder
+        working-directory: builder
+        run: npm test
+
+      - name: Build Builder portable EXE
+        working-directory: builder
+        run: npm run dist:win:portable
+
+      - name: Package Builder source
+        shell: pwsh
+        run: |
+          $items = @(
+            "builder/package.json",
+            "builder/main.cjs",
+            "builder/preload.cjs",
+            "builder/README.md",
+            "builder/index.html",
+            "builder/START_PlumeCoreBuilder.bat",
+            "builder/BUILD_PlumeCoreBuilder_EXE.bat",
+            "builder/renderer",
+            "builder/templates",
+            "builder/scripts"
+          )
+          Compress-Archive -Path $items -DestinationPath "PlumeCoreBuilder-Source.zip" -Force
+
+      - name: Publish Builder release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plumecore-builder-v0.1.0
+          name: PlumeCore Builder 0.1.0
+          body: |
+            PlumeCore Builder 0.1.0 for Windows x64.
+
+            Assets:
+            - PlumeCore-Builder-0.1.0-x64.exe: portable Builder application.
+            - PlumeCoreBuilder-Source.zip: full Builder source and launch scripts.
+
+            Building a game requires Node.js 22+ and an internet connection for the initial Electron toolchain download.
+          files: |
+            builder/dist/PlumeCore-Builder-0.1.0-x64.exe
+            PlumeCoreBuilder-Source.zip
+          draft: false
+          prerelease: false
+          make_latest: false
+          fail_on_unmatched_files: true

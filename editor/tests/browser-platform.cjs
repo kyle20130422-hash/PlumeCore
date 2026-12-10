@@ -29,7 +29,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
-assert.ok(html.includes('匯出遊戲 (.html)'), 'Browser editor export button label is incorrect.');
+assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
+assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
+assert.ok(platform.includes('window.__PC_BROWSER_GAME_META__'), 'Windows build metadata is missing from exported game HTML.');
+assert.ok(fs.existsSync(path.join(root, '..', 'builder', 'index.html')), 'Builder landing page is missing.');
 assert.equal(manifest.start_url, './hub/index.html');
 const precacheMatch = worker.match(/const PRECACHE = (\[[^;]+\]);/);
 assert.ok(precacheMatch, 'Service worker precache list is missing.');
@@ -37,4 +40,5 @@ const precache = JSON.parse(precacheMatch[1]);
 assert.equal(new Set(precache).size, precache.length, 'Service worker precache list contains duplicate URLs.');
 assert.ok(platform.includes('body.game-mode #bottomCodeDrawer'), 'Standalone game mode does not hide the editor code drawer.');
 assert.ok(worker.includes('"editor/js/browser-platform.js"'), 'Service worker does not precache browser adapter.');
+assert.ok(worker.includes('"builder/index.html"'), 'Service worker does not precache Builder landing page.');
 console.log('PASS: PlumeCore browser platform integrity checks.');

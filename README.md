@@ -1,39 +1,40 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 已改以 HTML、CSS、JavaScript 作為正式入口。主要引擎核心沿用 PlumeCore2D v11.5.0，免安裝 Electron、NW.js 或 Node.js 即可在現代瀏覽器使用。
+PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v11.5.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
-- `index.html`：GitHub Pages 根目錄入口，直接開啟重新設計的 Hub。\n- `welcome.html`：保留原先的介紹頁。
-- `hub/index.html`：PlumeCore Hub Web，專案管理與雲端同步
-- `editor/index.html`：PlumeCore2D v11.5.0 編輯器
+- `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
+- `welcome.html`：專案介紹頁。
+- `hub/index.html`：PlumeCore Hub Web，專案管理、匯出中心與雲端同步。
+- `editor/index.html`：PlumeCore2D v11.5.0 編輯器。
+- `builder/index.html`：Windows Builder 下載與使用說明。
 
 ## 瀏覽器編輯器
 - 場景層級、組件、房間、命令、低程式碼、材質、光照、後處理、細部幾何與 PlumeCoreAI。
-- 專案 JSON 匯入／下載。
-- 專案獨立 ID 與 IndexedDB 自動儲存。
-- 匯出單檔 HTML 遊戲。
+- 專案 JSON 匯入／下載與 IndexedDB 自動儲存。
+- 匯出單檔 HTML5 遊戲，或輸出 Windows Builder 使用的建置輸入檔。
 - PWA 安裝與離線快取。
 
+## Windows EXE 匯出
+Windows 原生建置由獨立的 PlumeCore Builder 執行，不會讓公開網站取得使用者電腦的檔案權限，也不會把專案上傳到雲端。
+
+1. 編輯器按「匯出遊戲」→「匯出 Windows 建置檔」。
+2. 下載並啟動 PlumeCore Builder，選取剛匯出的 HTML。
+3. 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。
+4. 設定遊戲名稱、視窗尺寸與輸出位置，開始建置。
+
+Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩家執行完成的遊戲 EXE 不需要 Node.js。單檔可攜 EXE 會內含遊戲與 Electron/Chromium 執行環境，因此檔案較大；它不是將遊戲程式碼加密的保護措施。
+
 ## Hub Web
-- 保留 PlumeCore Hub 的深色緊湊側欄、專案清單、引擎庫與 JSON 存放區設計。
+- 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。
 
 ## Google 登入與雲端同步設定
-請先看 `hub/README.md`。需要 Supabase Project URL、Publishable Key，以及在 Supabase Auth Provider 中設定的 Google OAuth Web Client ID / Client Secret。Google Client Secret 只應放在 Supabase Dashboard，不能提交到 GitHub。
+請先看 `hub/README.md`。需要 Supabase Project URL、Publishable Key，以及 Google OAuth Web Client ID / Client Secret。Google Client Secret 只應放在 Supabase Dashboard，不能提交到 GitHub。
 
 雲端表格 SQL 位於 `supabase/migrations/202612100001_plumecore_cloud_projects.sql`。SQL 啟用 RLS，所有資料列以 `auth.uid()` 限制為登入使用者本人。
 
 ## 本機執行
-GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例如 `npx http-server .`），不要用 `file://`。編輯器主程式可在 `/editor/` 打開，Hub 在 `/hub/`。
-
-## Windows EXE
-純瀏覽器不能直接執行本機打包程式，因此此版本提供獨立 HTML 遊戲匯出。Windows EXE 會留給後續可選的雲端建置服務或本機代理，不要求所有編輯器使用者安裝 Electron / NW.js。
-
-
-## Hub Web 1.2.0
-- 左側工作區導覽、中央專案清單、右側即時專案檢視器。
-- 引擎庫列出 PlumeCore2D，以及尚未提供的 PlumeCore3D／專業工具預留槽位。
-- Pages 根目錄改為直接開啟 Hub；原先介紹頁保留於 `welcome.html`。
-- Google OAuth／雲端同步仍需自行設定 Supabase 與 Google OAuth 憑證。
+GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例如 `npx http-server .`），不要用 `file://`。編輯器主程式在 `/editor/`，Hub 在 `/hub/`。

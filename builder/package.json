@@ -1,0 +1,59 @@
+{
+  "name": "plumecore-builder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PlumeCore Windows game packaging tool",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/verify.cjs",
+    "dist:win:portable": "electron-builder --win portable --x64",
+    "dist:win:installer": "electron-builder --win nsis --x64",
+    "dist:win:all": "electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "electron-builder": "26.18.1"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  },
+  "build": {
+    "appId": "com.plumecore.builder",
+    "productName": "PlumeCore Builder",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "renderer/**/*",
+      "templates/**/*",
+      "scripts/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "PlumeCore-Builder-${version}-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "artifactName": "PlumeCore-Builder-${version}-${arch}.${ext}"
+  }
+}

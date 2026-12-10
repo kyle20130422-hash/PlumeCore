@@ -32,6 +32,10 @@ assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-pl
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
 assert.ok(platform.includes('window.__PC_BROWSER_GAME_META__'), 'Windows build metadata is missing from exported game HTML.');
+assert.ok(platform.includes("mode: 'fit'"), 'Export must preserve the editor game viewport instead of replacing it with the device aspect ratio.');
+assert.ok(platform.includes('aspect-ratio:26 / 17'), 'Exported game stage must preserve the 520x340 editor aspect ratio.');
+assert.ok(platform.includes('152.941176dvh'), 'Export stage must fit the viewport without cropping its logical aspect ratio.');
+assert.ok(platform.includes('width: Math.max(1, Math.round(Number(gameCanvas?.getAttribute(\'width\')) || 520))'), 'Export metadata must record the editor canvas logical width.');
 assert.ok(fs.existsSync(path.join(root, '..', 'builder', 'index.html')), 'Builder landing page is missing.');
 assert.equal(manifest.start_url, './hub/index.html');
 const precacheMatch = worker.match(/const PRECACHE = (\[[^;]+\]);/);

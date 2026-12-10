@@ -1,6 +1,6 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v11.5.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore Web 1.4.0 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v11.5.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
@@ -13,6 +13,7 @@ PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 Pl
 - 場景層級、組件、房間、命令、低程式碼、材質、光照、後處理、細部幾何與 PlumeCoreAI。
 - 專案 JSON 匯入／下載與 IndexedDB 自動儲存。
 - 匯出單檔 HTML5 遊戲，或輸出 Windows Builder 使用的建置輸入檔。
+- HTML5／Windows 遊戲預設固定使用編輯器 520×340 邏輯視野；不同螢幕等比例縮放並置中，避免攝影機視野隨螢幕比例改變。
 - PWA 安裝與離線快取。
 
 ## Windows EXE 匯出

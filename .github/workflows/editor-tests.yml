@@ -1,0 +1,31 @@
+name: Test PlumeCore Editor and Hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "editor/**"
+      - "supabase/**"
+      - "hub/**"
+      - ".github/workflows/editor-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run PlumeCore editor and Hub tests
+        run: npm test --prefix editor

@@ -192,7 +192,7 @@ ${embeddedScripts}
       '<section class="pc-export-window" role="dialog" aria-modal="true" aria-labelledby="pcExportTitle">' +
       '<header class="pc-export-head"><strong id="pcExportTitle">PlumeCore 匯出中心</strong><button type="button" class="pc-export-close" aria-label="關閉">×</button></header>' +
       '<div class="pc-export-body">' +
-      '<p class="pc-export-intro">選擇遊戲輸出平台。HTML 可直接在瀏覽器執行；Windows EXE 會先匯出建置輸入檔，再交由本機 PlumeCore Builder 打包。</p>' +
+      '<p class="pc-export-intro">選擇遊戲輸出平台。HTML 可直接在瀏覽器執行；Windows EXE 會先匯出建置輸入檔，再交由本機 PlumeCore Builder 打包。兩種輸出都保留編輯器 520×340 攝影機視野，依螢幕等比例縮放置中，不會因畫面比例改變可視世界範圍。</p>' +
       '<div class="pc-export-options">' +
       '<article class="pc-export-card"><h3>HTML5 網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +

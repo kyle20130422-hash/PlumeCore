@@ -3530,17 +3530,29 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           data = data || (window.__PC_STARTUP_FILE__ ? JSON.parse(fs.readFileSync(window.__PC_STARTUP_FILE__, 'utf-8')) : null);
         }
         if (!data || !Array.isArray(data.objects)) throw new Error('找不到有效的 PlumeCore 遊戲資料。');
+        const exportViewport = window.__PC_BROWSER_GAME_META__?.viewport;
+        const useFixedExportViewport = !!(exportViewport && exportViewport.mode === 'fit');
+        const logicalWidth = useFixedExportViewport
+          ? Math.max(1, Math.min(8192, Math.round(Number(exportViewport.width) || Number(canvas.getAttribute('width')) || 520)))
+          : window.innerWidth;
+        const logicalHeight = useFixedExportViewport
+          ? Math.max(1, Math.min(8192, Math.round(Number(exportViewport.height) || Number(canvas.getAttribute('height')) || 340)))
+          : window.innerHeight;
         loadProject(data);
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        canvas.width = logicalWidth;
+        canvas.height = logicalHeight;
         if (typeof syncCanvasLayers === 'function') syncCanvasLayers();
         setTimeout(() => {
           togglePlay();
           try { document.documentElement.requestFullscreen?.(); } catch(e){}
         }, 100);
         window.addEventListener('resize', () => {
-          canvas.width = window.innerWidth;
-          canvas.height = window.innerHeight;
+          // 瀏覽器匯出版本保留固定的遊戲邏輯解析度；CSS 只等比例縮放畫布，
+          // 避免螢幕比例改變後攝影機看到的世界範圍與編輯器預覽不一致。
+          if (!useFixedExportViewport) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+          }
           syncCanvasLayers();
           renderScene();
         });

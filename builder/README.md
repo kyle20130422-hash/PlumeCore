@@ -17,7 +17,7 @@ PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽�
 
 1. 在 PlumeCore 編輯器按「匯出遊戲」→「匯出 Windows 建置檔」。
 2. Builder 載入該 HTML。
-3. 設定遊戲名稱、版本、視窗寬高與可選的 Windows .ico 圖示。
+3. 設定遊戲名稱、版本、視窗寬高與可選的 Windows .ico 圖示。遊戲內部仍維持編輯器的 520×340 邏輯攝影機視野，顯示時依視窗等比例縮放置中。
 4. 選擇輸出格式：
    - 單檔可攜 EXE：適合直接分享；第一次啟動會從 EXE 內部解出執行所需檔案。
    - 安裝程式 Setup.exe：提供安裝流程、開始功能表與桌面捷徑。

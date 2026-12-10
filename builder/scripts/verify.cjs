@@ -15,7 +15,7 @@ for (const [name, source] of [['main.cjs', main], ['preload.cjs', preload], ['ga
   new vm.Script(source, { filename: name });
 }
 assert.equal(packageJson.version, '0.1.0');
-assert.equal(packageJson.dependencies.electron, '45.7.0');
+assert.equal(packageJson.devDependencies.electron, '45.7.0');
 assert.equal(packageJson.dependencies['electron-builder'], '26.18.1');
 assert.ok(main.includes("target === 'dir'") && main.includes("'portable', 'nsis', 'dir'"));
 assert.ok(main.includes('Node.js 22') && main.includes('resolveBuilderCli'));

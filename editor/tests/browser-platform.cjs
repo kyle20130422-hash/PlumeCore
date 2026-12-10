@@ -24,7 +24,7 @@ for (const file of syntaxFiles) {
 const engineFiles = [...platform.matchAll(/'((?:js|css|assets|native)\/[^']+)'/g)].map(match => match[1]);
 for (const file of engineFiles) assert.ok(fs.existsSync(path.join(root, file)), `Missing browser export dependency: ${file}`);
 assert.ok(core.includes("let startupProjectData = (window.__PC_BROWSER_GAME_DATA__"), 'Standalone browser game data is not detected before engine boot.');
-assert.ok(core.includes('if (IS_NWJS) {\n          const fs = require(\'fs\');'), 'Native file access must remain guarded by NW.js detection.');
+assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Native file access must remain guarded by NW.js detection.');
 assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, json)'), 'Autosave does not write to IndexedDB.');
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');

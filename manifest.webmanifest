@@ -1,25 +1,19 @@
 {
   "id": "./",
-  "name": "PlumeCore — 瀏覽器原生 2D 遊戲引擎",
+  "name": "PlumeCore Hub — 瀏覽器原生遊戲引擎工作台",
   "short_name": "PlumeCore",
-  "description": "直接在瀏覽器建立 2D 遊戲。支援場景、組件、物理、房間、材質、光照、AI 與 HTML 遊戲匯出。",
+  "description": "管理 PlumeCore 專案、引擎版本與瀏覽器儲存，並直接開啟 PlumeCore2D 編輯器。",
   "lang": "zh-TW",
   "start_url": "./hub/index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#11131b",
-  "theme_color": "#11131b",
+  "background_color": "#10151a",
+  "theme_color": "#10151a",
   "icons": [
     {
-      "src": "./logo-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./logo-512.png",
-      "sizes": "512x512",
+      "src": "./editor/assets/plumecore.png",
+      "sizes": "256x256",
       "type": "image/png",
       "purpose": "any maskable"
     }

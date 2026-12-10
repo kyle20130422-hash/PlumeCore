@@ -3,7 +3,7 @@
 PlumeCore 已改以 HTML、CSS、JavaScript 作為正式入口。主要引擎核心沿用 PlumeCore2D v11.5.0，免安裝 Electron、NW.js 或 Node.js 即可在現代瀏覽器使用。
 
 ## 入口
-- `index.html`：PlumeCore 官方首頁
+- `index.html`：GitHub Pages 根目錄入口，直接開啟重新設計的 Hub。\n- `welcome.html`：保留原先的介紹頁。
 - `hub/index.html`：PlumeCore Hub Web，專案管理與雲端同步
 - `editor/index.html`：PlumeCore2D v11.5.0 編輯器
 
@@ -30,3 +30,10 @@ GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例
 
 ## Windows EXE
 純瀏覽器不能直接執行本機打包程式，因此此版本提供獨立 HTML 遊戲匯出。Windows EXE 會留給後續可選的雲端建置服務或本機代理，不要求所有編輯器使用者安裝 Electron / NW.js。
+
+
+## Hub Web 1.2.0
+- 左側工作區導覽、中央專案清單、右側即時專案檢視器。
+- 引擎庫列出 PlumeCore2D，以及尚未提供的 PlumeCore3D／專業工具預留槽位。
+- Pages 根目錄改為直接開啟 Hub；原先介紹頁保留於 `welcome.html`。
+- Google OAuth／雲端同步仍需自行設定 Supabase 與 Google OAuth 憑證。

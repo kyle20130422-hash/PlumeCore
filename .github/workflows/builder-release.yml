@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "builder/**"
+      - "editor/tests/**"
       - ".github/workflows/builder-release.yml"
   workflow_dispatch:
 

@@ -5,7 +5,7 @@
   const ENGINE_DB = 'PlumeCoreBrowser', ENGINE_STORE = 'projects';
   const PROJECT_INDEX_KEY = 'projects-index-v1';
   const SUPABASE_CONFIG_KEY = 'supabase-config-v1';
-  const state = { projects: [], client: null, user: null, config: null, cloud: [], toastTimer: 0 };
+  const state = { projects: [], selectedProjectId: null, client: null, user: null, config: null, cloud: [], toastTimer: 0 };
 
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
@@ -49,9 +49,29 @@
     $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
     $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',cloud:'雲端專案'})[name] || '專案管理';
     if (name === 'cloud') refreshCloud().catch(e => notify(e.message,'error'));
+    updateInspector();
   }
-  function updateStorage() { $('#projectTotal').textContent = `${state.projects.length} 個專案`; $('#storageProjectCount').textContent = state.projects.length; $('#storageMini').textContent = `${state.projects.length} 個專案 · IndexedDB`; $('#storageCloudState').textContent = state.user ? '已登入' : '尚未登入'; }
-  function visibleProjects() {
+  function updateStorage() {
+    $('#projectTotal').textContent = `${state.projects.length} 個專案`;
+    $('#storageProjectCount').textContent = state.projects.length;
+    $('#storageMini').textContent = `${state.projects.length} 個專案 · IndexedDB`;
+    $('#storageCloudState').textContent = state.user ? '已登入' : '尚未登入';
+    updateInspector();
+  }
+  function selectedProject() { return state.projects.find(p => p.id === state.selectedProjectId) || state.projects[0] || null; }
+  function updateInspector() {
+    const p = selectedProject();
+    if (!$('#inspectorProjectName')) return;
+    $('#inspectorProjectName').textContent = p ? p.name : '尚未選取專案';
+    $('#inspectorProjectDescription').textContent = p ? (p.description || '尚未填寫專案簡介。') : '從專案清單選取項目，查看資訊與快速操作。';
+    $('#inspectorEngine').textContent = 'PlumeCore2D';
+    $('#inspectorVersion').textContent = p ? 'v' + (p.engineVersion || '11.5.0') : 'v11.5.0';
+    $('#inspectorUpdated').textContent = p ? dateLabel(p.updatedAt) : '—';
+    $('#inspectorSaveState').textContent = p ? (p.cloudAt ? '已同步雲端' : '本機 IndexedDB') : '—';
+    $('#inspectorOpenBtn').disabled = !p;
+    $('#inspectorExportBtn').disabled = !p;
+  }
+    function visibleProjects() {
     const q = $('#projectSearch').value.trim().toLocaleLowerCase(), sort = $('#projectSort').value;
     const arr = state.projects.filter(p => !q || `${p.name} ${p.description||''}`.toLocaleLowerCase().includes(q));
     if (sort === 'name') arr.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW'));
@@ -61,29 +81,41 @@
   }
   function renderProjects() {
     const list = visibleProjects();
-    $('#projectList').innerHTML = list.map(p => `<article class="project-row" data-id="${escapeHtml(p.id)}"><div class="project-name"><div class="project-icon">PC</div><div class="project-copy"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.description || '尚未填寫專案簡介')}</small></div></div><div class="project-engine">PlumeCore2D v11.5.0</div><div class="project-date">${escapeHtml(dateLabel(p.updatedAt))}</div><div class="project-size">${escapeHtml(p.cloudAt ? '已同步雲端' : '本機')}</div><div class="row-actions"><button class="open" data-action="open">開啟</button><button data-action="more">···</button></div></article>`).join('');
-    $('#emptyState').hidden = state.projects.length !== 0; $('#projectList').hidden = state.projects.length === 0;
+    if (!state.selectedProjectId && list.length) state.selectedProjectId = list[0].id;
+    if (state.selectedProjectId && !state.projects.some(p => p.id === state.selectedProjectId)) state.selectedProjectId = state.projects[0]?.id || null;
+    $('#projectList').innerHTML = list.map(p => {
+      const selected = p.id === state.selectedProjectId ? ' selected' : '';
+      return '<article class="project-row'+selected+'" data-id="'+escapeHtml(p.id)+'" tabindex="0"><div class="project-name"><div class="project-icon">PC</div><div class="project-copy"><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.description || '尚未填寫專案簡介')+'</small></div></div><div class="project-engine">PlumeCore2D v'+escapeHtml(p.engineVersion||'11.5.0')+'</div><div class="project-date">'+escapeHtml(dateLabel(p.updatedAt))+'</div><div class="project-size">'+escapeHtml(p.cloudAt ? '已同步雲端' : '本機')+'</div><div class="row-actions"><button class="open" data-action="open">開啟</button><button data-action="more">···</button></div></article>';
+    }).join('');
+    $('#emptyState').hidden = state.projects.length !== 0;
+    $('#projectList').hidden = state.projects.length === 0;
+    $('#projectList').querySelectorAll('.project-row').forEach(row => {
+      const select = () => { state.selectedProjectId = row.dataset.id; renderProjects(); };
+      row.addEventListener('click',event=>{if(!event.target.closest('button'))select();});
+      row.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.target.closest('button')){event.preventDefault();select();}});
+    });
     $('#projectList').querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>openEditor(b.closest('[data-id]').dataset.id)));
     $('#projectList').querySelectorAll('[data-action="more"]').forEach(b=>b.addEventListener('click',()=>projectMenu(b.closest('[data-id]').dataset.id,b)));
+    updateInspector();
   }
-  function projectMenu(projectId,anchor) {
+    function projectMenu(projectId,anchor) {
     const p = state.projects.find(x=>x.id===projectId); if (!p) return;
     const choice = prompt(`專案：${p.name}\n輸入 1 匯出 JSON、2 重新命名、3 同步到雲端、4 從 Hub 清單移除`,'1');
     if (choice==='1') exportProject(projectId).catch(e=>notify(e.message,'error'));
     if (choice==='2') { const name=prompt('新的專案名稱：',p.name); if(name?.trim()){p.name=name.trim();p.updatedAt=new Date().toISOString();saveProjects().catch(e=>notify(e.message,'error'));} }
     if (choice==='3') syncProject(projectId).catch(e=>notify(e.message,'error'));
-    if (choice==='4' && confirm('從 Hub 清單移除？瀏覽器中既有的引擎存檔不會被刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId);saveProjects().catch(e=>notify(e.message,'error')); }
+    if (choice==='4' && confirm('從 Hub 清單移除？瀏覽器中既有的引擎存檔不會被刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId); if(state.selectedProjectId===projectId)state.selectedProjectId=state.projects[0]?.id||null;saveProjects().catch(e=>notify(e.message,'error')); }
   }
   async function createProject() {
     const name=$('#newProjectName').value.trim(), description=$('#newProjectDescription').value.trim();
     if(!name){notify('請輸入專案名稱。','error');return;}
     const project={id:id(),name,description,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'11.5.0'};
-    state.projects.unshift(project); await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」。`); openEditor(project.id);
+    state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」。`); openEditor(project.id);
   }
-  function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
+  function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
   async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'11.5.0'}; await writeProjectData(project.id,data);state.projects.unshift(project);await saveProjects();notify(`已匯入「${project.name}」。`); }
+  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'11.5.0'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」。`); }
 
   function loadConfig() { try { state.config=JSON.parse(localStorage.getItem('PlumeCore.SupabaseConfig')||'null'); } catch(_) { state.config=null; } $('#supabaseUrl').value=state.config?.url||''; $('#supabaseKey').value=state.config?.key||''; }
   function saveConfig() { const url=$('#supabaseUrl').value.trim().replace(/\/$/,''),key=$('#supabaseKey').value.trim(); if(!/^https:\/\/[\w.-]+\.supabase\.co$/.test(url)||!key){notify('請輸入有效的 HTTPS Supabase URL 與 Publishable Key。','error');return;} state.config={url,key};localStorage.setItem('PlumeCore.SupabaseConfig',JSON.stringify(state.config));initSupabase();notify('雲端連線設定已儲存於此瀏覽器。'); }
@@ -134,6 +166,8 @@
 
   function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
   function closeModal(){$('#modalBackdrop').hidden=true;}
+  $('#inspectorOpenBtn').addEventListener('click',()=>{const p=selectedProject();if(p)openEditor(p.id);});
+  $('#inspectorExportBtn').addEventListener('click',()=>{const p=selectedProject();if(p)exportProject(p.id).catch(e=>notify(e.message,'error'));});
   $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));

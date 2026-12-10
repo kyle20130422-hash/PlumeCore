@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(PlumeCoreMaterialCore LANGUAGES CXX)
+add_library(plume_material_core STATIC material_core.cpp)
+target_compile_features(plume_material_core PUBLIC cxx_std_17)
+set_target_properties(plume_material_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_executable(material_core_smoke material_core_smoke.cpp)
+target_link_libraries(material_core_smoke PRIVATE plume_material_core)

@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11131b">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../logo-192.png">
+  <title>PlumeCore Web｜瀏覽器原生 2D 遊戲引擎 v11.5.0</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+
+  <header>
+    <div class="logo"><img id="plumeLogo" src="assets/plumecore.png" alt="PlumeCore"><img id="projectIconPreview" alt="專案圖示">PlumeCore</div>
+    <div class="header-actions">
+      <select id="roomSelect" title="目前房間" onchange="RoomSystem.switchRoom(this.value)"></select>
+      <button class="btn-tool-small" onclick="addRoom()">＋房間</button>
+      <button class="btn-tool-small" onclick="editCurrentRoom()">房間設定</button>
+      <button class="btn-tool-small" onclick="chooseProjectIcon()">🖼 專案圖示</button>
+      <button class="btn-tool-small" id="hubProjectConnectBtn" onclick="connectHubProjectFolder()" hidden>☁ 連接 Hub 專案</button>
+      <span id="hubProjectSyncStatus" class="hub-project-sync-status" hidden>尚未連接專案資料夾</span>
+      <button class="btn-tool-small" id="webInstallBtn" type="button" hidden>安裝 PlumeCore</button>
+      <button class="btn-tool-small" onclick="editActionMap()">🎮 按鍵映射</button>
+      <button class="btn-file" onclick="openProject()">📂 開啟專案 (JSON)</button>
+      <button class="btn-file" onclick="exportGame()">🎮 匯出遊戲 (.html)</button>
+      <button class="btn-file" onclick="downloadProject()">📥 下載 JSON</button>
+      <button id="playBtn" class="btn-play" onclick="togglePlay()">▶ Play (播放遊戲)</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="hierarchy">
+      <div class="panel-header">
+        <span>場景層級</span>
+        <button class="btn-add" onclick="openAddComponentModal()">＋ 新增組件</button>
+      </div>
+      <div id="object-tree"></div>
+      <div id="plumeAIHierarchyItem" class="tree-item ai-hierarchy-item" role="button" tabindex="0" aria-label="選取 PlumeCoreAI" onclick="selectPlumeCoreAI()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPlumeCoreAI();}">
+        <span class="ai-hierarchy-icon">✦</span><span>PlumeCoreAI</span><span class="ai-hierarchy-tag">AI</span>
+      </div>
+    </section>
+
+    <section id="viewport">
+      <div id="viewport-toolbar">
+        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button>
+        <button class="tool-btn ui-toolbar-entry" id="openUieditorBtn" onclick="openUIEditorForSelection()">▤ UI 介面</button>
+        <div class="camera-zoom-controls" aria-label="編輯攝影機縮放">
+          <button class="tool-btn" onclick="adjustCameraZoom(0.9)" title="縮小">−</button>
+          <span id="cameraZoomReadout">100%</span>
+          <button class="tool-btn" onclick="adjustCameraZoom(1.1)" title="放大">＋</button>
+        </div>
+        <button class="tool-btn" id="cameraSettingsBtn" onclick="toggleCameraPanel()">🎥 攝影機</button>
+        <div id="cameraPanel" class="viewport-popover">
+          <div class="lighting-panel-title">攝影機設定</div>
+          <div class="lighting-panel-row"><label for="editorCameraZoom">編輯視角</label><input type="range" id="editorCameraZoom" min="0.2" max="5" step="0.05" value="1" oninput="updateEditorCameraZoom()"><span id="editorCameraZoomVal">100%</span></div>
+          <div class="lighting-panel-row"><label for="gameCameraZoom">遊戲視角</label><input type="range" id="gameCameraZoom" min="0.2" max="5" step="0.05" value="1" oninput="updateGameCameraZoom()"><span id="gameCameraZoomVal">100%</span></div>
+          <div class="screen-effects-actions"><button class="tool-btn" onclick="resetGameCameraZoom()">重置遊戲縮放</button></div>
+          <div class="lighting-panel-hint">編輯視角與遊戲視角分開保存；滾輪／＋－控制編輯視角，遊戲視角在執行時使用。</div>
+        </div>
+        <button class="tool-btn active" id="gridToggle" onclick="toggleGrid()">📐 網格</button>
+        <button class="tool-btn" id="lightingToggle" onclick="toggleLighting()">☀ 光照關閉</button>
+        <button class="tool-btn" id="lightingSettingsBtn" onclick="toggleLightingPanel()">光照設定</button>
+        <div id="lightingPanel" class="viewport-popover">
+          <div class="lighting-panel-title">場景光照</div>
+          <div class="lighting-panel-row"><label for="ambientIntensity">環境光</label><input type="range" id="ambientIntensity" min="0.05" max="1" step="0.01" value="0.32" oninput="updateLightingSettings()"><span id="ambientIntensityVal">32%</span></div>
+          <div class="lighting-panel-row"><label for="ambientColor">環境色</label><input type="color" id="ambientColor" value="#ffffff" oninput="updateLightingSettings()"></div>
+          <div class="lighting-panel-row"><label>陰影投射</label><input type="checkbox" id="lightingShadows" checked onchange="updateLightingSettings()"></div>
+          <div class="lighting-panel-hint">物件可在材質中關閉投影；半透明物件會透出部分光線。</div>
+        </div>
+        <button class="tool-btn" id="screenEffectsSettingsBtn" onclick="toggleScreenEffectsPanel()">📺 畫面特效</button>
+        <div id="screenEffectsPanel" class="viewport-popover">
+          <div class="lighting-panel-title">攝影機畫面特效</div>
+          <div class="lighting-panel-row"><label for="screenEffectsEnabled">啟用特效</label><input type="checkbox" id="screenEffectsEnabled" onchange="updateScreenEffectsSettings()"></div>
+          <div class="lighting-panel-row"><label for="screenEffectsIntensity">整體強度</label><input type="range" id="screenEffectsIntensity" min="0" max="1" step="0.01" value="1" oninput="updateScreenEffectsSettings()"><span id="screenEffectsIntensityVal">100%</span></div>
+          <div class="lighting-panel-row"><label for="screenEffectsPreview">編輯時預覽</label><input type="checkbox" id="screenEffectsPreview" onchange="updateScreenEffectsSettings()"></div>
+          <div class="lighting-panel-row"><label for="screenEffectsPreset">效果預設</label><select id="screenEffectsPreset"><option value="none" selected>無特效（原始遊戲畫面）</option><option value="crt">老舊電視機 CRT</option><option value="scanlines">掃描線</option><option value="line_gaps">線條空缺</option><option value="monitor">黑白監視器</option><option value="sepia">復古暖色</option><option value="glitch">訊號故障</option></select></div>
+          <div class="screen-effects-actions"><button class="tool-btn" onclick="applyScreenEffectPreset()">套用預設</button><button class="tool-btn" onclick="clearScreenEffects()">無特效</button><button class="tool-btn" onclick="importScreenEffects()">匯入特效</button><button class="tool-btn" onclick="exportScreenEffects()">匯出特效</button></div>
+          <pre id="screenEffectsList" class="screen-effects-list">尚未加入特效</pre>
+          <div class="lighting-panel-hint">特效只處理遊戲畫面層；UI 畫布位於特效層上方，不會被濾鏡或掃描線影響。</div>
+        </div>
+      </div>
+      <div id="canvasStage">
+        <canvas id="gameCanvas" class="post-process-source" width="520" height="340"></canvas>
+        <canvas id="postProcessCanvas" class="canvas-overlay" width="520" height="340" aria-hidden="true"></canvas>
+        <canvas id="uiCanvas" class="canvas-overlay" width="520" height="340" aria-hidden="true"></canvas>
+      </div>
+      <input id="screenEffectImportInput" type="file" accept=".json,.plumefx.json,application/json" hidden>
+
+      <div id="console-wrapper">
+        <div id="console-header">
+          <span id="console-status">✔ 系統正常</span>
+          <button id="console-clear" onclick="clearConsole()">清除</button>
+        </div>
+        <div id="console-box"></div>
+      </div>
+    </section>
+
+    <section id="inspector">
+      <div class="panel-header" id="inspectorPanelHeader">屬性檢查器</div>
+      <div id="inspector-content" style="display:none; flex-direction:column; gap:10px; height:100%;">
+
+        <div class="prop-group">
+          <div class="prop-row"><label>名稱</label><input type="text" id="propName" oninput="updateCommonProps()"></div>
+          <div class="prop-row"><label>全域物件</label><input type="checkbox" id="propIsGlobal" onchange="updateCommonProps()" title="全域物件會跨房間保留並可被其他房間存取"></div>
+          <div class="comp-tip" id="propNodeTypeTip">類型：Node</div>
+        </div>
+
+        <div class="prop-group material-inspector" id="props-material-group" style="display:none;">
+          <label style="color:#d7b46a;font-weight:bold;">🎨 材質細部編輯</label>
+          <div class="prop-row"><label>材質模型</label><select id="propMaterialModel" onchange="updateMaterialModel()">
+            <option value="standard">標準 Standard</option><option value="mirror">鏡面 Mirror</option><option value="emissive">強光 Emissive</option>
+            <option value="glass">玻璃 Glass</option><option value="metal">金屬 Metallic</option><option value="matte">霧面 Matte</option><option value="frosted">磨砂玻璃 Frosted</option>
+          </select></div>
+          <div class="prop-row"><label>不透明度</label><input type="range" id="propMaterialOpacity" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialOpacityVal" class="value-readout">100%</span></div>
+          <div class="prop-row"><label>粗糙度</label><input type="range" id="propMaterialRoughness" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialRoughnessVal" class="value-readout">55%</span></div>
+          <div class="prop-row"><label>金屬度</label><input type="range" id="propMaterialMetallic" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialMetallicVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>反射率</label><input type="range" id="propMaterialReflectivity" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialReflectivityVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>折射率 IOR</label><input type="range" id="propMaterialIor" min="1" max="2.5" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialIorVal" class="value-readout">1.45</span></div>
+          <div class="prop-row"><label>折射強度</label><input type="range" id="propMaterialRefraction" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialRefractionVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>透射率</label><input type="range" id="propMaterialTransmission" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialTransmissionVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>霧化</label><input type="range" id="propMaterialFrost" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialFrostVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>厚度</label><input type="range" id="propMaterialThickness" min="0" max="5" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialThicknessVal" class="value-readout">0.15</span></div>
+          <div class="prop-row"><label>材質色調</label><input type="color" id="propMaterialTint" value="#ffffff" oninput="updateMaterialProps()"></div>
+          <div class="prop-row"><label>自發光</label><input type="range" id="propMaterialEmission" min="0" max="8" step="0.05" oninput="updateMaterialProps()"><span id="propMaterialEmissionVal" class="value-readout">0</span></div>
+          <div class="prop-row"><label>發光顏色</label><input type="color" id="propMaterialEmissionColor" value="#ffffff" oninput="updateMaterialProps()"></div>
+          <div class="prop-row"><label>發光半徑</label><input type="range" id="propMaterialGlowRadius" min="0" max="160" step="1" oninput="updateMaterialProps()"><span id="propMaterialGlowRadiusVal" class="value-readout">12</span></div>
+          <div class="prop-row"><label>透明塗層</label><input type="range" id="propMaterialClearcoat" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialClearcoatVal" class="value-readout">0%</span></div>
+          <div class="prop-row"><label>塗層粗糙度</label><input type="range" id="propMaterialClearcoatRoughness" min="0" max="1" step="0.01" oninput="updateMaterialProps()"><span id="propMaterialClearcoatRoughnessVal" class="value-readout">25%</span></div>
+          <div class="prop-row"><label>鏡面模糊</label><input type="range" id="propMaterialMirrorBlur" min="0" max="24" step="0.1" oninput="updateMaterialProps()"><span id="propMaterialMirrorBlurVal" class="value-readout">0</span></div>
+          <div class="prop-row"><label>折射偏移 X</label><input type="range" id="propMaterialDistortionX" min="-32" max="32" step="0.5" oninput="updateMaterialProps()"><span id="propMaterialDistortionXVal" class="value-readout">0</span></div>
+          <div class="prop-row"><label>折射偏移 Y</label><input type="range" id="propMaterialDistortionY" min="-32" max="32" step="0.5" oninput="updateMaterialProps()"><span id="propMaterialDistortionYVal" class="value-readout">0</span></div>
+          <div class="prop-row"><label>投射陰影</label><input type="checkbox" id="propMaterialCastsShadow" checked onchange="updateMaterialProps()"></div>
+          <div class="prop-row"><label>混合模式</label><select id="propMaterialBlend" onchange="updateMaterialProps()">
+            <option value="normal">正常</option><option value="add">加亮（Add）</option><option value="screen">濾色（Screen）</option><option value="multiply">相乘（Multiply）
+          </select></div>
+          <div class="hint">鏡面／玻璃為 2D 螢幕空間材質效果；不會改變碰撞輪廓。所有參數保存於專案 JSON。</div>
+        </div>
+
+        <div class="prop-group" id="props-light-group" style="display:none;">
+          <label style="color:#ffdc82;font-weight:bold;">☀ 2D 點光源</label>
+          <div class="prop-row"><label>Local X</label><input type="number" id="propLightX" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>Local Y</label><input type="number" id="propLightY" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>光源顏色</label><input type="color" id="propLightColor" value="#fff0c2" oninput="updateComponentProp()"></div>
+          <div class="prop-row">
+            <label>照射半徑</label>
+            <input type="range" id="propLightRadius" min="16" max="1600" step="4" oninput="updateComponentProp()">
+            <span id="propLightRadiusVal" class="value-readout">180</span>
+          </div>
+          <div class="prop-row">
+            <label>光照強度</label>
+            <input type="range" id="propLightIntensity" min="0" max="1.5" step="0.01" oninput="updateComponentProp()">
+            <span id="propLightIntensityVal" class="value-readout">90%</span>
+          </div>
+          <div class="prop-row"><label>啟用光源</label><input type="checkbox" id="propLightEnabled" checked onchange="updateComponentProp()"></div>
+          <div class="comp-tip">光源會跟隨父節點移動；半徑使用場景座標單位。</div>
+        </div>
+
+        <div class="prop-group" id="props-main-group" style="display:none;">
+          <div class="prop-row"><label>Local X</label><input type="number" id="propX" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Local Y</label><input type="number" id="propY" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Width</label><input type="number" id="propW" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Height</label><input type="number" id="propH" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Color</label><input type="color" id="propColor" oninput="updateCurrentObj()"></div>
+          <div class="prop-row">
+            <label>點擊觸發</label>
+            <input type="checkbox" id="propClickTrigger" onchange="updateCurrentObj()" title="勾選後，遊戲中滑鼠左鍵點擊此物件會執行其 JS 腳本">
+          </div>
+          <div class="hint">🖱️ 勾選「點擊觸發」→ 遊戲中點擊此物件會執行它的腳本</div>
+        </div>
+
+        <div class="prop-group" id="props-shapetext-group" style="display:none;">
+          <label style="color:#a78bfa; font-weight:bold;">📝 子文字設定</label>
+          <div class="prop-row"><label>Local X</label><input type="number" id="propSTX" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Local Y</label><input type="number" id="propSTY" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>文字內容</label><input type="text" id="propSTText" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>字體大小</label><input type="number" id="propSTSize" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>顏色</label><input type="color" id="propSTColor" oninput="updateCurrentObj()"></div>
+        </div>
+
+        <div class="prop-group" id="props-shapesprite-group" style="display:none;">
+          <label style="color:#f472b6; font-weight:bold;">🖼️ 子物品設定</label>
+          <div class="prop-row"><label>Local X</label><input type="number" id="propSSX" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Local Y</label><input type="number" id="propSSY" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Width</label><input type="number" id="propSSW" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>Height</label><input type="number" id="propSSH" oninput="updateCurrentObj()"></div>
+          <button class="btn-file" style="width:100%; padding:6px;" onclick="uploadSpriteFile()">📁 上傳圖片</button>
+          <div class="app-preview-box" id="ss-preview">尚未上傳圖片</div>
+        </div>
+
+        <div class="prop-group" id="props-wasd-group" style="display:none;">
+          <label style="color:#81c784; font-weight:bold;">🎮 移動組件設定</label>
+          <div class="prop-row"><label>移動速度</label><input type="number" id="propWasdSpeed" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>左移按鍵</label><input type="text" id="propMoveLeft" oninput="updateComponentProp()" placeholder="A"></div>
+          <div class="prop-row"><label>右移按鍵</label><input type="text" id="propMoveRight" oninput="updateComponentProp()" placeholder="D"></div>
+          <div class="prop-row"><label>上移按鍵</label><input type="text" id="propMoveUp" oninput="updateComponentProp()" placeholder="W"></div>
+          <div class="prop-row"><label>下移按鍵</label><input type="text" id="propMoveDown" oninput="updateComponentProp()" placeholder="S"></div>
+          <div class="comp-tip" id="wasdModeTip">模式：未偵測</div>
+        </div>
+
+        <div class="prop-group" id="props-gravity-group" style="display:none;">
+          <label style="color:#81c784; font-weight:bold;">⚓ 重力設定</label>
+          <div class="prop-row"><label>重力大小</label><input type="number" id="propGravity" oninput="updateComponentProp()"></div>
+        </div>
+
+        <div class="prop-group" id="props-jump-group" style="display:none;">
+          <label style="color:#81c784; font-weight:bold;">🐆 跳躍組件設定</label>
+          <div class="prop-row"><label>跳躍力度</label><input type="number" id="propJumpForce" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>跳躍按鍵</label><input type="text" id="propJumpKeys" oninput="updateComponentProp()" placeholder="Space,W,ArrowUp"></div>
+          <div class="hint">多個按鍵以逗號分隔；跳躍方向由重力組件決定。</div>
+        </div>
+
+        <div class="prop-group" id="props-bounce-group" style="display:none;">
+          <label style="color:#81c784; font-weight:bold;">⚡ 邊界彈跳設定</label>
+          <div class="prop-row"><label>水平速度</label><input type="number" id="propBounceX" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>垂直速度</label><input type="number" id="propBounceY" oninput="updateComponentProp()"></div>
+        </div>
+
+        <div class="prop-group" id="props-particle-group" style="display:none;">
+          <label style="color:#ff9800; font-weight:bold;">✨ 粒子系統設定</label>
+          <div class="prop-row">
+            <label>模式</label>
+            <select id="propParticleMode" onchange="updateComponentProp()">
+              <option value="burst">爆發（觸發一次）</option>
+              <option value="continuous">持續（一直噴）</option>
+            </select>
+          </div>
+          <div class="prop-row" id="particle-trigger-row">
+            <label>觸發方式</label>
+            <input type="text" id="propParticleTrigger" oninput="updateComponentProp()" placeholder="W / [Touch]" style="font-family:Consolas;">
+          </div>
+          <div class="hint" id="particle-trigger-hint">
+            <b style="color:#4ec9b0;">可填：</b><br>
+            • <code>W</code> 鍵盤單鍵<br>
+            • <code>[Touch]</code> 碰觸世界邊界<br>
+            • <code>[Touch the wall]</code> 碰觸任意碰撞箱<br>
+            • <code>[Touch the wall(名稱)]</code> 碰觸指定名稱碰撞箱<br>
+            • 後方可加 <code>[1]</code> 持續 N 秒後停止（持續模式）
+          </div>
+          <div class="prop-row">
+            <label>形狀</label>
+            <select id="propParticleShape" onchange="updateComponentProp()">
+              <option value="square">■ 正方形</option>
+              <option value="circle">● 圓形</option>
+              <option value="triangle">▲ 三角形</option>
+            </select>
+          </div>
+          <div class="prop-row"><label>粒子數量</label><input type="number" id="propParticleCount" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>噴射速度</label><input type="number" id="propParticleSpeed" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>存活時間</label><input type="number" id="propParticleLifetime" step="0.1" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>粒子大小</label><input type="number" id="propParticleSize" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>顏色</label><input type="color" id="propParticleColor" oninput="updateComponentProp()"></div>
+          <div class="prop-row">
+            <label>發射位置</label>
+            <select id="propParticleOrigin" onchange="updateComponentProp()">
+              <option value="center">中心（預設）</option>
+              <option value="custom">自訂偏移</option>
+            </select>
+          </div>
+          <div class="prop-row" id="particle-origin-row" style="display:none;">
+            <label>Offset X</label>
+            <input type="number" id="propParticleOriginX" oninput="updateComponentProp()">
+          </div>
+          <div class="prop-row" id="particle-origin-y-row" style="display:none;">
+            <label>Offset Y</label>
+            <input type="number" id="propParticleOriginY" oninput="updateComponentProp()">
+          </div>
+          <div class="hint">💡 自訂偏移 = 父節點左上角 + (OffsetX, OffsetY)</div>
+          <div class="prop-row" id="particle-interval-row">
+            <label>噴射間隔(s)</label>
+            <input type="number" id="propParticleInterval" step="0.1" oninput="updateComponentProp()">
+          </div>
+          <div class="comp-tip">💡 粒子預設四散。若要在粒子下方新增「重力」子組件，粒子才會往下掉</div>
+        </div>
+
+        <div class="prop-group" id="props-collider-group" style="display:none;">
+          <div class="comp-tip">🧱 可編輯碰撞輪廓，支援自訂角點、直線與弧線。</div>
+          <button class="btn-file" style="width:100%;padding:7px;" onclick="openCollisionEditor()">⬡ 編輯碰撞輪廓</button>
+        </div>
+
+        <div class="prop-group" id="props-camera-group" style="display:none;">
+          <label style="color:#4ec9b0; font-weight:bold;">🎥 攝影機偏移</label>
+          <div class="prop-row"><label>Offset X</label><input type="number" id="propCamOffX" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>Offset Y</label><input type="number" id="propCamOffY" oninput="updateComponentProp()"></div>
+          <div class="prop-row"><label>縮放倍率</label><input type="number" id="propCamZoom" min="0.2" max="5" step="0.05" oninput="updateComponentProp()"></div>
+          <div class="hint">正值 = 畫面往右下移 · 負值 = 畫面往左上移。縮放倍率會在遊戲執行時套用。</div>
+        </div>
+        <div class="prop-group" id="props-ui-edit-group" style="display:none;">
+          <label style="color:#78c8e8;font-weight:bold;">▤ UI 版面</label>
+          <div class="comp-tip">UI 使用螢幕座標，不受攝影機移動、縮放或遊戲畫面特效影響。</div>
+          <div id="uiDynamicInspectorFields" class="ui-dynamic-inspector-fields"></div>
+          <button class="btn-file" style="width:100%;padding:7px;" onclick="openUIEditorForSelection()">▤ 開啟 UI 細部編輯器</button>
+        </div>
+
+        <div class="prop-group" id="props-worldbounds-group" style="display:none;">
+          <label style="color:#4ec9b0; font-weight:bold;">🗺️ 世界邊界 (多場景)</label>
+          <div class="comp-tip">
+            世界範圍 = 父節點的「全域位置 + 寬高」。<br>
+            每個掛有此組件的節點 = 一個獨立世界。<br>
+            多個世界可並排構成多場景，玩家能穿越邊界。
+          </div>
+          <div class="comp-tip" id="worldBoundsInfo">🌍 目前世界數量：1</div>
+        </div>
+
+        <div class="prop-group" id="props-appearance-group" style="display:none;">
+          <label style="color:#ff9800; font-weight:bold;">🎨 外觀設定</label>
+          <div class="prop-row"><label>啟動代碼</label><input type="text" id="propAppCode" oninput="updateComponentProp()" placeholder="[W1]"></div>
+          <div class="hint">[] 預設 · [W] 按 W · [W1] 按 W 顯示 1 秒 · [S2] 按 S 顯示 2 秒</div>
+          <div class="prop-row">
+            <label>檔案類型</label>
+            <select id="propAppSrcType" onchange="updateComponentProp()">
+              <option value="image">圖片</option>
+              <option value="video">影片</option>
+            </select>
+          </div>
+
+          <div id="videoSoundSection" style="display:none; flex-direction:column; gap:6px; padding:6px; background:#1e1e1e; border:1px solid #333; border-radius:3px;">
+            <div class="prop-row">
+              <label style="color:#ff9800; width:auto; flex:1;">🔊 開始遊戲後播放音效</label>
+              <input type="checkbox" id="propVideoSound" onchange="updateComponentProp()">
+            </div>
+            <div class="prop-row">
+              <label>音量</label>
+              <input type="range" id="propVideoVolume" min="0" max="1" step="0.05" value="1" oninput="updateComponentProp()" style="flex:1;">
+              <span id="propVideoVolumeVal" style="color:#888; font-size:10px; width:32px; text-align:right;">100%</span>
+            </div>
+          </div>
+
+          <button class="btn-file" style="width:100%; padding:6px;" onclick="uploadAppearanceFile()">📁 上傳圖片 / 影片</button>
+          <div class="app-preview-box" id="app-preview">尚未上傳檔案</div>
+          <div class="hint">解析後：<span id="app-parsed">鍵=預設, 時間=無限</span></div>
+          <div class="comp-tip">🎬 子外觀提示：若此節點掛在另一個外觀節點之下，且為影片，播放結束後會自動切回上層外觀。</div>
+        </div>
+
+        <div class="prop-group">
+          <div class="toggle-row">
+            <button id="lockBtn" onclick="toggleLock()">🔓 未鎖定</button>
+            <button id="visibleBtn" onclick="toggleVisible()">👁 可見</button>
+          </div>
+        </div>
+
+        <div class="prop-group" id="commandGroup" style="display:none;">
+          <label class="command-group-title">⌘ 指令（單一行）</label>
+          <textarea id="commandEditor" rows="1" wrap="off" spellcheck="false" oninput="updateCommandText()" onkeydown="handleCommandAutocomplete(event)" placeholder=":/move @玩家 {W1=$x+1}"></textarea>
+          <div id="commandSuggestions" class="code-suggestions"></div>
+          <div class="hint" id="commandHint">每個組件一行指令；可用 /move、/resize、/button、/stop。</div>
+        </div>
+
+        <div class="prop-group" id="props-extension-group" style="display:none;">
+          <label style="color:#c5a8ff; font-weight:bold;" id="extensionComponentTitle">元件設定</label>
+          <div id="extensionComponentFields"></div>
+        </div>
+
+        <div class="prop-group" style="flex:none; display:flex;">
+          <label style="color:#81c784; font-weight:bold;">⚡ 節點 JavaScript</label>
+          <button id="scriptOpenBtn" onclick="openScriptEditor()">📜 開啟節點程式碼編輯器</button>
+          <button id="detailOpenBtn" onclick="openDetailEditor()">✥ 細部編輯</button>
+          <div class="hint">細部編輯可用方塊、圓形、三角形組合此物件外觀。</div>
+          <div class="hint">JavaScript 編輯器會在目前頁面以獨立視窗開啟。</div>
+        </div>
+      </div>
+      <div id="plumeAIModal" class="plume-ai-inspector" aria-hidden="true">
+        <div class="plume-ai-inspector-toolbar">
+          <div class="plume-ai-inspector-brand"><span class="plume-ai-mark">✦</span><div><strong>PlumeCoreAI</strong><small>PROJECT DEVELOPMENT ASSISTANT</small></div></div>
+          <span id="plumeAIConnectionState" class="plume-ai-state">○ 未連線</span>
+          <button class="plume-ai-icon-button" onclick="PlumeCoreAI.toggleSettings()" title="AI 連線設定">⚙</button>
+        </div>
+
+        <div id="plumeAISettings" class="plume-ai-settings">
+          <div class="plume-ai-settings-grid">
+            <label>API 端點<input id="plumeAIEndpoint" type="text" value="http://127.0.0.1:11434/v1/chat/completions" spellcheck="false"></label>
+            <label>模型名稱<input id="plumeAIModel" type="text" value="qwen2.5-coder:7b" spellcheck="false"></label>
+            <label>API Key<input id="plumeAIKey" type="password" placeholder="可留空；僅本次工作階段" autocomplete="off"></label>
+            <button id="plumeAITestButton" class="plume-ai-secondary" onclick="PlumeCoreAI.testConnection()">測試連線</button>
+          </div>
+          <div class="plume-ai-settings-note">預設連接本機 Ollama。API Key 不會寫入專案 JSON。</div>
+        </div>
+
+        <details id="plumeAIPermissionsPanel" class="plume-ai-foldout plume-ai-permissions" open>
+          <summary>🔐 AI 權限設定 <span id="plumeAIPermissionCount" class="plume-ai-permission-count">6 項已授權</span></summary>
+          <div class="plume-ai-permission-grid">
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readStructure" checked onchange="PlumeCoreAI.updatePermission('readStructure',this.checked)"><span>讀取場景與節點結構</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readScripts" onchange="PlumeCoreAI.updatePermission('readScripts',this.checked)"><span>讀取節點 JS 與指令</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readLowLevelCode" onchange="PlumeCoreAI.updatePermission('readLowLevelCode',this.checked)"><span>讀取全域底層代碼</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readMaterialsLighting" checked onchange="PlumeCoreAI.updatePermission('readMaterialsLighting',this.checked)"><span>讀取材質／光影設定</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editProperties" checked onchange="PlumeCoreAI.updatePermission('editProperties',this.checked)"><span>修改物件屬性</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="createNodes" checked onchange="PlumeCoreAI.updatePermission('createNodes',this.checked)"><span>新增物件／組件</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="deleteNodes" onchange="PlumeCoreAI.updatePermission('deleteNodes',this.checked)"><span>刪除物件／組件</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editScripts" onchange="PlumeCoreAI.updatePermission('editScripts',this.checked)"><span>修改節點 JS／指令</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editLowLevelCode" onchange="PlumeCoreAI.updatePermission('editLowLevelCode',this.checked)"><span>修改全域底層代碼</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editMaterials" checked onchange="PlumeCoreAI.updatePermission('editMaterials',this.checked)"><span>修改材質／半透明</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editRendering" checked onchange="PlumeCoreAI.updatePermission('editRendering',this.checked)"><span>修改光影／渲染設定</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="reparentNodes" onchange="PlumeCoreAI.updatePermission('reparentNodes',this.checked)"><span>調整物件父子階層</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readEngineSource" onchange="PlumeCoreAI.updatePermission('readEngineSource',this.checked)"><span>讀取引擎原始碼（白名單模組）</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editEngineSource" onchange="PlumeCoreAI.updatePermission('editEngineSource',this.checked)"><span>修改引擎原始碼（預覽／備份／復原）</span></label>
+          </div>
+          <div class="plume-ai-permission-hint">未勾選的權限會在上下文讀取或修改套用時實際封鎖；所有修改仍須你確認。引擎原始碼讀寫僅支援完整、可寫入的多檔案開發資料夾，不支援已封裝 EXE／EVB。</div>
+        </details>
+
+        <details class="plume-ai-foldout plume-ai-context-foldout">
+          <summary>專案上下文與工具</summary>
+          <div id="plumeAIProjectSummary" class="plume-ai-project-summary">正在讀取專案…</div>
+          <div class="plume-ai-context-actions">
+            <button onclick="PlumeCoreAI.refreshContext()">↻ 更新上下文</button>
+            <button onclick="PlumeCoreAI.askProjectAnalysis()">⌕ 分析整個專案</button>
+            <button onclick="PlumeCoreAI.askSelectedAnalysis()">◎ 分析選取節點</button>
+            <button onclick="PlumeCoreAI.undoLastApply()" id="plumeAIUndoButton" disabled>↶ 復原專案修改</button>
+            <button onclick="PlumeCoreAI.undoEngineSourceApply()" id="plumeAIUndoEngineButton" disabled>↶ 復原引擎原始碼</button>
+          </div>
+        </details>
+
+        <div class="plume-ai-chat-column">
+          <div id="plumeAIMessages" class="plume-ai-messages" aria-live="polite">
+            <div class="plume-ai-message assistant"><div class="plume-ai-message-label">PlumeCoreAI</div><div class="plume-ai-message-content">你好，我是 PlumeCoreAI。先勾選你允許我使用的權限，再設定本機 Ollama 或相容 AI API，就可以開始討論目前專案。</div></div>
+          </div>
+          <div id="plumeAIPendingPatch" class="plume-ai-patch" hidden></div>
+          <div id="plumeAIEnginePatch" class="plume-ai-patch plume-ai-engine-patch" hidden></div>
+          <div class="plume-ai-composer">
+            <textarea id="plumeAIInput" rows="3" placeholder="描述你想新增、修改或除錯的功能…（Ctrl+Enter 送出）"></textarea>
+            <div class="plume-ai-composer-footer"><span id="plumeAIStatus">AI 尚未連線；請設定端點與模型。</span><button id="plumeAISendButton" class="plume-ai-send" onclick="PlumeCoreAI.send()">送出 ↗</button></div>
+          </div>
+        </div>
+        <div class="plume-ai-inline-safety">AI 會先提出修改預覽；只有按下「確認並套用修改」才會變更專案，並保留上一份快照供復原。</div>
+      </div>
+
+      <div id="inspector-empty" style="color:#666; font-size:12px; text-align:center; margin-top:20px;">
+        請選擇一個物件
+      </div>
+    </section>
+  </main>
+
+  <div id="scriptModal" aria-hidden="true">
+    <div id="scriptModalWindow">
+      <div id="scriptModalHeader">
+        <span id="scriptModalTitle">節點程式碼</span>
+        <button id="scriptModalClose" onclick="closeScriptEditor()" title="關閉編輯器">×</button>
+      </div>
+      <textarea id="scriptEditor" spellcheck="false" oninput="updateScript()" placeholder="// 可用變數：self, dt, Input, canvas, log, gameObjects"></textarea>
+    </div>
+  </div>
+
+  <div id="bottomCodeDrawer">
+    <section id="lowCodePanel">
+      <div id="lowCodeHeader">
+        <span>⌘ 專案底層代碼（全專案唯一）</span>
+        <span>支援 ;、&lt;&gt; 區塊、上下文繼承與巢狀</span>
+      </div>
+      <textarea id="lowCodeEditor" wrap="off" spellcheck="false" oninput="updateLowLevelCode()" onkeydown="handleLowCodeAutocomplete(event)" placeholder=";:/move @玩家
+<
+  {W=y+5}
+  {A=x+5}
+>"></textarea>
+      <div id="lowCodeSuggestions" class="code-suggestions"></div>
+      <div id="lowCodeErrors">底層代碼尚未輸入</div>
+    </section>
+    <button id="lowCodeToggle" onclick="toggleLowLevelEditor()" aria-expanded="false">↑ 底層代碼</button>
+  </div>
+
+  <div id="context-menu">
+    <div class="menu-header" id="menuTitle">[Node] 即時選項</div>
+    <div class="menu-item" onclick="renameSelectedNode()">✏️ 重新命名 (F2)</div>
+    <div class="menu-item" onclick="duplicateSelectedObject()">📋 複製此節點 (Ctrl+D)</div>
+    <div class="menu-item" onclick="focusScriptEditor()">📜 編輯節點程式碼</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-header">➕ 新增子節點 / 組件</div>
+    <div class="menu-item" onclick="addNodeComponent('wall_collider')">🧱 碰撞箱 (不可穿透)</div>
+    <div class="menu-item" onclick="addNodeComponent('wasd')">🎮 WASD / 方向鍵控制</div>
+    <div class="menu-item" onclick="addNodeComponent('gravity')">⚓ 重力 (Gravity)</div>
+    <div class="menu-item" onclick="addNodeComponent('jump')">🐆 跳躍 (Jump)</div>
+    <div class="menu-item" onclick="addNodeComponent('bounce')">⚡ 邊界彈跳</div>
+    <div class="menu-item" onclick="addNodeComponent('gravity_inversion')">🔄 重力反轉</div>
+    <div class="menu-item" onclick="addNodeComponent('life')">❤ 生命</div>
+    <div class="menu-item" onclick="addNodeComponent('damage')">⚔ 傷害</div>
+    <div class="menu-item" onclick="addNodeComponent('projectile')">➤ 投射物</div>
+    <div class="menu-item" onclick="addNodeComponent('skill')">✨ 技能</div>
+    <div class="menu-item" onclick="addNodeComponent('timer')">⏱ 計時器</div>
+    <div class="menu-item" onclick="addNodeComponent('random')">🎲 隨機</div>
+    <div class="menu-item" onclick="addNodeComponent('trigger_area')">◉ 觸發區域</div>
+    <div class="menu-item" onclick="addNodeComponent('status_effect')">☣ 狀態效果</div>
+    <div class="menu-item" onclick="addNodeComponent('state_machine')">⇄ 狀態機</div>
+    <div class="menu-item" onclick="addNodeComponent('object_pool')">▦ 物件池</div>
+    <div class="menu-item" onclick="addNodeComponent('audio')">♫ 音效</div>
+    <div class="menu-item" onclick="addNodeComponent('room_portal')">🚪 房間傳送</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-header">☀ 光源 / 材質</div>
+    <div class="menu-item" onclick="addNodeComponent('light_point')">☀ 新增 2D 點光源</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-header">🖼️ 子物件</div>
+    <div class="menu-item" onclick="addNodeComponent('shape_rect')">■ 子矩形</div>
+    <div class="menu-item" onclick="addNodeComponent('shape_text')">📝 子文字</div>
+    <div class="menu-item" onclick="addNodeComponent('shape_sprite')">🖼️ 子物品 (圖片)</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-header">✨ 特效 / 外觀</div>
+    <div class="menu-item" onclick="addNodeComponent('particle')">✨ 粒子系統</div>
+    <div class="menu-item" onclick="addNodeComponent('appearance')">🎨 外觀 (可上傳圖片/影片)</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-header">🌍 世界 / 攝影機</div>
+    <div class="menu-item" onclick="addNodeComponent('world_bounds')">🗺️ 世界邊界 (一個世界)</div>
+    <div class="menu-item" onclick="addNodeComponent('camera_follow')">🎥 攝影機跟隨</div>
+
+    <div class="menu-divider"></div>
+    <div class="menu-item" onclick="deleteSelectedObject()" style="color:#ff5252;">❌ 刪除此節點 (Delete)</div>
+  </div>
+
+
+  <div id="uiEditorModal" class="pc-modal" aria-hidden="true">
+    <div class="pc-modal-window ui-editor-window">
+      <div class="pc-modal-header"><span>▤ UI 細部編輯器</span><button onclick="PlumeUISystem.closeEditor()" aria-label="關閉">×</button></div>
+      <div class="pc-modal-subtitle">在預覽畫面拖曳 UI 元件調整位置；新增元件後可在右側 Inspector 編輯完整屬性。</div>
+      <div class="ui-editor-toolbar">
+        <button onclick="PlumeUISystem.addEditorElement('ui_panel')">＋ 面板</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_text')">＋ 文字</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_button')">＋ 按鈕</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_timer')">＋ 計時</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_health_bar')">＋ 血條</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_random_number')">＋ 隨機數字</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_progress_bar')">＋ 進度條</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_checkbox')">＋ 勾選框</button>
+        <button onclick="PlumeUISystem.addEditorElement('ui_slider')">＋ 滑桿</button>
+      </div>
+      <div class="ui-editor-layout">
+        <div class="ui-design-wrap"><canvas id="uiDesignCanvas" width="520" height="340"></canvas><div class="editor-hint">設計解析度預設 520 × 340；實際遊戲畫面會依畫面比例縮放。</div></div>
+        <aside class="ui-design-sidebar"><div class="side-title">UI 元件清單</div><div id="uiDesignElementList" class="detail-shape-list"></div><div class="side-title">目前選取</div><div id="uiDesignSelectedInfo" class="editor-hint">尚未選取 UI 元件</div><button class="tool-btn" onclick="PlumeUISystem.focusSelectedInInspector()">在右側 Inspector 編輯</button></aside>
+      </div>
+    </div>
+  </div>
+
+  <div id="addComponentModal" class="pc-modal" aria-hidden="true">
+    <div class="pc-modal-window add-component-window">
+      <div class="pc-modal-header"><span>＋ 新增組件</span><button onclick="closeAddComponentModal()" aria-label="關閉">×</button></div>
+      <div class="pc-modal-subtitle">選擇要新增的場景節點或子組件。子組件會加入目前選取節點底下。</div>
+      <div id="addComponentChoices" class="add-component-scroll"></div>
+      <div class="add-component-footer">
+        <div><strong>已有組件檔？</strong><small>匯入由「匯出單組件」產生的 JSON，包含外觀、程式碼及子節點。</small></div>
+        <button class="btn-add-import" onclick="importComponentFile()">⇧ 匯入組件</button>
+      </div>
+    </div>
+  </div>
+  <input id="componentImportInput" type="file" accept=".json,application/json" hidden>
+
+  <div id="detailEditorModal" class="pc-modal" aria-hidden="true">
+    <div class="pc-modal-window detail-editor-window">
+      <div class="pc-modal-header"><span id="detailEditorTitle">細部編輯</span><button onclick="closeDetailEditor()" aria-label="關閉">×</button></div>
+      <div class="detail-toolbar">
+        <button onclick="addDetailShape('rect')">＋ 方塊</button>
+        <button onclick="addDetailShape('circle')">＋ 圓形</button>
+        <button onclick="addDetailShape('triangle')">＋ 三角形</button>
+        <span class="toolbar-spacer"></span>
+        <button class="danger-button" onclick="deleteDetailShape()">刪除選取圖形</button>
+      </div>
+      <div class="detail-editor-layout">
+        <div class="detail-canvas-wrap"><canvas id="detailCanvas" width="720" height="440"></canvas><div class="editor-hint">在畫布上拖曳圖形可調整位置；選取圖形後可在右側調整尺寸與顏色。</div></div>
+        <aside class="detail-properties">
+          <div class="side-title">圖形清單</div><div id="detailShapeList" class="detail-shape-list"></div>
+          <div class="side-title">選取圖形屬性</div>
+          <label>X<input id="detailShapeX" type="number"></label>
+          <label>Y<input id="detailShapeY" type="number"></label>
+          <label>寬度<input id="detailShapeW" type="number" min="1"></label>
+          <label>高度<input id="detailShapeH" type="number" min="1"></label>
+          <label>顏色<input id="detailShapeColor" type="color" oninput="updateDetailShapeBasic()"></label>
+          <div class="side-title">圖形外觀</div>
+          <label class="detail-file-label">外觀圖片<input id="detailShapeAppearance" type="file" accept="image/*" onchange="onDetailShapeAppearanceUpload(event)"></label>
+          <label>圖片填滿<select id="detailShapeAppearanceFit" onchange="updateDetailShapeBasic()"><option value="cover">裁切填滿</option><option value="contain">完整顯示</option><option value="stretch">拉伸</option></select></label>
+          <button type="button" onclick="clearDetailShapeAppearance()">移除外觀圖片</button>
+          <div id="detailShapeAppearanceStatus" class="editor-hint">尚未加入外觀圖片</div>
+          <div class="side-title">圖形獨立材質</div>
+          <label>材質模型<select id="detailMaterialModel" onchange="updateDetailShapeMaterial(true)"><option value="standard">標準</option><option value="mirror">鏡面</option><option value="emissive">強光</option><option value="glass">玻璃</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></label>
+          <label>不透明度<input id="detailMaterialOpacity" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>粗糙度<input id="detailMaterialRoughness" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>金屬度<input id="detailMaterialMetallic" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>反射率<input id="detailMaterialReflectivity" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>折射率 IOR<input id="detailMaterialIor" type="number" min="1" max="2.5" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>折射強度<input id="detailMaterialRefraction" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>透射率<input id="detailMaterialTransmission" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>霧化<input id="detailMaterialFrost" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>厚度<input id="detailMaterialThickness" type="range" min="0" max="5" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>材質色調<input id="detailMaterialTint" type="color" value="#ffffff" oninput="updateDetailShapeMaterial()"></label>
+          <label>自發光<input id="detailMaterialEmission" type="range" min="0" max="8" step="0.05" oninput="updateDetailShapeMaterial()"></label>
+          <label>發光顏色<input id="detailMaterialEmissionColor" type="color" value="#ffffff" oninput="updateDetailShapeMaterial()"></label>
+          <label>發光半徑<input id="detailMaterialGlowRadius" type="range" min="0" max="160" step="1" oninput="updateDetailShapeMaterial()"></label>
+          <label>透明塗層<input id="detailMaterialClearcoat" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>塗層粗糙度<input id="detailMaterialClearcoatRoughness" type="range" min="0" max="1" step="0.01" oninput="updateDetailShapeMaterial()"></label>
+          <label>鏡面模糊<input id="detailMaterialMirrorBlur" type="range" min="0" max="24" step="0.1" oninput="updateDetailShapeMaterial()"></label>
+          <label>折射偏移 X<input id="detailMaterialDistortionX" type="range" min="-32" max="32" step="0.5" oninput="updateDetailShapeMaterial()"></label>
+          <label>折射偏移 Y<input id="detailMaterialDistortionY" type="range" min="-32" max="32" step="0.5" oninput="updateDetailShapeMaterial()"></label>
+          <label>混合模式<select id="detailMaterialBlend" onchange="updateDetailShapeMaterial()"><option value="normal">正常</option><option value="add">加亮</option><option value="screen">濾色</option><option value="multiply">相乘</option></select></label>
+          <label>投射陰影<input id="detailMaterialCastsShadow" type="checkbox" checked onchange="updateDetailShapeMaterial()"></label>
+          <button type="button" onclick="resetDetailShapeMaterial()">重設此圖形材質</button>
+        </aside>
+      </div>
+      <div class="detail-footer">
+        <div class="editor-hint">輪廓使用共用頂點資料保存；目前 2D 原型會以凸包近似自動生成碰撞輪廓，供後續 3D 幾何延伸。</div>
+        <div class="footer-actions"><button onclick="generateColliderFromDetail()">⬡ 依外觀生成碰撞箱</button><button onclick="exportSingleComponent()">⇩ 匯出單組件 JSON</button><button class="primary-action" onclick="closeDetailEditor()">完成</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="colliderEditorModal" class="pc-modal" aria-hidden="true">
+    <div class="pc-modal-window collider-editor-window">
+      <div class="pc-modal-header"><span id="colliderEditorTitle">碰撞輪廓編輯</span><button onclick="closeCollisionEditor()" aria-label="關閉">×</button></div>
+      <div class="detail-toolbar">
+        <button onclick="addColliderVertex()">＋ 直線（新增角點）</button>
+        <button onclick="toggleColliderCurve()">⌒ 弧線（轉換線段）</button>
+        <button class="danger-button" onclick="deleteColliderSelection()">刪除角點／線段（弧線還原）</button>
+      </div>
+      <div class="collider-canvas-wrap"><canvas id="colliderCanvas" width="820" height="500"></canvas></div>
+      <div class="detail-footer">
+        <div class="editor-hint">先點選一條邊，再按「直線」插入角點或按「弧線」轉為曲線；拖曳角點或紅色控制點可調整形狀。至少保留三個角點。現階段物理運算以離散曲線後的凸包近似，畫面仍保留你編輯的線段與弧線。</div>
+        <div class="footer-actions"><button class="primary-action" onclick="saveColliderAndClose()">完成</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app-archive.js"></script>
+  <script src="js/priority-system.js"></script>
+  <script src="js/command-system.js"></script>
+  <script src="js/low-level-code.js"></script>
+  <script src="js/room-system.js"></script>
+  <script src="js/component-system.js"></script>
+  <script src="js/ui-system.js"></script>
+  <script src="js/post-process-system.js"></script>
+  <script src="js/shape-geometry.js"></script>
+  <script src="js/material-core.js"></script>
+  <script src="js/material-renderer.js"></script>
+  <script src="js/lighting-system.js"></script>
+  <script src="js/engine-source-access.js"></script>
+  <script src="js/editor-panels.js"></script>
+  <script src="js/electron-fs-adapter.js"></script>
+    <script src="js/hub-project-bridge.js"></script>
+  <script src="js/browser-storage.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/authoring-system.js"></script>
+  <script src="js/plumecore-ai.js"></script>
+  <script src="js/browser-platform.js"></script>
+</body>
+</html>

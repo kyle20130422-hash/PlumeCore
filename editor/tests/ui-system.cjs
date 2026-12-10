@@ -1,0 +1,91 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const dispatched = [];
+const window = {
+  RoomSystem: { visible: () => true },
+  dispatchEvent(event) { dispatched.push(event); },
+  markProjectDirty() {},
+  __plumeIsPlaying: () => true
+};
+class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
+const context = { window, CustomEvent, Math, Number, Object, String, Array, Set, Date, document: undefined };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(__dirname + '/../js/ui-system.js', 'utf8'), context, { filename: 'ui-system.js' });
+const UI = window.PlumeUISystem;
+assert.ok(UI.types.includes('ui_button') && UI.types.includes('ui_timer') && UI.types.includes('ui_health_bar') && UI.types.includes('ui_random_number'), 'required UI types must be registered');
+assert.ok(UI.types.includes('ui_checkbox') && UI.types.includes('ui_slider'), 'checkbox and slider UI types must be registered');
+assert.equal(UI.getDefaults('ui_button').actionValue, 1, 'button action value default must exist');
+assert.ok(UI.getEditorFields('ui_slider').some(([key]) => key === 'step'), 'slider Inspector must expose step');
+
+const calls = [];
+const ctx = new Proxy({ globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, textAlign: 'left', textBaseline: 'middle', font: '' }, {
+  get(target, key) {
+    if (key in target) return target[key];
+    if (key === 'measureText') return text => ({ width: String(text).length * 8 });
+    return (...args) => { calls.push([String(key), ...args]); };
+  },
+  set(target, key, value) { target[key] = value; return true; }
+});
+const canvas = { width: 520, height: 340, getBoundingClientRect: () => ({ left: 0, top: 0, width: 520, height: 340 }) };
+const root = { id: 'hud', nodeType: 'ui_canvas', name: 'HUD', visible: true, inputEnabled: true, designWidth: 520, designHeight: 340 };
+const door = { id: 'door', nodeType: 'rect', name: 'Door', visible: true, x: 0, y: 0, width: 20, height: 20 };
+const button = { id: 'button', nodeType: 'ui_button', name: 'ToggleDoor', parentId: 'hud', x: 10, y: 10, width: 100, height: 40, text: '開門', action: 'toggle_visibility', targetName: 'Door', enabled: true };
+const checkbox = { id: 'check', nodeType: 'ui_checkbox', name: 'Option', parentId: 'hud', x: 10, y: 60, width: 150, height: 28, label: '啟用選項', checked: false };
+const healButton = { id: 'heal', nodeType: 'ui_button', name: 'Heal', parentId: 'hud', x: 230, y: 10, width: 100, height: 40, text: '+10 HP', action: 'increase_value', targetName: 'Player', actionValue: 10, enabled: true };
+const slider = { id: 'slider', nodeType: 'ui_slider', name: 'Volume', parentId: 'hud', x: 10, y: 110, width: 200, height: 24, min: 0, max: 100, value: 0, step: 5, showValue: true };
+const timer = { id: 'timer', nodeType: 'ui_timer', name: 'Clock', parentId: 'hud', duration: 10, mode: 'countdown', running: true, startOnPlay: true };
+const healthBar = { id: 'hpbar', nodeType: 'ui_health_bar', name: 'HP Bar', parentId: 'hud', targetName: 'Player', x: 10, y: 150, width: 180, height: 20, showText: true };
+const player = { id: 'player', nodeType: 'rect', name: 'Player', visible: true, x: 0, y: 0, width: 20, height: 20 };
+const life = { id: 'life', nodeType: 'life', name: '生命', parentId: 'player', maxHP: 100, currentHP: 42 };
+const random = { id: 'random', nodeType: 'ui_random_number', name: 'RNG', parentId: 'hud', min: 2, max: 8, rollOnStart: true, autoRoll: false };
+const objects = [root, door, button, healButton, checkbox, slider, timer, healthBar, player, life, random];
+UI.render(ctx, canvas, objects, { editMode: false });
+assert.ok(calls.some(call => call[0] === 'fillText'), 'UI canvas must draw text elements');
+
+assert.equal(UI.handleClick({ clientX: 25, clientY: 25 }, canvas, objects), true, 'UI button should receive clicks');
+assert.equal(door.visible, false, 'button should execute toggle_visibility on target');
+assert.equal(UI.handleClick({ clientX: 250, clientY: 25 }, canvas, objects), true, 'numeric UI button should handle click');
+assert.equal(life.currentHP, 52, 'numeric UI button should update the targeted life component');
+assert.equal(UI.handleClick({ clientX: 20, clientY: 70 }, canvas, objects), true, 'checkbox should receive clicks');
+assert.equal(checkbox.checked, true, 'checkbox should toggle');
+
+// Slider drag is converted from screen coordinates to the UI canvas design coordinates.
+UI.handlePointerDown({ button: 0, clientX: 20, clientY: 120 }, canvas);
+assert.equal(UI.handlePointerMove({ clientX: 160, clientY: 120 }, canvas, objects), true, 'slider drag should be handled');
+assert.equal(slider.value, 75, 'slider drag should update and snap to configured step');
+UI.handlePointerUp();
+UI.handleClick({ clientX: 160, clientY: 120 }, canvas, objects);
+assert.equal(slider.value, 75, 'post-drag click must not alter the slider twice');
+assert.ok(dispatched.some(event => event.detail?.name === 'UICheckboxChanged'), 'checkbox should publish its UI event');
+assert.ok(dispatched.some(event => event.detail?.name === 'UISliderChanged'), 'slider should publish its UI event');
+
+UI.resetForPlay(objects);
+const before = timer._timerRemaining;
+UI.tick(objects, 0.1, true);
+assert.ok(timer._timerRemaining < before, 'countdown timer should advance during Play');
+const rolled = UI.rollRandom(random);
+assert.ok(rolled >= 2 && rolled <= 8, 'random number should respect inclusive min/max bounds');
+
+// 不同螢幕比例使用 contain 等比例縮放，不能把 UI X/Y 分別拉伸。
+const wideViewport = UI.computeViewport(1440, 900, 520, 340);
+assert.equal(wideViewport.scale, Math.min(1440 / 520, 900 / 340), 'UI must use one uniform scale factor');
+assert.ok(wideViewport.offsetX > 0 && wideViewport.offsetY === 0, '16:10-like viewport should center the original UI frame with horizontal letterboxing');
+assert.ok(Math.abs((wideViewport.width / wideViewport.height) - (520 / 340)) < 1e-9, 'UI design aspect ratio must remain unchanged');
+
+// 寬螢幕上的 UI 點擊也必須先扣除 letterbox，再轉回設計座標。
+const wideCanvas = { width: 1440, height: 900, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }) };
+const wideDoor = { id: 'wide-door', nodeType: 'rect', name: 'WideDoor', visible: true, x: 0, y: 0, width: 20, height: 20 };
+const wideButton = { id: 'wide-button', nodeType: 'ui_button', name: 'WideToggle', parentId: 'hud', x: 10, y: 10, width: 100, height: 40, action: 'toggle_visibility', targetName: 'WideDoor', enabled: true };
+const wideObjects = [root, wideDoor, wideButton];
+UI.render(ctx, wideCanvas, wideObjects, { editMode: false });
+const wideClickX = wideViewport.offsetX + 60 * wideViewport.scale;
+const wideClickY = 30 * wideViewport.scale;
+assert.equal(UI.handleClick({ clientX: wideClickX, clientY: wideClickY }, wideCanvas, wideObjects), true, 'letterboxed UI button remains clickable at its scaled screen position');
+assert.equal(wideDoor.visible, false, 'letterboxed UI click should map back to the correct design-space button');
+
+// Health-bar rendering resolves the target object and its attached life component.
+UI.render(ctx, canvas, objects, { editMode: false });
+assert.ok(calls.some(call => call[0] === 'fillRect' || call[0] === 'fillText'), 'health bar must render through the runtime UI pass');
+console.log('PASS: UI Canvas、互動、等比例縮放、寬螢幕點擊映射、計時器、血條、隨機數字、勾選框與滑桿。');

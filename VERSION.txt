@@ -1,0 +1,4 @@
+PlumeCore Web 1.1.0
+Engine: PlumeCore2D v11.5.0
+Hub: Web 1.1.0
+Features: Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML export, PWA.

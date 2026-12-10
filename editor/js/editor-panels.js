@@ -1,0 +1,203 @@
+/* PlumeCore 編輯器面板：節點 JS 彈窗、專案底層代碼抽屜、圖示設定 */
+(function (global) {
+  'use strict';
+  let lowCodeDebounce = null;
+  let selectedIconFileName = '';
+  const commandTemplates = [
+    { code: ':/move {W1=$x+1}', title: '移動', detail: '按下 W 後持續往右移動' },
+    { code: ':/resize {W=a+10}', title: '調整大小', detail: '按住 W 時增加寬度' },
+    { code: ':/button {W1=*方塊*}', title: '生成物件', detail: '按下 W 生成一個執行期物件' },
+    { code: ':/button {W1=*方塊*=@模板}', title: '複製模板', detail: '從場景節點模板建立執行期副本' },
+    { code: ':/damage {W1=10}', title: '造成傷害', detail: '按下 W 對目標造成 10 點傷害' },
+    { code: ':/heal {W1=10}', title: '恢復生命', detail: '按下 W 恢復 10 點生命' },
+    { code: ':/stop {W1=@玩家}', title: '停止 JS', detail: '按下 W 停止指定節點的 JS' }
+  ];
+  const lowCodeTemplates = [
+    { code: ';:/move @玩家\n<\n  {W=y+5}\n  {A=x+5}\n  {S=y-5}\n  {D=x-5}\n>', title: '移動組件上下文', detail: '同一個區塊共用 move 與目標' },
+    { code: ';:/move @玩家 {W=<>}\n<\n  x+5\n  y+5\n>', title: '多動作觸發', detail: '按 W 同時執行多行動作' },
+    { code: ';: @玩家\n<\n  /move {W=y+5}\n  /resize {A=a+10}\n>', title: '共用目標', detail: '多個完整指令繼承外層目標' }
+  ];
+  let suggestionIndexes = { command: 0, low: 0 };
+
+  function openScriptEditor() {
+    const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
+    if (!obj) return;
+    global.__plumeScriptEditingId = obj.id;
+    const modal = document.getElementById('scriptModal');
+    const editor = document.getElementById('scriptEditor');
+    editor.value = obj.scriptText || '';
+    document.getElementById('scriptModalTitle').textContent = `節點程式碼 — ${obj.name}`;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => editor.focus(), 20);
+  }
+  function closeScriptEditor() {
+    if (typeof updateScript === 'function') updateScript();
+    const modal = document.getElementById('scriptModal');
+    if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
+    global.__plumeScriptEditingId = null;
+  }
+  function updateCommandText() {
+    const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
+    if (!obj) return;
+    const commandInput = document.getElementById('commandEditor');
+    const normalizedCommand = commandInput.value.replace(/[\r\n]+/g, ' ').trim();
+    if (commandInput.value !== normalizedCommand) commandInput.value = normalizedCommand;
+    const commandChanged = obj.commandText !== normalizedCommand;
+    obj.commandText = normalizedCommand;
+    if (commandChanged && global.PlumePriority) global.PlumePriority.clearConflicts('指令內容已修改');
+    obj.__commandErrorShown = false;
+    const results = global.PlumeCommands.validate(obj.commandText);
+    const hint = document.getElementById('commandHint');
+    if (hint) {
+      hint.textContent = !obj.commandText ? '每個組件一行指令；Ctrl+Space 可開啟語法範例。' : results.length ? results.map(e => `第 ${e.line} 行，第 ${e.column} 欄：${e.message} 建議：${e.suggestion || ''}`).join('；') : '✔ 指令語法正確';
+      hint.classList.toggle('error', results.length > 0);
+    }
+    renderSuggestions('command', obj.commandText, false);
+    if (typeof markProjectDirty === 'function') markProjectDirty();
+  }
+  function toggleLowLevelEditor() {
+    const drawer = document.getElementById('bottomCodeDrawer');
+    const button = document.getElementById('lowCodeToggle');
+    if (!drawer || !button) return;
+    const opening = !drawer.classList.contains('open');
+    drawer.classList.toggle('open', opening);
+    button.innerHTML = opening ? '↓ 底層代碼' : '↑ 底層代碼';
+    button.setAttribute('aria-expanded', String(opening));
+    if (opening) {
+      const editor = document.getElementById('lowCodeEditor');
+      editor.value = global.PlumeLowCode.getText();
+      setTimeout(() => editor.focus(), 180);
+    }
+  }
+  function updateLowLevelCode() {
+    const editor = document.getElementById('lowCodeEditor');
+    if (!editor) return;
+    const code = editor.value;
+    global.PlumeProjectMeta ||= {};
+    const codeChanged = global.PlumeProjectMeta.lowLevelCode !== code;
+    global.PlumeProjectMeta.lowLevelCode = code;
+    if (codeChanged && global.PlumePriority) global.PlumePriority.clearConflicts('底層代碼已修改');
+    if (lowCodeDebounce) clearTimeout(lowCodeDebounce);
+    lowCodeDebounce = setTimeout(() => global.PlumeLowCode.setText(code, true), 250);
+    if (typeof markProjectDirty === 'function') markProjectDirty();
+  }
+  function loadLowLevelUI() {
+    const value = global.PlumeProjectMeta?.lowLevelCode || '';
+    global.PlumeLowCode.load(value);
+    const editor = document.getElementById('lowCodeEditor');
+    if (editor) editor.value = value;
+  }
+  function editActionMap() {
+    const map = global.PlumeComponentSystem?.actionMap || {};
+    const lines = Object.entries(map).map(([name, key]) => `${name}=${key}`).join('\n');
+    const input = prompt('編輯全專案 Action Map（每行一組 動作=按鍵）\n例如：Skill1=Q\nSkill2=E', lines);
+    if (input === null) return;
+    const next = {};
+    for (const raw of input.split(/\r?\n/)) {
+      const line = raw.trim(); if (!line) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0 || !line.slice(eq + 1).trim()) { alert(`格式錯誤：${raw}\n請使用 動作=按鍵`); return; }
+      next[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+    }
+    Object.keys(global.PlumeComponentSystem.actionMap).forEach(key => delete global.PlumeComponentSystem.actionMap[key]);
+    Object.assign(global.PlumeComponentSystem.actionMap, next);
+    if (global.PlumePriority) global.PlumePriority.clearConflicts('Action Map 已修改');
+    if (typeof markProjectDirty === 'function') markProjectDirty();
+    if (typeof log === 'function') log('全專案 Action Map 已更新。', 'sys');
+  }
+
+  function chooseProjectIcon() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp,image/*';
+    input.onchange = () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      if (file.size > 8 * 1024 * 1024) { alert('圖示圖片建議小於 8 MB。'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        global.PlumeProjectMeta ||= {};
+        global.PlumeProjectMeta.iconData = String(reader.result);
+        global.PlumeProjectMeta.iconName = file.name;
+        selectedIconFileName = file.name;
+        const preview = document.getElementById('projectIconPreview');
+        if (preview) { preview.src = reader.result; preview.style.display = 'block'; }
+        const label = document.getElementById('projectIconLabel');
+        if (label) label.textContent = `已選擇：${file.name}`;
+        if (typeof markProjectDirty === 'function') markProjectDirty();
+        if (typeof log === 'function') log('已記錄專案桌面圖示。實際替換 EXE 圖示需使用 Windows 資源編輯工具。', 'sys');
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  function renderSuggestions(kind, query = '', force = false) {
+    const isLow = kind === 'low';
+    const box = document.getElementById(isLow ? 'lowCodeSuggestions' : 'commandSuggestions');
+    if (!box) return;
+    const templates = isLow ? lowCodeTemplates : commandTemplates;
+    const text = String(query || '').trim();
+    if (!force && text && !(text === ':' || text === '/' || text === ';' || /^:?\/[A-Za-z_-]*$/.test(text))) { box.classList.remove('open'); box.innerHTML = ''; return; }
+    const filtered = force || !text ? templates : templates.filter(item => item.code.toLowerCase().startsWith(text.toLowerCase()));
+    box.innerHTML = '';
+    if (!filtered.length) { box.classList.remove('open'); return; }
+    filtered.forEach((item, index) => {
+      const button = document.createElement('button'); button.type = 'button'; button.className = `code-suggestion${index === suggestionIndexes[kind] ? ' active' : ''}`;
+      const code = document.createElement('span'); code.textContent = item.code;
+      const detail = document.createElement('small'); detail.textContent = `${item.title} — ${item.detail}`;
+      button.append(code, detail);
+      button.onclick = () => applySuggestion(kind, item.code);
+      box.appendChild(button);
+    });
+    box.classList.add('open');
+    suggestionIndexes[kind] = Math.min(suggestionIndexes[kind], filtered.length - 1);
+    box.dataset.count = String(filtered.length);
+  }
+  function applySuggestion(kind, code) {
+    const isLow = kind === 'low';
+    const editor = document.getElementById(isLow ? 'lowCodeEditor' : 'commandEditor');
+    if (!editor) return;
+    editor.value = code;
+    editor.focus(); editor.setSelectionRange(code.length, code.length);
+    if (isLow) updateLowLevelCode(); else updateCommandText();
+    const box = document.getElementById(isLow ? 'lowCodeSuggestions' : 'commandSuggestions');
+    if (box) box.classList.remove('open');
+  }
+  function handleSuggestionKey(event, kind) {
+    const isLow = kind === 'low';
+    const editor = document.getElementById(isLow ? 'lowCodeEditor' : 'commandEditor');
+    const box = document.getElementById(isLow ? 'lowCodeSuggestions' : 'commandSuggestions');
+    const templates = isLow ? lowCodeTemplates : commandTemplates;
+    const open = box?.classList.contains('open');
+    if (event.ctrlKey && event.code === 'Space') {
+      event.preventDefault(); suggestionIndexes[kind] = 0; renderSuggestions(kind, editor.value, true); return;
+    }
+    if (!open) { if (!isLow && event.key === 'Enter') event.preventDefault(); return; }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const count = Number(box.dataset.count || templates.length);
+      suggestionIndexes[kind] = (suggestionIndexes[kind] + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+      renderSuggestions(kind, editor.value, true); return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const items = [...box.querySelectorAll('.code-suggestion')];
+      const selected = items[suggestionIndexes[kind]];
+      if (selected) selected.click();
+      return;
+    }
+    if (event.key === 'Escape') box.classList.remove('open');
+  }
+  function handleCommandAutocomplete(event) { handleSuggestionKey(event, 'command'); }
+  function handleLowCodeAutocomplete(event) { handleSuggestionKey(event, 'low'); }
+  global.openScriptEditor = openScriptEditor;
+  global.closeScriptEditor = closeScriptEditor;
+  global.updateCommandText = updateCommandText;
+  global.handleCommandAutocomplete = handleCommandAutocomplete;
+  global.handleLowCodeAutocomplete = handleLowCodeAutocomplete;
+  global.toggleLowLevelEditor = toggleLowLevelEditor;
+  global.updateLowLevelCode = updateLowLevelCode;
+  global.loadLowLevelUI = loadLowLevelUI;
+  global.chooseProjectIcon = chooseProjectIcon;
+  global.editActionMap = editActionMap;
+})(window);

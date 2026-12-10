@@ -1,0 +1,145 @@
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const HUB_DB = 'PlumeCoreHubWeb', HUB_STORE = 'settings';
+  const ENGINE_DB = 'PlumeCoreBrowser', ENGINE_STORE = 'projects';
+  const PROJECT_INDEX_KEY = 'projects-index-v1';
+  const SUPABASE_CONFIG_KEY = 'supabase-config-v1';
+  const state = { projects: [], client: null, user: null, config: null, cloud: [], toastTimer: 0 };
+
+  function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
+  function setStatus(message) { $('#statusText').textContent = message; }
+  function dateLabel(value) { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未修改'; }
+  function id() { return crypto.randomUUID ? crypto.randomUUID() : `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
+
+  function openDb(name, version, storeName) {
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(name, version);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(storeName)) r.result.createObjectStore(storeName); };
+      r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
+    });
+  }
+  async function dbValue(name, version, storeName, key, mode = 'readonly', value) {
+    const db = await openDb(name, version, storeName);
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, mode), store = tx.objectStore(storeName);
+      const req = mode === 'readwrite' ? (value === undefined ? store.delete(key) : store.put(value, key)) : store.get(key);
+      req.onerror = () => reject(req.error); tx.oncomplete = () => resolve(mode === 'readonly' ? req.result : value); tx.onerror = () => reject(tx.error);
+    });
+  }
+  const localGet = key => dbValue(HUB_DB,1,HUB_STORE,key);
+  const localSet = (key,value) => dbValue(HUB_DB,1,HUB_STORE,key,'readwrite',value);
+  const readProjectData = projectId => dbValue(ENGINE_DB,1,ENGINE_STORE,`PlumeCore.autosave.v11.${projectId}`);
+  const writeProjectData = (projectId,data) => dbValue(ENGINE_DB,1,ENGINE_STORE,`PlumeCore.autosave.v11.${projectId}`,'readwrite',JSON.stringify(data));
+
+  async function loadProjects() {
+    const saved = await localGet(PROJECT_INDEX_KEY);
+    state.projects = Array.isArray(saved) ? saved : [];
+    // Reconcile the last-modified timestamp using the actual autosave payload when available.
+    for (const p of state.projects) {
+      try { const raw = await readProjectData(p.id); if (raw) { const data = JSON.parse(raw); p.updatedAt = data.exportedAt || p.updatedAt; p.name = data.name || p.name; } } catch (e) { console.warn('專案索引檢查失敗',e); }
+    }
+    state.projects.sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    await localSet(PROJECT_INDEX_KEY,state.projects); renderProjects(); updateStorage();
+  }
+  async function saveProjects() { await localSet(PROJECT_INDEX_KEY,state.projects); renderProjects(); updateStorage(); }
+  function setView(name) {
+    $$('.nav-item').forEach(b => b.classList.toggle('active',b.dataset.view===name));
+    $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
+    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',cloud:'雲端專案'})[name] || '專案管理';
+    if (name === 'cloud') refreshCloud().catch(e => notify(e.message,'error'));
+  }
+  function updateStorage() { $('#projectTotal').textContent = `${state.projects.length} 個專案`; $('#storageProjectCount').textContent = state.projects.length; $('#storageMini').textContent = `${state.projects.length} 個專案 · IndexedDB`; $('#storageCloudState').textContent = state.user ? '已登入' : '尚未登入'; }
+  function visibleProjects() {
+    const q = $('#projectSearch').value.trim().toLocaleLowerCase(), sort = $('#projectSort').value;
+    const arr = state.projects.filter(p => !q || `${p.name} ${p.description||''}`.toLocaleLowerCase().includes(q));
+    if (sort === 'name') arr.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW'));
+    else if (sort === 'created') arr.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+    else arr.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    return arr;
+  }
+  function renderProjects() {
+    const list = visibleProjects();
+    $('#projectList').innerHTML = list.map(p => `<article class="project-row" data-id="${escapeHtml(p.id)}"><div class="project-name"><div class="project-icon">PC</div><div class="project-copy"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.description || '尚未填寫專案簡介')}</small></div></div><div class="project-engine">PlumeCore2D v11.5.0</div><div class="project-date">${escapeHtml(dateLabel(p.updatedAt))}</div><div class="project-size">${escapeHtml(p.cloudAt ? '已同步雲端' : '本機')}</div><div class="row-actions"><button class="open" data-action="open">開啟</button><button data-action="more">···</button></div></article>`).join('');
+    $('#emptyState').hidden = state.projects.length !== 0; $('#projectList').hidden = state.projects.length === 0;
+    $('#projectList').querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>openEditor(b.closest('[data-id]').dataset.id)));
+    $('#projectList').querySelectorAll('[data-action="more"]').forEach(b=>b.addEventListener('click',()=>projectMenu(b.closest('[data-id]').dataset.id,b)));
+  }
+  function projectMenu(projectId,anchor) {
+    const p = state.projects.find(x=>x.id===projectId); if (!p) return;
+    const choice = prompt(`專案：${p.name}\n輸入 1 匯出 JSON、2 重新命名、3 同步到雲端、4 從 Hub 清單移除`,'1');
+    if (choice==='1') exportProject(projectId).catch(e=>notify(e.message,'error'));
+    if (choice==='2') { const name=prompt('新的專案名稱：',p.name); if(name?.trim()){p.name=name.trim();p.updatedAt=new Date().toISOString();saveProjects().catch(e=>notify(e.message,'error'));} }
+    if (choice==='3') syncProject(projectId).catch(e=>notify(e.message,'error'));
+    if (choice==='4' && confirm('從 Hub 清單移除？瀏覽器中既有的引擎存檔不會被刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId);saveProjects().catch(e=>notify(e.message,'error')); }
+  }
+  async function createProject() {
+    const name=$('#newProjectName').value.trim(), description=$('#newProjectDescription').value.trim();
+    if(!name){notify('請輸入專案名稱。','error');return;}
+    const project={id:id(),name,description,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'11.5.0'};
+    state.projects.unshift(project); await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」。`); openEditor(project.id);
+  }
+  function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
+  async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
+  function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
+  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'11.5.0'}; await writeProjectData(project.id,data);state.projects.unshift(project);await saveProjects();notify(`已匯入「${project.name}」。`); }
+
+  function loadConfig() { try { state.config=JSON.parse(localStorage.getItem('PlumeCore.SupabaseConfig')||'null'); } catch(_) { state.config=null; } $('#supabaseUrl').value=state.config?.url||''; $('#supabaseKey').value=state.config?.key||''; }
+  function saveConfig() { const url=$('#supabaseUrl').value.trim().replace(/\/$/,''),key=$('#supabaseKey').value.trim(); if(!/^https:\/\/[\w.-]+\.supabase\.co$/.test(url)||!key){notify('請輸入有效的 HTTPS Supabase URL 與 Publishable Key。','error');return;} state.config={url,key};localStorage.setItem('PlumeCore.SupabaseConfig',JSON.stringify(state.config));initSupabase();notify('雲端連線設定已儲存於此瀏覽器。'); }
+  function initSupabase() {
+    if(!state.config||!window.supabase?.createClient){$('#cloudConfigState').textContent='尚未設定';return;}
+    state.client=window.supabase.createClient(state.config.url,state.config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    state.client.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;renderAccount();if(state.user)refreshCloud().catch(e=>notify(e.message,'error'));});
+    state.client.auth.getSession().then(({data,error})=>{if(error)throw error;state.user=data.session?.user||null;renderAccount();if(state.user)refreshCloud().catch(e=>console.warn(e));}).catch(e=>notify(`雲端登入狀態讀取失敗：${e.message}`,'error'));
+    $('#cloudConfigState').textContent='已設定';$('#cloudSetupHint').textContent='Supabase 連線設定完成。若 Google 登入尚未啟用，請先在 Supabase Auth → Providers 開啟 Google，並設定 OAuth callback。';
+  }
+  function renderAccount() {
+    const email=state.user?.email||''; const label=state.user?.user_metadata?.full_name||email||'未登入';
+    $('#accountChip').textContent=state.user?email:'未登入'; $('#accountAction').textContent=state.user?'登出':'Google 登入';
+    $('#sideAccount').textContent=label; $('#sideAccountSub').textContent=state.user?'Google 帳號已連接':'本機模式';
+    $('#sideAvatar').textContent=state.user?(label[0]||'G').toUpperCase():'?'; $('#cloudAvatar').textContent=state.user?(label[0]||'G').toUpperCase():'?';
+    $('#cloudUserName').textContent=state.user?label:'尚未登入'; $('#cloudUserEmail').textContent=email||'登入 Google 後即可同步專案';
+    $('#cloudLoginBtn').textContent=state.user?'目前已登入':'使用 Google 登入';
+    $('#localStatus').textContent=state.user?'Google 帳號已連接':'本機模式'; updateStorage();
+  }
+  async function login() {
+    if(!state.client)throw new Error('請先在「雲端專案」設定 Supabase URL 與 Publishable Key。');
+    if(state.user){const {error}=await state.client.auth.signOut();if(error)throw error;state.user=null;renderAccount();notify('已登出 Google 帳號。');return;}
+    const redirectTo=`${location.origin}${location.pathname}`;
+    const {error}=await state.client.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{access_type:'offline',prompt:'consent'}}});if(error)throw error;
+  }
+  async function needCloud() { if(!state.client)throw new Error('尚未設定 Supabase 雲端服務。');if(!state.user)throw new Error('請先使用 Google 登入。'); }
+  async function refreshCloud() {
+    const node=$('#cloudProjectList'); if(!state.client||!state.user){node.innerHTML='<div class="empty-loading">請先設定 Supabase 並登入 Google。</div>';return;}
+    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,updated_at').order('updated_at',{ascending:false});if(error)throw error;state.cloud=data||[];
+    node.innerHTML=state.cloud.length?state.cloud.map(p=>`<div class="cloud-row" data-id="${escapeHtml(p.project_id)}"><div class="project-icon">☁</div><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(p.description||'雲端專案')} · ${escapeHtml(dateLabel(p.updated_at))}</small></div><div class="cloud-actions"><button class="btn" data-action="download">下載到本機</button></div></div>`).join(''):'<div class="empty-loading">尚無雲端專案。可從本機專案的「···」選單同步上去。</div>';
+    node.querySelectorAll('[data-action="download"]').forEach(b=>b.addEventListener('click',()=>downloadCloudProject(b.closest('[data-id]').dataset.id).catch(e=>notify(e.message,'error'))));
+  }
+  async function syncProject(projectId) {
+    await needCloud();const p=state.projects.find(x=>x.id===projectId);if(!p)throw new Error('找不到本機專案。');const raw=await readProjectData(projectId);if(!raw)throw new Error('專案尚未產生編輯器存檔。請先開啟專案，儲存後再同步。');
+    const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'11.5.0',project_data:data,updated_at:new Date().toISOString()};
+    const {error}=await state.client.from('plumecore_projects').upsert(payload,{onConflict:'user_id,project_id'});if(error)throw error;p.cloudAt=payload.updated_at;p.updatedAt=payload.updated_at;await saveProjects();await refreshCloud();notify(`「${p.name}」已同步到雲端。`);setStatus('雲端同步完成');
+  }
+  async function downloadCloudProject(projectId) {
+    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,project_data,updated_at').eq('project_id',projectId).single();if(error)throw error;if(!data?.project_data)throw new Error('雲端專案沒有有效資料。');
+    let local=state.projects.find(p=>p.id===projectId);if(local){const existing=await readProjectData(projectId);if(existing&&!confirm(`本機已存在「${local.name}」。
+
+下載將覆蓋此瀏覽器中的專案存檔，建議先匯出 JSON 備份。
+
+確定繼續？`))return;}if(!local){local={id:projectId,name:data.name,description:data.description||'',createdAt:new Date().toISOString(),updatedAt:data.updated_at,engineVersion:'11.5.0',cloudAt:data.updated_at};state.projects.unshift(local);}else{local.name=data.name;local.description=data.description||'';local.updatedAt=data.updated_at;local.cloudAt=data.updated_at;}
+    await writeProjectData(projectId,data.project_data);await saveProjects();notify(`「${data.name}」已下載到本機。`);setStatus('已從雲端還原專案');
+  }
+  async function exportAll() { const out=[];for(const p of state.projects){let data=null;const raw=await readProjectData(p.id);if(raw)try{data=JSON.parse(raw)}catch(_){}out.push({meta:p,data});}downloadJson({format:'PlumeCore.HubExport',version:1,projects:out},'PlumeCore-Projects-Backup.json'); }
+
+  function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
+  function closeModal(){$('#modalBackdrop').hidden=true;}
+  $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
+  $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
+  $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
+  $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
+  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(e.message,'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(e.message,'error')));$('#saveCloudConfig').addEventListener('click',saveConfig);$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(e.message,'error')));
+
+  (async()=>{try{loadConfig();await loadProjects();initSupabase();setStatus('Hub 已就緒 · 本機專案自動儲存');}catch(e){notify(`Hub 啟動失敗：${e.message}`,'error');}})();
+})();

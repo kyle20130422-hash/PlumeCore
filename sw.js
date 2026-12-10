@@ -1,0 +1,60 @@
+/* PlumeCore offline application shell. */
+const CACHE_PREFIX = 'plumecore-web-';
+const CACHE_VERSION = '1.1.0';
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+const PRECACHE = ["index.html", "manifest.webmanifest", "hub/index.html", "hub/styles.css", "hub/app.js", "editor/index.html", "editor/css/editor.css", "editor/assets/plumecore.png", "editor/native/plume_material_core.wasm", "editor/js/app-archive.js", "editor/js/priority-system.js", "editor/js/command-system.js", "editor/js/low-level-code.js", "editor/js/room-system.js", "editor/js/component-system.js", "editor/js/ui-system.js", "editor/js/post-process-system.js", "editor/js/shape-geometry.js", "editor/js/material-core.js", "editor/js/material-renderer.js", "editor/js/lighting-system.js", "editor/js/engine-source-access.js", "editor/js/editor-panels.js", "editor/js/electron-fs-adapter.js", "editor/js/hub-project-bridge.js", "editor/js/browser-storage.js", "editor/js/core.js", "editor/js/authoring-system.js", "editor/js/plumecore-ai.js", "editor/js/browser-platform.js", "logo-192.png", "logo-512.png"];
+const scopeUrl = new URL(self.registration.scope);
+const absoluteAssets = PRECACHE.map(path => new URL(path, scopeUrl).href);
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(absoluteAssets);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)) return;
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        const cached = await caches.match(request);
+        return cached || caches.match(new URL('index.html', scopeUrl).href);
+      }
+    })());
+    return;
+  }
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === 'basic') {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      return new Response('PlumeCore 離線資源尚未快取。請先連線開啟一次編輯器。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+  })());
+});

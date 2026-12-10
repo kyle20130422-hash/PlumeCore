@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11161b"><meta name="description" content="PlumeCore Hub：管理專案、開啟瀏覽器編輯器並跨裝置同步。">
+  <title>PlumeCore Hub</title><link rel="icon" href="../logo-192.png"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="../"><img src="../logo-192.png" alt="PlumeCore"><span><b>PLUMECORE</b><small>HUB <i>WEB</i></small></span></a>
+    <div class="side-label">工作區</div>
+    <button class="nav-item active" data-view="projects"><span>▦</span> 專案管理 <kbd>1</kbd></button>
+    <button class="nav-item" data-view="engine"><span>◇</span> 引擎庫</button>
+    <button class="nav-item" data-view="storage"><span>▤</span> JSON 存放區</button>
+    <div class="side-label">跨裝置</div>
+    <button class="nav-item" data-view="cloud"><span>☁</span> 雲端專案</button>
+    <div class="side-bottom">
+      <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
+      <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.1.0</span></div>
+    </div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><div class="crumb"><span>PlumeCore Hub</span><span class="slash">/</span><b id="crumbTitle">專案管理</b></div><div class="top-actions"><span class="account-chip" id="accountChip">未登入</span><button class="btn" id="accountAction">Google 登入</button><button class="btn btn-primary" id="newProjectBtn">＋ 建立專案</button></div></header>
+    <section class="view active" id="view-projects">
+      <div class="page-heading"><div><div class="eyebrow">PROJECT WORKSPACE</div><h1>專案管理</h1><p>建立、開啟與管理你的 PlumeCore 專案。專案可留在本機，也可同步到 Google 帳號雲端。</p></div><div class="heading-meta"><span class="status-dot"></span><span id="localStatus">本機模式</span><b id="projectTotal">0 個專案</b></div></div>
+      <div class="toolbar"><div class="searchbox"><span>⌕</span><input id="projectSearch" placeholder="搜尋專案名稱或簡介…" autocomplete="off"></div><select id="projectSort" aria-label="排序"><option value="updated">最近修改</option><option value="created">建立時間</option><option value="name">名稱 A–Z</option></select><button class="btn" id="importProjectBtn">匯入 JSON</button><input type="file" id="importProjectFile" accept=".json,application/json" hidden><button class="btn icon-btn" id="refreshBtn" title="重新整理">⟳</button></div>
+      <div class="list-head"><span>專案</span><span>引擎</span><span>最後修改</span><span>儲存</span><span></span></div>
+      <div id="projectList" class="project-list"><div class="empty-loading">正在讀取瀏覽器專案存放區…</div></div>
+      <div id="emptyState" class="empty-state" hidden><div class="empty-symbol">PC</div><h2>尚未建立專案</h2><p>建立第一個 PlumeCore 專案。資料會先存在此瀏覽器，也可登入 Google 後同步到雲端。</p><button class="btn btn-primary" id="emptyCreateBtn">＋ 建立第一個專案</button></div>
+    </section>
+    <section class="view" id="view-engine"><div class="page-heading"><div><div class="eyebrow">ENGINE LIBRARY</div><h1>引擎庫</h1><p>瀏覽器原生引擎，不必安裝 Electron、NW.js 或 Node.js。</p></div></div>
+      <div class="engine-panel"><div class="engine-mark">PC<span>2D</span></div><div class="engine-info"><div class="engine-title">PlumeCore2D <span class="tag">v11.5.0</span></div><p>HTML + CSS + JavaScript · Browser Native</p><p>場景、組件、命令、房間、物理、材質、光照、後處理、細部幾何與 PlumeCoreAI。</p></div><button class="btn btn-primary" id="launchEngineBtn">開啟編輯器</button></div>
+      <div class="subsection"><h3>平台功能</h3><div class="feature-lines"><div><b>瀏覽器執行</b><span>現代 Chrome / Edge 直接啟動，無需桌面執行環境。</span></div><div><b>專案自動儲存</b><span>各專案使用獨立 ID 與 IndexedDB 儲存空間。</span></div><div><b>遊戲匯出</b><span>匯出單檔 HTML 遊戲；Windows EXE 需後續雲端建置服務或本機代理。</span></div></div></div>
+    </section>
+    <section class="view" id="view-storage"><div class="page-heading"><div><div class="eyebrow">LOCAL DATA</div><h1>JSON 存放區</h1><p>本機專案資料由瀏覽器 IndexedDB 管理。匯出 JSON 可作為額外備份。</p></div><button class="btn" id="exportAllBtn">匯出專案清單</button></div>
+      <div class="storage-panel"><div class="storage-path-large">此瀏覽器 · IndexedDB / PlumeCoreBrowser</div><div class="storage-stats"><div><small>專案數</small><b id="storageProjectCount">0</b></div><div><small>資料庫</small><b>IndexedDB</b></div><div><small>同步</small><b id="storageCloudState">尚未登入</b></div></div></div>
+      <div class="subsection"><h3>資料說明</h3><pre class="tree">PlumeCore Browser Storage
+├─ HubLocal
+│  └─ projects-index
+└─ PlumeCoreBrowser
+   └─ projects
+      ├─ PlumeCore.autosave.v11.[project-id]
+      └─ ...</pre><p class="muted-note">瀏覽器資料依網站來源和瀏覽器隔離。登入 Google 並執行「同步到雲端」後，才會跨裝置使用。</p></div>
+    </section>
+    <section class="view" id="view-cloud"><div class="page-heading"><div><div class="eyebrow">CLOUD WORKSPACE</div><h1>雲端專案</h1><p>使用 Google 登入，將專案同步至你的帳號。雲端資料只允許擁有者本人存取。</p></div></div>
+      <div class="cloud-account"><div class="avatar large" id="cloudAvatar">?</div><div class="cloud-account-copy"><b id="cloudUserName">尚未登入</b><span id="cloudUserEmail">登入 Google 後即可同步專案</span></div><button class="btn btn-primary" id="cloudLoginBtn">使用 Google 登入</button></div>
+      <div class="setup-panel"><div class="setup-title"><b>雲端服務設定</b><span class="tag" id="cloudConfigState">尚未設定</span></div><p>Supabase 專案 URL 與 Publishable Key 只用於前端連線；Google Client Secret 必須留在 Supabase 控制台，不能放進這個公開網站。</p><div class="form-grid"><label>Supabase Project URL<input id="supabaseUrl" placeholder="https://xxxxxxxx.supabase.co" autocomplete="url"></label><label>Publishable Key<input id="supabaseKey" placeholder="sb_publishable_…" autocomplete="off"></label></div><div class="setup-actions"><button class="btn" id="saveCloudConfig">儲存設定</button><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">開啟 Supabase 控制台 ↗</a></div><div class="muted-note" id="cloudSetupHint">尚未連接雲端服務。設定 URL 和 Publishable Key，並套用 hub/supabase-schema.sql 後即可使用。</div></div>
+      <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
+    </section>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.1.0</span></footer>
+  </main>
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">NEW PROJECT</div><h2 id="modalTitle">建立新專案</h2></div><button class="close-btn" id="modalClose" aria-label="關閉">×</button></div><label>專案名稱<input id="newProjectName" maxlength="60" value="我的 PlumeCore 專案" autocomplete="off"></label><label>專案簡介（選填）<textarea id="newProjectDescription" rows="3" maxlength="500" placeholder="描述這個遊戲或測試專案"></textarea></label><div class="modal-note">專案資料先存放於此瀏覽器；登入後可手動同步到你的雲端帳號。</div><div class="modal-actions"><button class="btn" id="modalCancel">取消</button><button class="btn btn-primary" id="modalCreate">建立並開啟</button></div></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="app.js"></script><script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(e=>console.warn("離線快取註冊失敗",e));</script>
+</body></html>

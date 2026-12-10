@@ -1,0 +1,526 @@
+/* PlumeCore2D v11.4：獨立於世界座標的 UI 組件、版面預覽與執行期互動 */
+(function (global) {
+  'use strict';
+
+  const TYPES = new Set([
+    'ui_canvas', 'ui_panel', 'ui_text', 'ui_button', 'ui_timer',
+    'ui_health_bar', 'ui_random_number', 'ui_progress_bar', 'ui_checkbox', 'ui_slider'
+  ]);
+  let lastLayout = [];
+  let editorRootId = null;
+  let editorSelectedId = null;
+  let editorDrag = null;
+  let sliderPointer = null;
+  let suppressSliderClick = null;
+
+  const clamp = (value, min, max, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  };
+  const isUIObject = obj => !!obj && TYPES.has(obj.nodeType);
+  const isUIElement = obj => isUIObject(obj) && obj.nodeType !== 'ui_canvas';
+  const findById = (objects, id) => objects.find(o => String(o.id) === String(id));
+  const childrenOf = (objects, id) => objects.filter(o => String(o.parentId) === String(id) && isUIObject(o) && o.visible !== false);
+
+  function getDefaults(type) {
+    const defaults = {
+      ui_canvas: { width: 520, height: 340, designWidth: 520, designHeight: 340, visible: true, inputEnabled: true, color: '#000000' },
+      ui_panel: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 },
+      ui_text: { x: 20, y: 20, width: 180, height: 30, text: '文字標籤', fontSize: 18, color: '#ffffff', align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
+      ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, zIndex: 20 },
+      ui_timer: { x: 20, y: 105, width: 160, height: 30, label: '時間', mode: 'countdown', duration: 60, running: true, startOnPlay: true, fontSize: 18, color: '#ffffff', anchor: 'top-left', zIndex: 10 },
+      ui_health_bar: { x: 20, y: 145, width: 190, height: 22, label: 'HP', targetName: 'Player', value: 100, maxValue: 100, showText: true, fillColor: '#39c46a', backgroundColor: '#3b444b', borderColor: '#aab5bd', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
+      ui_random_number: { x: 20, y: 180, width: 150, height: 30, label: '隨機', min: 1, max: 100, value: 0, rollOnStart: true, autoRoll: false, rollInterval: 1, fontSize: 18, color: '#ffd36a', anchor: 'top-left', zIndex: 10 },
+      ui_progress_bar: { x: 20, y: 220, width: 190, height: 18, label: '', value: 35, maxValue: 100, showText: true, fillColor: '#42a5f5', backgroundColor: '#303942', borderColor: '#8b9aa5', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
+      ui_checkbox: { x: 20, y: 255, width: 190, height: 28, label: '勾選項目', checked: false, boxSize: 18, fontSize: 15, color: '#ffffff', accentColor: '#39a7e8', anchor: 'top-left', zIndex: 20, eventName: 'UICheckboxChanged' },
+      ui_slider: { x: 20, y: 290, width: 190, height: 24, label: '數值', min: 0, max: 100, value: 50, step: 1, trackColor: '#3b454d', fillColor: '#42a5f5', thumbColor: '#ffffff', showValue: true, anchor: 'top-left', zIndex: 20, eventName: 'UISliderChanged' }
+    };
+    return defaults[type] ? { ...defaults[type] } : {};
+  }
+
+  function resolveRect(obj, parentRect) {
+    const width = clamp(obj.width, 1, 10000, 100);
+    const height = clamp(obj.height, 1, 10000, 30);
+    const x = Number(obj.x) || 0;
+    const y = Number(obj.y) || 0;
+    const anchor = obj.anchor || 'top-left';
+    let left = parentRect.x + x;
+    let top = parentRect.y + y;
+    if (anchor === 'top-right' || anchor === 'right' || anchor === 'bottom-right') left = parentRect.x + parentRect.width - width - x;
+    if (anchor === 'bottom-left' || anchor === 'bottom-right' || anchor === 'bottom') top = parentRect.y + parentRect.height - height - y;
+    if (anchor === 'center') { left = parentRect.x + (parentRect.width - width) / 2 + x; top = parentRect.y + (parentRect.height - height) / 2 + y; }
+    if (anchor === 'top-center') left = parentRect.x + (parentRect.width - width) / 2 + x;
+    if (anchor === 'bottom-center') { left = parentRect.x + (parentRect.width - width) / 2 + x; top = parentRect.y + parentRect.height - height - y; }
+    if (anchor === 'center-left') top = parentRect.y + (parentRect.height - height) / 2 + y;
+    if (anchor === 'center-right') { left = parentRect.x + parentRect.width - width - x; top = parentRect.y + (parentRect.height - height) / 2 + y; }
+    return { x: left, y: top, width, height };
+  }
+
+  // 保持 UI 設計畫布的原始長寬比，使用等比例 contain，而不是 X/Y 各自縮放。
+  // 畫面多出的區域會置中留白，避免 16:9、16:10、4:3 螢幕讓 UI 元件被拉寬或壓扁。
+  function computeViewport(canvasWidth, canvasHeight, designWidth, designHeight) {
+    const cw = Math.max(1, Number(canvasWidth) || 1);
+    const ch = Math.max(1, Number(canvasHeight) || 1);
+    const dw = Math.max(1, Number(designWidth) || 1);
+    const dh = Math.max(1, Number(designHeight) || 1);
+    const scale = Math.min(cw / dw, ch / dh);
+    const width = dw * scale;
+    const height = dh * scale;
+    return { scale, offsetX: (cw - width) / 2, offsetY: (ch - height) / 2, width, height, designWidth: dw, designHeight: dh };
+  }
+  function toDesignPoint(px, py, viewport) {
+    const scale = Math.max(0.000001, Number(viewport?.scale) || 1);
+    return { x: (px - (Number(viewport?.offsetX) || 0)) / scale, y: (py - (Number(viewport?.offsetY) || 0)) / scale };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(Number(r) || 0, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function healthValue(obj, objects) {
+    let target = obj.targetId ? findById(objects, obj.targetId) : null;
+    if (!target && obj.targetName) target = objects.find(o => !isUIObject(o) && o.name === obj.targetName);
+    if (target) {
+      const life = objects.find(o => o.nodeType === 'life' && String(o.parentId) === String(target.id));
+      if (life) return { value: clamp(life.currentHP, 0, 1e9, 0), max: Math.max(1, Number(life.maxHP) || 1) };
+    }
+    return { value: clamp(obj.value, 0, 1e9, 0), max: Math.max(1, Number(obj.maxValue) || 100) };
+  }
+
+  function formatTime(seconds, mode) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const minutes = Math.floor(total / 60);
+    const secs = total % 60;
+    return mode === 'seconds' ? String(total) : `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function emitEvent(name, source, extra = {}) {
+    const eventName = String(name || 'UIEvent');
+    const detail = { name: eventName, sourceId: source?.id ?? null, sourceName: source?.name ?? '', time: Date.now(), ...extra };
+    global.PlumeUIEvents = global.PlumeUIEvents || { last: null, history: [] };
+    global.PlumeUIEvents.last = detail;
+    global.PlumeUIEvents.history.push(detail);
+    if (global.PlumeUIEvents.history.length > 100) global.PlumeUIEvents.history.shift();
+    try { global.dispatchEvent(new CustomEvent('plume-ui-event', { detail })); } catch (_) {}
+  }
+
+  function tick(objects, delta, isPlaying) {
+    if (!isPlaying) return;
+    const dt = clamp(delta, 0, 0.1, 0);
+    for (const obj of objects) {
+      if (!isUIObject(obj) || obj.nodeType === 'ui_canvas' || obj.nodeType === 'ui_panel') continue;
+      if (obj.nodeType === 'ui_timer') {
+        if (obj._timerRemaining == null || obj._timerElapsed == null) resetTimer(obj);
+        if (obj.running !== false) {
+          if ((obj.mode || 'countdown') === 'stopwatch') obj._timerElapsed += dt;
+          else obj._timerRemaining = Math.max(0, obj._timerRemaining - dt);
+          if ((obj.mode || 'countdown') === 'countdown' && obj._timerRemaining <= 0 && !obj._timerDone) {
+            obj._timerDone = true; obj.running = false; emitEvent(obj.eventName || 'UITimerFinished', obj);
+          }
+        }
+      }
+      if (obj.nodeType === 'ui_random_number') {
+        if (!obj._uiRandomReady) {
+          if (obj.rollOnStart !== false) rollRandom(obj);
+          obj._uiRandomReady = true;
+        }
+        if (obj.autoRoll && Number(obj.rollInterval) > 0) {
+          obj._randomElapsed = (obj._randomElapsed || 0) + dt;
+          if (obj._randomElapsed >= Number(obj.rollInterval)) { obj._randomElapsed %= Number(obj.rollInterval); rollRandom(obj); }
+        }
+      }
+    }
+  }
+
+  function resetTimer(obj) {
+    const duration = clamp(obj.duration, 0, 86400, 60);
+    obj._timerRemaining = duration;
+    obj._timerElapsed = 0;
+    obj._timerDone = false;
+  }
+  function rollRandom(obj) {
+    const min = Math.ceil(clamp(obj.min, -1e9, 1e9, 0));
+    const max = Math.floor(clamp(obj.max, min, 1e9, 100));
+    obj._randomValue = Math.floor(Math.random() * (max - min + 1)) + min;
+    return obj._randomValue;
+  }
+  function resetForPlay(objects) {
+    for (const obj of objects) {
+      if (obj.nodeType === 'ui_timer') { resetTimer(obj); obj.running = obj.startOnPlay !== false; }
+      if (obj.nodeType === 'ui_random_number') { obj._uiRandomReady = false; obj._randomElapsed = 0; if (obj.rollOnStart !== false) { rollRandom(obj); obj._uiRandomReady = true; } }
+    }
+  }
+
+  function drawElement(ctx, obj, rect, objects, editMode) {
+    const alpha = clamp(obj.opacity, 0, 1, 1);
+    ctx.save(); ctx.globalAlpha *= alpha;
+    const { x, y, width: w, height: h } = rect;
+    if (obj.nodeType === 'ui_panel') {
+      roundRect(ctx, x, y, w, h, obj.radius);
+      ctx.fillStyle = obj.backgroundColor || '#202a36'; ctx.fill();
+      if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#63788a'; ctx.stroke(); }
+    } else if (obj.nodeType === 'ui_text') {
+      ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 6, 160, 18)}px ${obj.fontFamily || 'sans-serif'}`;
+      ctx.textAlign = obj.align || 'left'; ctx.textBaseline = 'middle';
+      const tx = obj.align === 'center' ? x + w / 2 : obj.align === 'right' ? x + w : x;
+      String(obj.text || '').split('\n').forEach((line, index) => ctx.fillText(line, tx, y + Math.min(h, clamp(obj.fontSize, 6, 160, 18)) / 2 + index * clamp(obj.fontSize, 6, 160, 18), w));
+    } else if (obj.nodeType === 'ui_button') {
+      const fill = obj._uiHover ? (obj.hoverColor || '#2187bd') : (obj.backgroundColor || '#176b9d');
+      roundRect(ctx, x, y, w, h, obj.radius); ctx.fillStyle = fill; ctx.fill();
+      if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#5aa6cf'; ctx.stroke(); }
+      ctx.fillStyle = obj.textColor || '#fff'; ctx.font = `600 ${clamp(obj.fontSize, 7, 100, 15)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(obj.text || '按鈕', x + w / 2, y + h / 2, w - 12);
+    } else if (obj.nodeType === 'ui_timer') {
+      const value = (obj.mode || 'countdown') === 'stopwatch' ? (obj._timerElapsed || 0) : (obj._timerRemaining ?? obj.duration ?? 60);
+      const text = `${obj.label ? obj.label + ' ' : ''}${formatTime(value, obj.timeFormat)}`;
+      ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 7, 100, 18)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + h / 2, w);
+    } else if (obj.nodeType === 'ui_health_bar' || obj.nodeType === 'ui_progress_bar') {
+      const stat = obj.nodeType === 'ui_health_bar' ? healthValue(obj, objects) : { value: clamp(obj.value, 0, 1e9, 0), max: Math.max(1, Number(obj.maxValue) || 100) };
+      const ratio = clamp(stat.value / stat.max, 0, 1, 0);
+      roundRect(ctx, x, y, w, h, obj.radius); ctx.fillStyle = obj.backgroundColor || '#303942'; ctx.fill();
+      const inset = Math.max(1, Number(obj.borderWidth) || 1); const innerW = Math.max(0, (w - inset * 2) * ratio);
+      if (innerW > 0) { roundRect(ctx, x + inset, y + inset, innerW, Math.max(1, h - inset * 2), Math.max(0, Number(obj.radius) - 1)); ctx.fillStyle = obj.fillColor || '#39c46a'; ctx.fill(); }
+      if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#8b9aa5'; ctx.stroke(); }
+      if (obj.showText) { ctx.fillStyle = obj.textColor || '#fff'; ctx.font = `${Math.min(13, h * 0.65)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const prefix = obj.label ? `${obj.label} ` : ''; ctx.fillText(`${prefix}${Math.ceil(stat.value)}/${Math.ceil(stat.max)}`, x + w / 2, y + h / 2, w - 6); }
+    } else if (obj.nodeType === 'ui_random_number') {
+      const value = obj._randomValue ?? obj.value ?? 0;
+      ctx.fillStyle = obj.color || '#ffd36a'; ctx.font = `${clamp(obj.fontSize, 7, 100, 18)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(`${obj.label ? obj.label + ' ' : ''}${value}`, x, y + h / 2, w);
+    } else if (obj.nodeType === 'ui_checkbox') {
+      const size = clamp(obj.boxSize, 10, Math.min(40, h), 18);
+      const by = y + (h - size) / 2;
+      ctx.lineWidth = 1.5; ctx.strokeStyle = obj.accentColor || '#42a5f5';
+      roundRect(ctx, x, by, size, size, 3); ctx.stroke();
+      if (obj.checked) { ctx.fillStyle = obj.accentColor || '#42a5f5'; roundRect(ctx, x + 1, by + 1, size - 2, size - 2, 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + size * .22, by + size * .52); ctx.lineTo(x + size * .43, by + size * .73); ctx.lineTo(x + size * .8, by + size * .27); ctx.stroke(); }
+      ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 7, 80, 15)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(obj.label || '', x + size + 8, y + h / 2, Math.max(0, w - size - 8));
+    } else if (obj.nodeType === 'ui_slider') {
+      const min = Number(obj.min) || 0, max = Math.max(min + 0.0001, Number(obj.max) || 100);
+      const value = clamp(obj.value, min, max, min), ratio = (value - min) / (max - min);
+      const trackY = y + h * .68, trackH = Math.max(4, Math.min(8, h * .24)), thumbX = x + ratio * w;
+      roundRect(ctx, x, trackY - trackH / 2, w, trackH, trackH / 2); ctx.fillStyle = obj.trackColor || '#3b454d'; ctx.fill();
+      roundRect(ctx, x, trackY - trackH / 2, Math.max(trackH, w * ratio), trackH, trackH / 2); ctx.fillStyle = obj.fillColor || '#42a5f5'; ctx.fill();
+      ctx.beginPath(); ctx.arc(thumbX, trackY, Math.max(5, trackH * .9), 0, Math.PI * 2); ctx.fillStyle = obj.thumbColor || '#fff'; ctx.fill();
+      if (obj.label || obj.showValue) { ctx.fillStyle = obj.textColor || '#fff'; ctx.font = `${clamp(obj.fontSize, 7, 40, 12)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`${obj.label ? obj.label + ' ' : ''}${obj.showValue === false ? '' : value}`, x, y, w); }
+    }
+    if (editMode) {
+      ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeStyle = obj.nodeType === 'ui_canvas' ? '#55a7d8' : '#3b9bd2'; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function render(ctx, canvas, objects, options = {}) {
+    if (!ctx || !canvas) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!options.preserveLayout) lastLayout = [];
+    const roots = objects.filter(o => o.nodeType === 'ui_canvas' && o.visible !== false &&
+      (options.rootId == null || String(o.id) === String(options.rootId)) &&
+      (o.roomId == null || !global.RoomSystem || global.RoomSystem.visible(o)));
+    if (!roots.length) return;
+    for (const root of roots) {
+      const designW = clamp(root.designWidth || root.width, 1, 10000, 520);
+      const designH = clamp(root.designHeight || root.height, 1, 10000, 340);
+      const viewport = computeViewport(canvas.width, canvas.height, designW, designH);
+      ctx.save(); ctx.translate(viewport.offsetX, viewport.offsetY); ctx.scale(viewport.scale, viewport.scale);
+      const baseRect = { x: 0, y: 0, width: designW, height: designH };
+      function visit(parent, parentRect) {
+        const list = childrenOf(objects, parent.id).sort((a,b) => (Number(a.zIndex)||0) - (Number(b.zIndex)||0));
+        for (const obj of list) {
+          const rect = resolveRect(obj, parentRect);
+          drawElement(ctx, obj, rect, objects, !!options.editMode);
+          const record = {
+            id: obj.id, nodeType: obj.nodeType, rect,
+            screenRect: { x: viewport.offsetX + rect.x * viewport.scale, y: viewport.offsetY + rect.y * viewport.scale, width: rect.width * viewport.scale, height: rect.height * viewport.scale },
+            rootId: root.id, designWidth: designW, designHeight: designH, viewport,
+            inputEnabled: root.inputEnabled !== false
+          };
+          if (['ui_button','ui_checkbox','ui_slider'].includes(obj.nodeType)) record.interactive = true;
+          lastLayout.push(record);
+          if (obj.nodeType === 'ui_panel') visit(obj, rect);
+        }
+      }
+      if (options.editMode) drawElement(ctx, root, baseRect, objects, true);
+      visit(root, baseRect);
+      ctx.restore();
+    }
+  }
+
+  function applySliderValue(slider, px, rect) {
+    const min = Number(slider.min) || 0;
+    const max = Math.max(min + 0.0001, Number(slider.max) || 100);
+    const ratio = clamp((px - rect.x) / Math.max(1, rect.width), 0, 1, 0);
+    const step = Math.max(0.000001, Number(slider.step) || 1);
+    const raw = min + ratio * (max - min);
+    const nextValue = clamp(Math.round((raw - min) / step) * step + min, min, max, min);
+    if (Number(slider.value) === nextValue) return false;
+    slider.value = nextValue;
+    emitEvent(slider.eventName || 'UISliderChanged', slider, { value: slider.value, min, max });
+    return true;
+  }
+
+  function handleClick(event, canvas, objects) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / Math.max(1, rect.width), sy = canvas.height / Math.max(1, rect.height);
+    const px = (event.clientX - rect.left) * sx, py = (event.clientY - rect.top) * sy;
+    const hit = [...lastLayout].reverse().find(item => {
+      if (!item.interactive || !item.inputEnabled) return false;
+      const point = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight));
+      return point.x >= item.rect.x && point.x <= item.rect.x + item.rect.width && point.y >= item.rect.y && point.y <= item.rect.y + item.rect.height;
+    });
+    if (!hit) return false;
+    const button = findById(objects, hit.id);
+    if (!button || button.enabled === false) return true;
+    const localX = toDesignPoint(px, py, hit.viewport || computeViewport(canvas.width, canvas.height, hit.designWidth, hit.designHeight)).x;
+    if (button.nodeType === 'ui_checkbox') {
+      button.checked = !button.checked;
+      emitEvent(button.eventName || 'UICheckboxChanged', button, { checked: button.checked });
+    } else if (button.nodeType === 'ui_slider') {
+      const suppress = suppressSliderClick && suppressSliderClick.until >= Date.now() && String(suppressSliderClick.id) === String(button.id);
+      suppressSliderClick = null;
+      if (!suppress) applySliderValue(button, localX, hit.rect);
+    } else {
+      const target = button.targetName ? objects.find(o => o.name === button.targetName) : null;
+      if (button.action === 'toggle_visibility' && target) target.visible = !target.visible;
+      else if (button.action === 'show' && target) target.visible = true;
+      else if (button.action === 'hide' && target) target.visible = false;
+      else if (button.action === 'roll_random') {
+        const randomNode = objects.find(o => o.nodeType === 'ui_random_number' && (!button.targetName || o.name === button.targetName));
+        if (randomNode) rollRandom(randomNode);
+      } else if (['start_timer','stop_timer','reset_timer'].includes(button.action)) {
+        const timer = objects.find(o => o.nodeType === 'ui_timer' && (!button.targetName || o.name === button.targetName));
+        if (timer) { if (button.action === 'reset_timer') resetTimer(timer); timer.running = button.action !== 'stop_timer'; }
+      } else if (['set_value','increase_value','decrease_value'].includes(button.action) && target) {
+        const step = Number(button.actionValue) || 1;
+        const life = objects.find(o => o.nodeType === 'life' && String(o.parentId) === String(target.id));
+        const numericTarget = life && !('value' in target) ? life : target;
+        const valueKey = 'currentHP' in numericTarget && !('value' in numericTarget) ? 'currentHP' : 'value';
+        const current = Number(numericTarget[valueKey]) || 0;
+        const next = button.action === 'set_value' ? step : current + (button.action === 'increase_value' ? step : -step);
+        const min = Number(numericTarget.min ?? 0);
+        const max = Number(numericTarget.maxValue ?? numericTarget.max ?? numericTarget.maxHP ?? 100);
+        numericTarget[valueKey] = clamp(next, min, max, 0);
+      }
+      emitEvent(button.eventName || 'UIButtonClicked', button, { action: button.action || 'emit_event', targetName: button.targetName || '' });
+    }
+    if (typeof global.markProjectDirty === 'function' && !global.__plumeIsPlaying?.()) global.markProjectDirty();
+    return true;
+  }
+
+  function getPointerHit(event, canvas) {
+    if (!event || !canvas) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    const hit = [...lastLayout].reverse().find(item => {
+      if (!item.interactive || !item.inputEnabled || item.nodeType !== 'ui_slider') return false;
+      const point = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight));
+      return point.x >= item.rect.x && point.x <= item.rect.x + item.rect.width && point.y >= item.rect.y && point.y <= item.rect.y + item.rect.height;
+    });
+    if (!hit) return null;
+    const point = toDesignPoint(px, py, hit.viewport || computeViewport(canvas.width, canvas.height, hit.designWidth, hit.designHeight));
+    return { hit, localX: point.x };
+  }
+
+  function handlePointerDown(event, canvas) {
+    if (event?.button != null && event.button !== 0) return false;
+    const result = getPointerHit(event, canvas);
+    if (!result) return false;
+    sliderPointer = { id: result.hit.id, moved: false, canvas };
+    suppressSliderClick = null;
+    return true;
+  }
+
+  function handlePointerMove(event, canvas, objects) {
+    if (!sliderPointer) return false;
+    const item = lastLayout.find(record => String(record.id) === String(sliderPointer.id));
+    const slider = findById(objects || [], sliderPointer.id);
+    if (!item || !slider || slider.nodeType !== 'ui_slider') { sliderPointer = null; return false; }
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    const localX = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight)).x;
+    const changed = applySliderValue(slider, localX, item.rect);
+    sliderPointer.moved = true;
+    if (changed && typeof global.markProjectDirty === 'function' && !global.__plumeIsPlaying?.()) global.markProjectDirty();
+    return changed;
+  }
+
+  function handlePointerUp() {
+    if (sliderPointer?.moved) suppressSliderClick = { id: sliderPointer.id, until: Date.now() + 500 };
+    sliderPointer = null;
+  }
+
+  function getEditorFields(type) {
+    const common = [['zIndex','顯示層級','number']];
+    const schemas = {
+      ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
+      ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
+      ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','text'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
+      ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value']],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
+      ui_timer: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['mode','模式','select',['countdown','stopwatch']],['duration','秒數','number'],['running','執行中','checkbox'],['startOnPlay','開始遊戲時啟動','checkbox'],['eventName','結束事件','text'],['timeFormat','時間格式','select',['clock','seconds']],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
+      ui_health_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['targetName','目標物件名稱','text'],['value','手動數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','血條顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
+      ui_random_number: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['rollOnStart','開始時抽取','checkbox'],['autoRoll','自動重抽','checkbox'],['rollInterval','重抽間隔','number'],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
+      ui_progress_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['value','目前數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','填充色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
+      ui_checkbox: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','文字','text'],['checked','預設勾選','checkbox'],['boxSize','勾選框大小','number'],['fontSize','字體大小','number'],['color','文字顏色','color'],['accentColor','勾選顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
+      ui_slider: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['value','目前數值','number'],['step','每次變化','number'],['showValue','顯示數值','checkbox'],['trackColor','軌道顏色','color'],['fillColor','填充顏色','color'],['thumbColor','滑塊顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']]
+    };
+    return schemas[type] ? [...schemas[type], ...(type === 'ui_canvas' ? [] : common)] : [];
+  }
+
+  function fieldNumberRules(key) {
+    if (['opacity'].includes(key)) return { min:0, max:1, step:0.01 };
+    if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) return { min:1, max:10000, step:1 };
+    if (['borderWidth','radius'].includes(key)) return { min:0, max:500, step:0.5 };
+    if (['zIndex'].includes(key)) return { step:1 };
+    return { step:'any' };
+  }
+  function renderInspector(obj) {
+    const host = document.getElementById('uiDynamicInspectorFields');
+    if (!host) return;
+    host.replaceChildren();
+    if (!obj || !isUIObject(obj)) return;
+    const fields = getEditorFields(obj.nodeType);
+    if (!fields.length) return;
+    const heading = document.createElement('div');
+    heading.className = 'ui-inspector-heading';
+    heading.textContent = `UI 屬性 · ${obj.name || obj.nodeType}`;
+    host.appendChild(heading);
+    const grid = document.createElement('div'); grid.className = 'ui-inspector-grid';
+    for (const field of fields) {
+      const [key,label,type,options] = field;
+      const row = document.createElement('label'); row.className = `ui-inspector-field${type==='checkbox'?' checkbox':''}`;
+      const caption = document.createElement('span'); caption.textContent = label;
+      let input;
+      if (type === 'select') {
+        input = document.createElement('select');
+        (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; input.appendChild(option); });
+      } else {
+        input = document.createElement('input'); input.type = type === 'text' ? 'text' : type;
+      }
+      input.dataset.uiProperty = key;
+      if (type === 'checkbox') input.checked = !!obj[key];
+      else if (type === 'select') input.value = obj[key] == null || obj[key] === '' ? String((options || [])[0] || '') : String(obj[key]);
+      else input.value = obj[key] == null ? '' : String(obj[key]);
+      if (type === 'number') Object.assign(input, fieldNumberRules(key));
+      const commit = () => {
+        let value;
+        if (type === 'checkbox') value = !!input.checked;
+        else if (type === 'number') {
+          if (input.value.trim() === '') return;
+          value = Number(input.value); if (!Number.isFinite(value)) return;
+          if (key === 'opacity') value = clamp(value,0,1,1);
+          if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) value = Math.max(1,value);
+          if (['borderWidth','radius'].includes(key)) value = Math.max(0,value);
+        } else value = input.value;
+        obj[key] = value;
+        if (key === 'min' && Number(obj.max) < value) obj.max = value;
+        if (key === 'max' && Number(obj.min) > value) obj.min = value;
+        global.markProjectDirty?.();
+        global.renderScene?.();
+        if (document.getElementById('uiEditorModal')?.classList.contains('open')) renderEditor();
+      };
+      input.addEventListener(type === 'checkbox' || type === 'select' || type === 'color' ? 'change' : 'input', commit);
+      if (type === 'checkbox') { row.append(input,caption); }
+      else { row.append(caption,input); }
+      grid.appendChild(row);
+    }
+    host.appendChild(grid);
+    const note=document.createElement('div');note.className='ui-inspector-note';note.textContent='位置使用 UI 畫布座標；畫面 UI 不受攝影機縮放與遊戲畫面特效影響。';host.appendChild(note);
+  }
+
+  function openEditor(rootId) {
+    const objects = global.__plumeDebug?.getObjects?.() || [];
+    let root = findById(objects, rootId);
+    if (!root || root.nodeType !== 'ui_canvas') root = objects.find(o => o.nodeType === 'ui_canvas');
+    if (!root) {
+      root = global.createNewObject?.(null, 'ui_canvas', 'UI 畫布', 0, 0, 520, 340, '#000000');
+      if (!root) return;
+    }
+    editorRootId = root.id; editorSelectedId = null;
+    const modal = document.getElementById('uiEditorModal');
+    if (!modal) return;
+    modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+    renderEditor();
+  }
+  function closeEditor() {
+    document.getElementById('uiEditorModal')?.classList.remove('open');
+    document.getElementById('uiEditorModal')?.setAttribute('aria-hidden','true');
+    editorDrag = null;
+    global.renderScene?.();
+  }
+  function editorObjects() { return global.__plumeDebug?.getObjects?.() || []; }
+  function addEditorElement(type) {
+    const root = findById(editorObjects(), editorRootId); if (!root) return;
+    const defaults = getDefaults(type);
+    const label = ({ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿'})[type] || type;
+    const obj = global.createNewObject?.(root.id,type,label,defaults.x||0,defaults.y||0,defaults.width||120,defaults.height||30,'#ffffff');
+    if (obj) { Object.assign(obj, defaults); editorSelectedId = obj.id; global.selectGameObject?.(obj.id); global.markProjectDirty?.(); renderEditor(); }
+  }
+  function renderEditor() {
+    const canvas = document.getElementById('uiDesignCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const objects = editorObjects();
+    render(ctx, canvas, objects, { editMode: true, rootId: editorRootId });
+    const list = document.getElementById('uiDesignElementList');
+    if (list) {
+      list.innerHTML = '';
+      const root = findById(objects, editorRootId);
+      const descendants = root ? collectDescendants(objects, root.id) : [];
+      descendants.forEach(obj => {
+        const button = document.createElement('button'); button.type='button'; button.className=`detail-shape-item${String(obj.id)===String(editorSelectedId)?' active':''}`;
+        button.textContent = `${obj.name} · ${obj.nodeType.replace('ui_','')}`;
+        button.onclick = () => { editorSelectedId = obj.id; global.selectGameObject?.(obj.id); renderEditor(); };
+        list.appendChild(button);
+      });
+    }
+    const selected = findById(objects, editorSelectedId);
+    const info = document.getElementById('uiDesignSelectedInfo');
+    if (info) info.textContent = selected ? `${selected.name}（${selected.width}×${selected.height}）` : '尚未選取 UI 元件';
+  }
+  function collectDescendants(objects, parentId) {
+    const result=[];
+    for (const child of objects.filter(o => String(o.parentId)===String(parentId) && isUIElement(o))) { result.push(child); if (child.nodeType==='ui_panel') result.push(...collectDescendants(objects,child.id)); }
+    return result;
+  }
+  function canvasPoint(event, canvas) {
+    const rect=canvas.getBoundingClientRect();
+    return {x:(event.clientX-rect.left)*canvas.width/Math.max(1,rect.width),y:(event.clientY-rect.top)*canvas.height/Math.max(1,rect.height)};
+  }
+  function editorDown(event) {
+    const canvas=document.getElementById('uiDesignCanvas'); if(!canvas)return;
+    const p=canvasPoint(event,canvas); const hit=[...lastLayout].reverse().find(item=>{const r=item.screenRect||item.rect;return p.x>=r.x&&p.x<=r.x+r.width&&p.y>=r.y&&p.y<=r.y+r.height;});
+    if (!hit) { editorSelectedId=null; renderEditor(); return; }
+    const obj=findById(editorObjects(),hit.id); if(!obj)return;
+    editorSelectedId=obj.id; global.selectGameObject?.(obj.id);
+    const sx=editorDragScale(canvas, obj);
+    editorDrag={id:obj.id,start:p,origin:{x:Number(obj.x)||0,y:Number(obj.y)||0},scale:sx};
+    renderEditor();
+  }
+  function editorDragScale(canvas, obj) { const root=findRoot(obj,editorObjects()); return computeViewport(canvas.width,canvas.height,root?.designWidth||520,root?.designHeight||340); }
+  function findRoot(obj,objects){let cur=obj,seen=new Set();while(cur&&cur.parentId!=null&&!seen.has(String(cur.id))){seen.add(String(cur.id));cur=findById(objects,cur.parentId);}return cur&&cur.nodeType==='ui_canvas'?cur:null;}
+  function editorMove(event) {
+    if(!editorDrag)return;
+    const canvas=document.getElementById('uiDesignCanvas'); const obj=findById(editorObjects(),editorDrag.id);if(!canvas||!obj)return;
+    const p=canvasPoint(event,canvas); const scale=Math.max(0.000001,editorDrag.scale.scale); obj.x=editorDrag.origin.x+(p.x-editorDrag.start.x)/scale; obj.y=editorDrag.origin.y+(p.y-editorDrag.start.y)/scale;
+    global.markProjectDirty?.(); renderEditor();
+  }
+  function editorUp(){editorDrag=null;}
+  function bindEditor() {
+    const canvas=document.getElementById('uiDesignCanvas'); if(!canvas||canvas.dataset.bound)return;
+    canvas.dataset.bound='1'; canvas.addEventListener('mousedown',editorDown); canvas.addEventListener('mousemove',editorMove); window.addEventListener('mouseup',editorUp);
+  }
+  function focusSelectedInInspector() { if(editorSelectedId!=null) global.selectGameObject?.(editorSelectedId); closeEditor(); }
+
+  global.PlumeUISystem = Object.freeze({
+    types: [...TYPES], isUIObject, isUIElement, getDefaults, getEditorFields,
+    tick, render, handleClick, handlePointerDown, handlePointerMove, handlePointerUp, resetForPlay, rollRandom, resetTimer, computeViewport,
+    openEditor, closeEditor, addEditorElement, renderEditor, renderInspector, focusSelectedInInspector, bindEditor
+  });
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', bindEditor);
+})(window);

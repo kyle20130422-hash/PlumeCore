@@ -118,7 +118,17 @@
       const iconPreview = body.querySelector('#projectIconPreview');
       if (iconPreview) iconPreview.remove();
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
-      const gameMeta = JSON.stringify({ name: projectName, engineVersion: '11.5.0', target: windowsPackage ? 'windows' : 'web' }).replace(/</g, '\\u003c');
+      const gameCanvas = document.getElementById('gameCanvas');
+      const gameMeta = JSON.stringify({
+        name: projectName,
+        engineVersion: '11.5.0',
+        target: windowsPackage ? 'windows' : 'web',
+        viewport: {
+          mode: 'fit',
+          width: Math.max(1, Math.round(Number(gameCanvas?.getAttribute('width')) || 520)),
+          height: Math.max(1, Math.round(Number(gameCanvas?.getAttribute('height')) || 340))
+        }
+      }).replace(/</g, '\\u003c');
       const dataBootstrap = `window.__PC_BROWSER_GAME_DATA__=${projectLiteral};window.__PC_BROWSER_GAME_META__=${gameMeta};`;
       const safeGameName = projectName.replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
       const exportMeta = `<meta name="pc-export-target" content="${windowsPackage ? 'windows' : 'web'}"><meta name="pc-game-name" content="${safeGameName}">`;
@@ -133,7 +143,15 @@
 ${exportMeta}
 <title>${projectName.replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</title>
 <style>${safeCss}</style>
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}body.game-mode #viewport{width:100vw;height:100vh}body.game-mode #canvasStage{width:100vw;height:100vh}body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}</style>
+<style id="pc-export-viewport-style">
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh}
+body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}
+body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}
+body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}
+body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}
+body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}
+</style>
 </head>
 <body>${body.innerHTML}
 <script>${dataBootstrap}</script>

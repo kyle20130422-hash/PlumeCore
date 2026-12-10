@@ -24,7 +24,7 @@ PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽�
    - 未封裝資料夾：輸出完整執行資料夾，適合測試與自行發佈。
 5. 設定輸出資料夾並按「開始建置」。
 
-完成後的遊戲 EXE 內含 Electron/Chromium 執行環境。遊戲玩家不需要 Node.js；Node.js 22+ 是本機建置者的需求。第一次建置需要網路下載 Electron 45.7.0 與 Windows 打包工具。
+完成後的遊戲 EXE 內含 Electron/Chromium 執行環境。遊戲玩家不需要 Node.js；Node.js 22+ 是本機建置者的需求。第一次建置會在使用者資料夾的 PlumeCore Builder\toolchain 安裝 Windows 封裝工具，並下載 Electron 45.7.0。
 
 ## 建置 Builder 本身
 

@@ -16,9 +16,10 @@ for (const [name, source] of [['main.cjs', main], ['preload.cjs', preload], ['ga
 }
 assert.equal(packageJson.version, '0.1.0');
 assert.equal(packageJson.devDependencies.electron, '45.7.0');
-assert.equal(packageJson.dependencies['electron-builder'], '26.18.1');
+assert.equal(packageJson.devDependencies['electron-builder'], '26.18.1');
 assert.ok(main.includes("target === 'dir'") && main.includes("'portable', 'nsis', 'dir'"));
 assert.ok(main.includes('Node.js 22') && main.includes('resolveBuilderCli'));
+assert.ok(main.includes("path.join(app.getPath('userData'), 'toolchain'"), 'Installed Builder must provision its local packaging toolchain outside the app bundle.');
 assert.ok(preload.includes('contextBridge.exposeInMainWorld'));
 assert.ok(main.includes('contextIsolation: true'));
 assert.ok(main.includes('nodeIntegration: false'));

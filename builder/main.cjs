@@ -47,9 +47,9 @@ function createGameRuntimeMain() {
   return fs.readFileSync(path.join(__dirname, 'templates', 'game-main.cjs'), 'utf8');
 }
 function resolveBuilderCli() {
-  const candidates = app.isPackaged
-    ? [path.join(process.resourcesPath, 'app.asar.unpacked', 'node_modules', 'electron-builder', 'cli.js')]
-    : [path.join(__dirname, 'node_modules', 'electron-builder', 'cli.js')];
+  const toolchainCli = path.join(app.getPath('userData'), 'toolchain', 'node_modules', 'electron-builder', 'cli.js');
+  const developmentCli = path.join(__dirname, 'node_modules', 'electron-builder', 'cli.js');
+  const candidates = app.isPackaged ? [toolchainCli] : [developmentCli, toolchainCli];
   return candidates.find(candidate => fs.existsSync(candidate)) || '';
 }
 function runProcess(command, args, cwd, onOutput) {
@@ -153,8 +153,7 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
   const nodeVersion = String(nodeCheck.stdout || '').trim();
   const nodeMajor = Number((nodeVersion.match(/^v?(\d+)/) || [])[1] || 0);
   if (nodeMajor < 22) throw new Error('目前 Node.js 版本為 ' + nodeVersion + '；Builder 需要 Node.js 22 或更新版本。');
-  const cliPath = resolveBuilderCli();
-  if (!cliPath) throw new Error('找不到 electron-builder 建置模組。請重新安裝 Builder。');
+  let cliPath = resolveBuilderCli();
 
   buildRunning = true;
   const tempRoot = fs.mkdtempSync(path.join(app.getPath('temp'), 'PlumeCoreBuild-'));
@@ -165,6 +164,21 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
     log('輸出：' + output);
     log('格式：' + ({ portable: '單檔可攜 EXE', nsis: '安裝程式 Setup.exe', dir: '未封裝資料夾' })[target]);
     log('Node.js：' + nodeVersion);
+    const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    if (!cliPath) {
+      const toolchainDirectory = path.join(app.getPath('userData'), 'toolchain');
+      const manifestPath = path.join(toolchainDirectory, 'package.json');
+      fs.mkdirSync(toolchainDirectory, { recursive: true });
+      fs.writeFileSync(manifestPath, JSON.stringify({
+        name: 'plumecore-local-build-toolchain',
+        private: true,
+        dependencies: { 'electron-builder': '26.18.1' }
+      }, null, 2), 'utf8');
+      log('首次建置：下載 Windows 遊戲封裝工具…');
+      await runProcess(npmCommand, ['install', '--no-audit', '--no-fund'], toolchainDirectory, log);
+      cliPath = resolveBuilderCli();
+      if (!cliPath) throw new Error('Windows 封裝工具安裝後仍找不到 electron-builder。');
+    }
     fs.mkdirSync(path.join(stage, 'game'), { recursive: true });
     fs.mkdirSync(path.join(stage, 'resources'), { recursive: true });
     fs.copyFileSync(game.filePath, path.join(stage, 'game', 'index.html'));
@@ -198,7 +212,6 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
     fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(gamePackage, null, 2), 'utf8');
     log('已準備遊戲封裝資料。');
     log('先安裝遊戲執行環境（需要網路）…');
-    const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
     await runProcess(npmCommand, ['install', '--no-audit', '--no-fund', '--package-lock=false'], stage, log);
     log('執行 Windows x64 打包…');
     const args = [cliPath, '--projectDir', stage, '--win', '--x64'];

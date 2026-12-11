@@ -1,4 +1,4 @@
-/* PlumeCore2D v12.0 — Engine Suite: assets, tilemaps, keyframe animation, audio, rigid bodies, layers, events and diagnostics. */
+/* PlumeCore2D v12.1 — Engine Suite: assets, tilemaps, keyframe animation, audio, rigid bodies, layers, events and diagnostics. */
 (function (global) {
   'use strict';
 
@@ -19,6 +19,7 @@
   const state = {
     assets: [],
     animations: [],
+    prefabs: [],
     settings: { physics: { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, audio: { master: 1, music: 0.75, sfx: 1 }, debug: { overlay: false, collisions: false, grid: false } },
     activeAnimations: new Map(),
     players: new Map(),
@@ -590,11 +591,158 @@
     return state.stats;
   }
 
+  function getActionMap() {
+    return global.PlumeComponentSystem?.actionMap || {};
+  }
+
+  function setActionBinding(action, key) {
+    const name = String(action || '').trim();
+    const value = String(key || '').trim();
+    if (!name || !value) throw new Error('動作名稱與按鍵不可空白。');
+    if (name.length > 48 || value.length > 24) throw new Error('動作名稱或按鍵長度超出限制。');
+    const map = getActionMap();
+    if (!global.PlumeComponentSystem?.actionMap) throw new Error('Action Map 尚未初始化。');
+    map[name] = value;
+    dirty();
+    return value;
+  }
+
+  function removeActionBinding(action) {
+    const name = String(action || '').trim();
+    const map = getActionMap();
+    if (!name || !Object.prototype.hasOwnProperty.call(map, name)) return false;
+    delete map[name];
+    dirty();
+    return true;
+  }
+
+  function capturePrefabObject(object, rootId) {
+    const clean = {};
+    for (const [key, value] of Object.entries(object)) {
+      if (key.startsWith('_') || key.startsWith('__') || ['runtime', 'roomId', 'isGlobal', 'vx', 'vy', 'isGrounded', '_prevJumpPressed'].includes(key)) continue;
+      if (typeof value === 'function' || value instanceof Set || value instanceof Map || value === undefined) continue;
+      try { clean[key] = safeClone(value); } catch (_) { /* Skip non-serializable editor/runtime state. */ }
+    }
+    clean.id = String(object.id);
+    clean.parentId = String(object.id) === String(rootId) ? null : String(object.parentId);
+    return clean;
+  }
+
+  function createPrefab(name, rootId) {
+    const all = getObjects();
+    const root = all.find(object => String(object.id) === String(rootId));
+    if (!root) throw new Error('請先選取要建立 Prefab 的場景物件。');
+    if (state.prefabs.length >= 100) throw new Error('每個專案最多可保存 100 個 Prefab。');
+    const queue = [root], visited = new Set(), records = [];
+    while (queue.length) {
+      const current = queue.shift(), key = String(current.id);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      records.push(capturePrefabObject(current, root.id));
+      if (records.length > 1000) throw new Error('單一 Prefab 最多可包含 1,000 個節點。');
+      all.filter(child => child.parentId != null && String(child.parentId) === key).forEach(child => queue.push(child));
+    }
+    const prefab = { id: uid('prefab'), name: String(name || root.name || 'Prefab').trim().slice(0, 80), createdAt: new Date().toISOString(), objects: records };
+    if (!prefab.name) prefab.name = 'Prefab';
+    state.prefabs.push(prefab);
+    dirty();
+    return safeClone(prefab);
+  }
+
+  function instantiatePrefab(prefabId, x, y) {
+    const prefab = state.prefabs.find(item => item.id === String(prefabId));
+    if (!prefab) throw new Error('找不到這個 Prefab。');
+    if (typeof global.createNewObject !== 'function') throw new Error('場景物件建立介面尚未就緒。');
+    const newIds = new Map(), created = [];
+    const originX = Number.isFinite(Number(x)) ? Number(x) : 100;
+    const originY = Number.isFinite(Number(y)) ? Number(y) : 100;
+    for (const raw of prefab.objects) {
+      const parentId = raw.parentId == null ? null : newIds.get(String(raw.parentId));
+      if (raw.parentId != null && parentId == null) continue;
+      const isRoot = raw.parentId == null;
+      const px = isRoot ? originX : (Number(raw.x) || 0);
+      const py = isRoot ? originY : (Number(raw.y) || 0);
+      const object = global.createNewObject(parentId, raw.nodeType, raw.name || raw.nodeType, px, py, Number(raw.width) || 40, Number(raw.height) || 40, raw.color || '#47a3ff');
+      if (!object) continue;
+      newIds.set(String(raw.id), object.id);
+      for (const [key, value] of Object.entries(raw)) {
+        if (['id', 'parentId', 'nodeType', 'name', 'x', 'y', 'width', 'height', 'roomId', 'isGlobal'].includes(key)) continue;
+        try { object[key] = safeClone(value); } catch (_) {}
+      }
+      object.parentId = parentId;
+      object.x = px; object.y = py;
+      object.name = raw.name || object.name;
+      if (raw.nodeType === 'tilemap') {
+        object.tilemapData = raw.tilemapData ? safeClone(raw.tilemapData) : {};
+        normalizeTilemapObject(object);
+      }
+      created.push(object);
+    }
+    if (!created.length) throw new Error('Prefab 沒有可生成的場景節點。');
+    dirty();
+    return created[0];
+  }
+
+  function removePrefab(prefabId) {
+    const before = state.prefabs.length;
+    state.prefabs = state.prefabs.filter(item => item.id !== String(prefabId));
+    if (before !== state.prefabs.length) dirty();
+    return before !== state.prefabs.length;
+  }
+
+  function getPrefabs() { return state.prefabs.map(prefab => safeClone(prefab)); }
+
+  function saveNamespace() {
+    const meta = global.__PC_BROWSER_GAME_META__ || global.PlumeProjectMeta || {};
+    return encodeURIComponent(String(meta.name || 'PlumeCore Game')).slice(0, 160);
+  }
+  const SAVE_PREFIX = 'PlumeCore.Save.v1.';
+  function getSaveStorage() {
+    if (!global.localStorage) throw new Error('目前執行環境不支援本機遊戲存檔。');
+    return global.localStorage;
+  }
+  function saveKey(key) { return SAVE_PREFIX + saveNamespace() + ':' + encodeURIComponent(String(key || '')); }
+  const PlumeSave = Object.freeze({
+    set(key, value) {
+      const serialized = JSON.stringify(value);
+      if (serialized === undefined) throw new Error('存檔資料必須是可序列化的 JSON 值。');
+      getSaveStorage().setItem(saveKey(key), serialized);
+      return value;
+    },
+    get(key, fallback = null) {
+      try {
+        const value = getSaveStorage().getItem(saveKey(key));
+        return value == null ? fallback : JSON.parse(value);
+      } catch (_) { return fallback; }
+    },
+    has(key) {
+      try { return getSaveStorage().getItem(saveKey(key)) !== null; } catch (_) { return false; }
+    },
+    remove(key) { getSaveStorage().removeItem(saveKey(key)); },
+    keys() {
+      const storage = getSaveStorage(), prefix = SAVE_PREFIX + saveNamespace() + ':', result = [];
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index);
+        if (key && key.startsWith(prefix)) result.push(decodeURIComponent(key.slice(prefix.length)));
+      }
+      return result;
+    },
+    clear() {
+      const storage = getSaveStorage(), prefix = SAVE_PREFIX + saveNamespace() + ':';
+      for (let index = storage.length - 1; index >= 0; index--) {
+        const key = storage.key(index);
+        if (key && key.startsWith(prefix)) storage.removeItem(key);
+      }
+    },
+    get namespace() { return saveNamespace(); }
+  });
+
   function serialize() {
     return {
       version: 1,
       assets: state.assets.map(item => ({ ...item })),
       animations: state.animations.map(clip => safeClone(clip)),
+      prefabs: state.prefabs.map(prefab => safeClone(prefab)),
       settings: safeClone(state.settings)
     };
   }
@@ -603,6 +751,12 @@
     const data = raw && typeof raw === 'object' ? raw : {};
     state.assets = (Array.isArray(data.assets) ? data.assets : []).map(normalizeAsset).filter(Boolean).slice(0, MAX_ASSETS);
     state.animations = (Array.isArray(data.animations) ? data.animations : []).map(normalizeClip).filter(Boolean).slice(0, 256);
+    state.prefabs = (Array.isArray(data.prefabs) ? data.prefabs : []).filter(prefab => prefab && Array.isArray(prefab.objects) && prefab.objects.length > 0 && prefab.objects.length <= 1000).slice(0, 100).map(prefab => ({
+      id: String(prefab.id || uid('prefab')),
+      name: String(prefab.name || '未命名 Prefab').slice(0, 80),
+      createdAt: String(prefab.createdAt || new Date().toISOString()),
+      objects: prefab.objects.map(object => safeClone(object)).filter(object => object && typeof object.nodeType === 'string')
+    }));
     const settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
     state.settings = {
       physics: Object.assign({}, { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, settings.physics || {}),
@@ -731,7 +885,7 @@
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="debug">除錯與效能</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -756,7 +910,7 @@
   function closeSuite() { if (state.ui.root) state.ui.root.hidden = true; }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'debug'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'prefabs', 'inputs', 'saves', 'debug'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -771,6 +925,9 @@
     else if (state.ui.tab === 'audio') root.innerHTML = renderAudioTab();
     else if (state.ui.tab === 'physics') root.innerHTML = renderPhysicsTab();
     else if (state.ui.tab === 'layers') root.innerHTML = renderLayersTab();
+    else if (state.ui.tab === 'prefabs') root.innerHTML = renderPrefabTab();
+    else if (state.ui.tab === 'inputs') root.innerHTML = renderInputsTab();
+    else if (state.ui.tab === 'saves') root.innerHTML = renderSavesTab();
     else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
@@ -820,6 +977,27 @@
     const selected = selectedObject();
     const rows = objects.map(item => '<div class="pc-list-item" data-layer-object="' + escapeHtml(item.id) + '"><div class="pc-copy"><b>' + escapeHtml(item.name) + '</b><small>' + escapeHtml(item.nodeType) + ' · Layer ' + Number(item.renderLayer || 0) + '</small></div><button class="pc-action" data-layer-select>選取</button></div>').join('');
     return '<h2>場景圖層與繪製順序</h2><p>較低的 Render Layer 先繪製，較高的圖層後繪製。預設值為 0；Tilemap 預設 -100，適合當作背景地圖。</p><div class="pc-note">目前選取：' + escapeHtml(selected ? selected.name : '無') + '</div><div class="pc-suite-row"><label>繪製圖層<input id="pc-render-layer" type="number" step="1" value="' + (selected ? Number(selected.renderLayer || 0) : 0) + '" ' + (selected ? '' : 'disabled') + '></label><button class="pc-action primary" data-action="apply-render-layer" ' + (selected ? '' : 'disabled') + '>套用圖層</button></div><div class="pc-list">' + (rows || '<div class="pc-empty">尚未建立場景物件。</div>') + '</div>';
+  }
+
+  function renderPrefabTab() {
+    const rows = state.prefabs.map(prefab => '<div class="pc-list-item" data-prefab-id="' + escapeHtml(prefab.id) + '"><div class="pc-copy"><b>' + escapeHtml(prefab.name) + '</b><small>' + prefab.objects.length + ' 個節點 · ' + escapeHtml(new Date(prefab.createdAt).toLocaleDateString('zh-TW')) + '</small></div><button class="pc-action primary" data-prefab-action="spawn">生成</button><button class="pc-action danger" data-prefab-action="delete">刪除</button></div>').join('');
+    return '<h2>Prefab 預製物件庫</h2><p>將選取的物件及所有子節點打包成可重複使用的 Prefab。Prefab 會跟著專案儲存，可在不同房間重複生成。</p><div class="pc-note">目前選取：' + escapeHtml(selectedObject()?.name || '尚未選取物件') + '</div><div class="pc-suite-row"><label>Prefab 名稱<input id="pc-prefab-name" value="' + escapeHtml(selectedObject()?.name || '新 Prefab') + '" maxlength="80"></label><button class="pc-action primary" data-action="create-prefab" ' + (selectedObject() ? '' : 'disabled') + '>＋ 從選取物件建立</button></div><div class="pc-suite-row"><label>生成 X<input id="pc-prefab-x" type="number" value="100"></label><label>生成 Y<input id="pc-prefab-y" type="number" value="100"></label></div><div class="pc-list">' + (rows || '<div class="pc-empty">尚未建立 Prefab。選取場景物件後建立第一個可重用物件。</div>') + '</div>';
+  }
+
+  function renderInputsTab() {
+    const map = getActionMap();
+    const rows = Object.entries(map).map(([action, key]) => '<div class="pc-list-item" data-action-name="' + escapeHtml(action) + '"><div class="pc-copy"><b>' + escapeHtml(action) + '</b><small>目前按鍵：' + escapeHtml(key) + '</small></div><label>按鍵<input data-action-map-key="' + escapeHtml(action) + '" value="' + escapeHtml(key) + '" maxlength="24"></label><button class="pc-action danger" data-action-map-delete>移除</button></div>').join('');
+    return '<h2>輸入映射（Action Map）</h2><p>集中設定技能、互動、衝刺等遊戲動作的按鍵。設定會寫入目前專案 JSON，既有按鍵組件仍可使用各自的覆寫設定。</p><div class="pc-field-grid"><label>動作名稱<input id="pc-action-map-name" value="InteractNew" maxlength="48"></label><label>按鍵<input id="pc-action-map-key" value="F" maxlength="24"></label><div class="pc-suite-row"><button class="pc-action primary" data-action="add-input-action">＋ 新增映射</button></div></div><div class="pc-list">' + (rows || '<div class="pc-empty">目前沒有 Action Map。新增動作名稱與按鍵即可建立。</div>') + '</div>';
+  }
+
+  function getSaveEntries() {
+    try {
+      return PlumeSave.keys().map(key => ({ key, value: PlumeSave.get(key) }));
+    } catch (_) { return []; }
+  }
+  function renderSavesTab() {
+    const entries = getSaveEntries().map(entry => '<div class="pc-list-item"><div class="pc-copy"><b>' + escapeHtml(entry.key) + '</b><small>' + escapeHtml(JSON.stringify(entry.value)).slice(0, 180) + '</small></div><button class="pc-action danger" data-save-delete="' + escapeHtml(entry.key) + '">刪除</button></div>').join('');
+    return '<h2>遊戲持久化存檔</h2><p>使用 `PlumeSave.set(key,value)`、`get(key,fallback)`、`has(key)`、`remove(key)` 與 `clear()` 保存高分、玩家設定、關卡進度與解鎖資料。存檔會依遊戲名稱命名空間隔離。</p><div class="pc-note">目前命名空間：' + escapeHtml(PlumeSave.namespace) + '</div><div class="pc-field-grid"><label>存檔 Key<input id="pc-save-key" value="highscore"></label><label>JSON Value<input id="pc-save-value" value="0"></label><div class="pc-suite-row"><button class="pc-action primary" data-action="save-test-value">寫入存檔</button><button class="pc-action" data-action="refresh-saves">重新整理</button></div></div><div class="pc-suite-row"><button class="pc-action danger" data-action="clear-saves">清除本遊戲全部存檔</button></div><div class="pc-list">' + (entries || '<div class="pc-empty">這個遊戲目前沒有持久化存檔。</div>') + '</div>';
   }
 
   function renderDebugTab() {
@@ -912,6 +1090,28 @@
       if (audioRow.dataset.audioAction === 'music') { try { playMusic(assetId); } catch (error) { alert(error.message); } }
       return;
     }
+    const prefabRow = event.target.closest('[data-prefab-action]');
+    if (prefabRow) {
+      const prefabId = prefabRow.closest('[data-prefab-id]')?.dataset.prefabId;
+      if (prefabRow.dataset.prefabAction === 'spawn') {
+        try { instantiatePrefab(prefabId, Number(state.ui.root.querySelector('#pc-prefab-x')?.value), Number(state.ui.root.querySelector('#pc-prefab-y')?.value)); renderTab(); }
+        catch (error) { alert(error.message); }
+      }
+      if (prefabRow.dataset.prefabAction === 'delete' && confirm('確定刪除此 Prefab？場景中已生成的物件不會受影響。')) { removePrefab(prefabId); renderTab(); }
+      return;
+    }
+    const inputDelete = event.target.closest('[data-action-map-delete]');
+    if (inputDelete) {
+      const actionName = inputDelete.closest('[data-action-name]')?.dataset.actionName;
+      if (actionName && confirm('移除 Action Map 動作「' + actionName + '」？')) { removeActionBinding(actionName); renderTab(); }
+      return;
+    }
+    const saveDelete = event.target.closest('[data-save-delete]');
+    if (saveDelete) {
+      PlumeSave.remove(saveDelete.dataset.saveDelete);
+      renderTab();
+      return;
+    }
     const clipRow = event.target.closest('[data-clip-action]');
     if (clipRow) {
       const clipId = clipRow.closest('[data-clip-id]')?.dataset.clipId;
@@ -1000,10 +1200,44 @@
       });
       renderTab();
     }
+    if (action === 'create-prefab') {
+      try {
+        const name = state.ui.root.querySelector('#pc-prefab-name').value;
+        createPrefab(name, selectedId());
+        renderTab();
+      } catch (error) { alert(error.message); }
+    }
+    if (action === 'add-input-action') {
+      try {
+        const name = state.ui.root.querySelector('#pc-action-map-name').value;
+        const key = state.ui.root.querySelector('#pc-action-map-key').value;
+        setActionBinding(name, key);
+        renderTab();
+      } catch (error) { alert(error.message); }
+    }
+    if (action === 'save-test-value') {
+      try {
+        const key = state.ui.root.querySelector('#pc-save-key').value;
+        const raw = state.ui.root.querySelector('#pc-save-value').value;
+        let value;
+        try { value = JSON.parse(raw); } catch (_) { value = raw; }
+        PlumeSave.set(key, value);
+        renderTab();
+      } catch (error) { alert(error.message); }
+    }
+    if (action === 'refresh-saves') renderTab();
+    if (action === 'clear-saves' && confirm('只清除目前遊戲命名空間內的存檔？此操作無法復原。')) {
+      PlumeSave.clear();
+      renderTab();
+    }
     if (action === 'refresh-debug') renderTab();
   }
 
   function handleUIChange(event) {
+    if (event.target.matches('[data-action-map-key]')) {
+      try { setActionBinding(event.target.dataset.actionMapKey, event.target.value); }
+      catch (error) { alert(error.message); renderTab(); }
+    }
     if (event.target.id === 'pc-asset-input') {
       importFiles(event.target.files).then(() => { event.target.value = ''; renderTab(); }).catch(error => alert(error.message));
     }
@@ -1070,6 +1304,8 @@
   const API = {
     normalizeTilemapObject, createTilemap, getTilemapObjects, renderTilemaps, resolveTilemapCollisions, findGridPath,
     addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
+    createPrefab, instantiatePrefab, removePrefab, getPrefabs,
+    getActionMap, setActionBinding, removeActionBinding,
     serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations,
     playAudio, playMusic, stopAudio, stopMusic, stopAllAudio, setBusVolume,
     setPhysicsSettings, setDebugSettings, renderDebugOverlay, getStatistics, addRigidBodyDefaults,
@@ -1079,6 +1315,7 @@
   };
   global.PlumeEngineSuite = API;
   global.PlumeAudio = Object.freeze({ play: playAudio, playMusic, stop: stopAudio, stopMusic, stopAll: stopAllAudio, setBusVolume });
+  global.PlumeSave = PlumeSave;
   global.PlumeEvents = Events;
   global.PlumeFindGridPath = findGridPath;
 

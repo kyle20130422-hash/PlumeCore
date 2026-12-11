@@ -1,4 +1,4 @@
-# PlumeCore2D v12.0.0 — C++ 材質核心與細部幾何材質
+# PlumeCore2D v12.1.0 — C++ 材質核心與細部幾何材質
 
 本版以 PlumeCore Hub 0.2.0 內嵌的 PlumeCore2D v11.4.3 為基礎整合，保留既有 Canvas 2D Renderer、光照、陰影、UI Canvas、相機、後製、指令、組件、房間、Hub 專案橋接與 AI 編輯流程。專案 JSON 仍維持 v9，舊專案不需要手動升級格式。
 
@@ -72,7 +72,7 @@ npm test
 已通過本次 Node 自動測試及 C++／WASM smoke tests。此執行環境未完成真實 Windows GPU／NW.js 視覺驗收，因此仍需在目標 Windows 電腦實際啟動檢查材質效果與效能。
 
 
-## v12.0.0 Engine Suite
+## v12.1.0 Engine Suite
 
 本版新增可由「引擎工作區」開啟的工具模組，並接入 Play／Render 主迴圈及專案 JSON；專案主格式仍為 v9，舊專案沒有 `engineSuite` 欄位時會載入預設狀態。
 
@@ -86,3 +86,10 @@ npm test
 - **除錯與效能 HUD**：FPS、單幀耗時、物件、Tilemap、粒子、碰撞接觸、資源和動畫統計。
 
 **物理範圍說明**：本版剛體是引擎原生的 2D 離散剛體工作流，沿用目前 Canvas2D／SAT 碰撞系統及 Tilemap 格子碰撞；不是 Box2D，亦未提供連續碰撞偵測、關節求解或剛體堆疊的完整商用物理解算器。高速物件需自行限制位移或使用較小時間步長。
+
+
+## v12.1.0 工作流擴充
+
+- **Prefab 預製物件庫**：可將選取節點及完整子階層保存為 Prefab，再於場景中生成副本；生成時會重新指派節點 ID，並在目前房間建立新階層，不會覆寫原物件。
+- **Action Map 輸入映射**：可新增、修改與移除動作按鍵，映射資料寫回既有專案的 `actionMap`。
+- **遊戲持久化資料**：`PlumeSave.set/get/has/remove/clear/keys` 提供依遊戲名稱隔離的瀏覽器本機 JSON 存檔 API，適合高分、進度與設定。這是瀏覽器本機儲存，尚不是跨裝置雲端存檔。

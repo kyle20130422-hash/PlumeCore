@@ -7,10 +7,28 @@ const context = {
   document: { readyState: 'loading', addEventListener() {} },
   performance: { now: () => 100 },
   objects: [],
+  localStorage: (() => {
+    const data = new Map();
+    return {
+      get length() { return data.size; },
+      key(index) { return [...data.keys()][index] ?? null; },
+      getItem(key) { return data.has(String(key)) ? data.get(String(key)) : null; },
+      setItem(key, value) { data.set(String(key), String(value)); },
+      removeItem(key) { data.delete(String(key)); }
+    };
+  })(),
+  PlumeComponentSystem: { actionMap: { Skill1: 'Q' } },
   getObjects() { return this.objects; },
   getGlobalPos(object) { return { x: Number(object.x) || 0, y: Number(object.y) || 0 }; },
   markProjectDirty() {},
   renderScene() {},
+  refreshHierarchy() {},
+  createNewObject(parentId, nodeType, name, x, y, width, height, color) {
+    const object = { id: 'clone-' + (++this.cloneId || (this.cloneId = 1)), parentId, nodeType, name, x, y, width, height, color };
+    this.objects.push(object);
+    return object;
+  },
+  cloneId: 0,
   CustomEvent: undefined
 };
 context.window = context;
@@ -68,7 +86,22 @@ const playerRigidBody = { id: 'player-rigidbody', parentId: 'player', nodeType: 
 const contacts = suite.resolveTilemapCollisions([player], [player, collider, playerRigidBody, wallMap]);
 if (contacts < 1 || (player.x === 4 && player.y === 4)) throw new Error('Tilemap solid collision did not resolve the overlap.');
 
+const prefabRoot = { id: 'prefab-root', parentId: null, nodeType: 'rect', name: 'Chest', x: 8, y: 12, width: 24, height: 24, color: '#aa8844' };
+const prefabChild = { id: 'prefab-child', parentId: 'prefab-root', nodeType: 'life', name: 'Chest Life', maxHP: 50, currentHP: 50 };
+context.objects = [prefabRoot, prefabChild];
+const prefab = suite.createPrefab('Chest Prefab', prefabRoot.id);
+const spawned = suite.instantiatePrefab(prefab.id, 200, 220);
+if (spawned.x !== 200 || context.objects.length !== 4 || suite.getPrefabs().length !== 1) throw new Error('Prefab capture/instantiate did not preserve its hierarchy.');
+
+suite.setActionBinding('Jump', 'Space');
+if (context.PlumeComponentSystem.actionMap.Jump !== 'Space') throw new Error('Action Map remapping failed.');
+
+context.PlumeSave.set('highscore', 9001);
+if (context.PlumeSave.get('highscore') !== 9001 || !context.PlumeSave.has('highscore')) throw new Error('Persistent game save read/write failed.');
+context.PlumeSave.remove('highscore');
+if (context.PlumeSave.has('highscore')) throw new Error('Persistent game save removal failed.');
+
 const saved = suite.serialize();
 suite.load(saved);
-if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1) throw new Error('Engine Suite serialization did not preserve assets and animations.');
-console.log('PASS: Engine Suite assets, Tilemap/collision, A* pathfinding, animation, audio/event APIs, rigid bodies and project serialization.');
+if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1 || suite.getPrefabs().length !== 1) throw new Error('Engine Suite serialization did not preserve assets, animations and prefabs.');
+console.log('PASS: Engine Suite assets, Tilemap/collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map and persistent game saves.');

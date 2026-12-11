@@ -27,8 +27,7 @@
       "renderer/**/*",
       "templates/**/*",
       "scripts/**/*",
-      "package.json",
-      "assets/**/*"
+      "package.json"
     ],
     "asar": true,
     "asarUnpack": [
@@ -42,8 +41,7 @@
             "x64"
           ]
         }
-      ],
-      "icon": "assets/plumecore.ico"
+      ]
     },
     "portable": {
       "artifactName": "PlumeCore-Builder-${version}-x64.${ext}"

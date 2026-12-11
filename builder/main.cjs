@@ -8,7 +8,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const ELECTRON_VERSION = '45.7.0';
 let mainWindow = null;
 let selectedGamePath = '';
-let selectedIconPath = path.join(__dirname, 'assets', 'plumecore.ico');
+let selectedIconPath = '';
 let outputDirectory = '';
 let buildRunning = false;
 
@@ -73,7 +73,6 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1120, height: 790, minWidth: 850, minHeight: 650,
     autoHideMenuBar: true, backgroundColor: '#11161b', title: 'PlumeCore Builder',
-    icon: path.join(__dirname, 'assets', 'plumecore.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, nodeIntegration: false, sandbox: true

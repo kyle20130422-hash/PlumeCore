@@ -55,7 +55,6 @@ jobs:
             "builder/START_PlumeCoreBuilder.bat",
             "builder/BUILD_PlumeCoreBuilder_EXE.bat",
             "builder/renderer",
-            "builder/assets",
             "builder/templates",
             "builder/scripts"
           )

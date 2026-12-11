@@ -55,6 +55,7 @@ jobs:
             "builder/START_PlumeCoreBuilder.bat",
             "builder/BUILD_PlumeCoreBuilder_EXE.bat",
             "builder/renderer",
+            "builder/assets",
             "builder/templates",
             "builder/scripts"
           )
@@ -63,20 +64,20 @@ jobs:
       - name: Publish Builder release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: plumecore-builder-v0.1.0
-          name: PlumeCore Builder 0.1.0
+          tag_name: plumecore-builder-v0.1.1
+          name: PlumeCore Builder 0.1.1
           body: |
-            PlumeCore Builder 0.1.0 for Windows x64.
+            PlumeCore Builder 0.1.1 for Windows x64.
 
             Assets:
-            - PlumeCore-Builder-0.1.0-x64.exe: portable Builder application.
+            - PlumeCore-Builder-0.1.1-x64.exe: portable Builder application.
             - PlumeCoreBuilder-Source.zip: full Builder source and launch scripts.
 
             Building a game requires Node.js 22+ and an internet connection for the initial Electron toolchain download.
           files: |
-            builder/dist/PlumeCore-Builder-0.1.0-x64.exe
+            builder/dist/PlumeCore-Builder-0.1.1-x64.exe
             PlumeCoreBuilder-Source.zip
           draft: false
           prerelease: false
-          make_latest: false
+          make_latest: true
           fail_on_unmatched_files: true

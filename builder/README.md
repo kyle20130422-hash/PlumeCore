@@ -1,4 +1,4 @@
-# PlumeCore Builder 0.1.0
+# PlumeCore Builder 0.1.1
 
 PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽器編輯器匯出的單檔 HTML 遊戲，封裝成桌面 Windows 程式。
 

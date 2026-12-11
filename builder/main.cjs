@@ -160,7 +160,7 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
   const tempRoot = fs.mkdtempSync(path.join(app.getPath('temp'), 'PlumeCoreBuild-'));
   const stage = path.join(tempRoot, 'game-app');
   try {
-    log('PlumeCore Builder 0.1.0');
+    log('PlumeCore Builder 0.1.1');
     log('來源：' + game.name);
     log('輸出：' + output);
     log('格式：' + ({ portable: '單檔可攜 EXE', nsis: '安裝程式 Setup.exe', dir: '未封裝資料夾' })[target]);

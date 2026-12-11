@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.2
+PlumeCore Web 1.4.3
 Engine: PlumeCore2D v11.5.0
-Hub: Web 1.4.0 (export center + camera viewport matching)
+Hub: Web 1.4.3 (export center + camera viewport matching)
 Builder: PlumeCore Builder 0.1.0 (Windows x64)
 Features: Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML5 export, fixed 520x340 logical export viewport with responsive contain scaling, Windows EXE Builder (portable/NSIS/directory), PWA.

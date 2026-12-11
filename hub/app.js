@@ -265,13 +265,21 @@
     $('#cloudSetupHint').textContent = 'Supabase URL 與 Publishable Key 已自動載入。第一次使用前，請完成下方 Google OAuth 設定；完成後即可直接登入，不需要在每台裝置輸入金鑰。';
   }
   function renderAccount() {
-    const email=state.user?.email||''; const label=state.user?.user_metadata?.full_name||state.user?.user_metadata?.name||email||'未登入';
-    $('#accountChip').textContent=state.user?email:'未登入'; $('#accountAction').textContent=state.user?'登出':'Google 登入';
-    $('#sideAccount').textContent=label; $('#sideAccountSub').textContent=state.user?'Google 帳號已連接':'本機模式';
-    $('#sideAvatar').textContent=state.user?(label[0]||'G').toUpperCase():'?'; $('#cloudAvatar').textContent=state.user?(label[0]||'G').toUpperCase():'?';
-    $('#cloudUserName').textContent=state.user?label:'尚未登入'; $('#cloudUserEmail').textContent=email||'登入 Google 後即可同步專案';
-    $('#cloudLoginBtn').textContent=state.user?'目前已登入':'使用 Google 登入';
-    $('#localStatus').textContent=state.user?'Google 帳號已連接':'本機模式'; updateStorage();
+    // Keep the real Supabase user ID for ownership/security, but never expose
+    // Google profile names, email addresses, or initials in the Hub interface.
+    const isSignedIn = Boolean(state.user);
+    const anonymousLabel = '匿名';
+    $('#accountChip').textContent = isSignedIn ? anonymousLabel : '未登入';
+    $('#accountAction').textContent = isSignedIn ? '登出' : 'Google 登入';
+    $('#sideAccount').textContent = isSignedIn ? anonymousLabel : '未登入';
+    $('#sideAccountSub').textContent = isSignedIn ? '匿名帳號 · 已登入' : '本機模式';
+    $('#sideAvatar').textContent = isSignedIn ? '匿' : '?';
+    $('#cloudAvatar').textContent = isSignedIn ? '匿' : '?';
+    $('#cloudUserName').textContent = isSignedIn ? anonymousLabel : '尚未登入';
+    $('#cloudUserEmail').textContent = isSignedIn ? '帳號資訊已隱藏' : '登入後即可同步專案';
+    $('#cloudLoginBtn').textContent = isSignedIn ? '登出' : '使用 Google 登入';
+    $('#localStatus').textContent = isSignedIn ? '匿名帳號已登入' : '本機模式';
+    updateStorage();
   }
   async function login() {
     if (!state.client) throw new Error('Supabase 連線尚未就緒，請重新整理 Hub。');

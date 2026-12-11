@@ -35,4 +35,8 @@ if (!sql.includes('enable row level security') || !sql.includes('(select auth.ui
 if (!hub.includes('https://lwoitoddgblhfjapyhym.supabase.co') || !hub.includes('sb_publishable_fHaTUsXFaE2pN9ZSDIklFA_2WvTlbO3')) throw new Error('Hub must carry the configured Supabase URL and publishable key.');
 if (!hubHtml.includes('id="supabaseProjectRef"') || hubHtml.includes('id="saveCloudConfig"') || hubHtml.includes('id="supabaseKey"')) throw new Error('Hub must use automatic cloud configuration instead of per-browser manual key entry.');
 if (!hub.includes('engine_version:\'12.2.2\'')) throw new Error('Cloud sync must record the current Engine version.');
-console.log('PASS: Stable Hub core, sidebar navigation, IndexedDB project recovery, Google OAuth, cloud sync and RLS.');
+
+const accountRenderer = hub.slice(hub.indexOf('function renderAccount()'), hub.indexOf('async function login()'));
+if (!accountRenderer.includes("'匿名'") || !accountRenderer.includes("'帳號資訊已隱藏'")) throw new Error('Signed-in Hub accounts must display anonymous labels.');
+if (/state\.user\?\.email|user_metadata|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
+console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');

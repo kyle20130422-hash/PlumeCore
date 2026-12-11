@@ -1,10 +1,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const hub = fs.readFileSync(path.join(root, 'hub/app.js'), 'utf8');
 const hubHtml = fs.readFileSync(path.join(root, 'hub/index.html'), 'utf8');
 const core = fs.readFileSync(path.join(root, 'editor/js/core.js'), 'utf8');
 const sql = fs.readFileSync(path.join(root, 'supabase/migrations/202612100001_plumecore_cloud_projects.sql'), 'utf8');
+new vm.Script(hub, { filename: 'hub/app.js' });
 for (const token of ['signInWithOAuth', "provider:'google'", "from('plumecore_projects')", 'PlumeCoreBrowser']) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration: ${token}`);
 }
@@ -17,7 +19,7 @@ const templateRoot = path.join(root, 'hub/templates');
 const catalog = JSON.parse(fs.readFileSync(path.join(templateRoot, 'index.json'), 'utf8'));
 if (!Array.isArray(catalog) || catalog.length < 4) throw new Error('Hub template catalog must include multiple starter projects.');
 if (!hubHtml.includes('data-view="templates"') || !hubHtml.includes('id="view-templates"')) throw new Error('Hub template library navigation/view is missing.');
-for (const token of ['loadTemplateCatalog', 'downloadTemplate', 'createProjectFromTemplate', "data-template-action=\"download\"", "data-template-action=\"create\""]) {
+for (const token of ["$('.nav-item')", 'loadTemplateCatalog', 'downloadTemplate', 'createProjectFromTemplate', "data-template-action=\"download\"", "data-template-action=\"create\""]) {
   if (!hub.includes(token)) throw new Error(`Hub template action is missing: ${token}`);
 }
 const templateIds = new Set();

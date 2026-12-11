@@ -14,7 +14,7 @@ const html = read('renderer/index.html');
 for (const [name, source] of [['main.cjs', main], ['preload.cjs', preload], ['game-main.cjs', runtime], ['renderer/app.js', renderer]]) {
   new vm.Script(source, { filename: name });
 }
-assert.equal(packageJson.version, '0.1.0');
+assert.equal(packageJson.version, '0.1.1');
 assert.equal(packageJson.devDependencies.electron, '45.7.0');
 assert.equal(packageJson.devDependencies['electron-builder'], '26.18.1');
 assert.ok(main.includes("target === 'dir'") && main.includes("'portable', 'nsis', 'dir'"));
@@ -28,5 +28,13 @@ assert.ok(runtime.includes('contextIsolation: true'));
 assert.ok(runtime.includes('sandbox: true'));
 assert.ok(runtime.includes('webSecurity: true'));
 assert.ok(html.includes('單檔可攜 EXE') && html.includes('Setup.exe'));
+assert.equal(packageJson.build.win.icon, 'assets/plumecore.ico');
+assert.ok(packageJson.build.files.includes('assets/**/*'));
+const brandIcon = fs.readFileSync(path.join(root, 'assets', 'plumecore.ico'));
+assert.equal(brandIcon.readUInt16LE(0), 0);
+assert.equal(brandIcon.readUInt16LE(2), 1);
+assert.ok(brandIcon.readUInt16LE(4) >= 1);
+assert.equal(brandIcon.readUInt8(6) || 256, 256);
+assert.equal(brandIcon.readUInt8(7) || 256, 256);
 assert.ok(renderer.includes('registerDroppedGame') && renderer.includes('startBuild'));
 console.log('PASS: PlumeCore Builder source and security checks.');

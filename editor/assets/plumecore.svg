@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">PlumeCore</title><desc id="desc">Three flowing turquoise feather strokes forming the PlumeCore wing mark.</desc>
+  <defs>
+    <linearGradient id="upper" x1="0.08" y1="0.92" x2="0.96" y2="0.08"><stop offset="0" stop-color="#0878ad"/><stop offset=".46" stop-color="#08b8dc"/><stop offset="1" stop-color="#39f7e9"/></linearGradient>
+    <linearGradient id="middle" x1="0.03" y1="0.95" x2=".98" y2=".1"><stop offset="0" stop-color="#056b9c"/><stop offset=".56" stop-color="#08aeda"/><stop offset="1" stop-color="#27e8e1"/></linearGradient>
+    <linearGradient id="lower" x1="0.05" y1="1" x2=".95" y2="0"><stop offset="0" stop-color="#075b87"/><stop offset=".58" stop-color="#079bc9"/><stop offset="1" stop-color="#28d9d7"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M70 432 C117 300 211 178 440 67 C415 135 366 183 292 215 C198 256 128 337 70 432Z" fill="url(#upper)"/>
+    <path d="M70 432 C131 337 213 271 309 244 C365 228 410 202 447 168 C423 229 376 267 313 286 C218 315 137 374 70 432Z" fill="url(#middle)" stroke="#063e5c" stroke-width="5"/>
+    <path d="M70 432 C144 368 214 340 286 343 C334 345 372 332 408 305 C383 357 342 383 286 379 C215 375 142 402 70 432Z" fill="url(#lower)" stroke="#06466a" stroke-width="5"/>
+    <path d="M89 385 C153 270 244 164 418 83" fill="none" stroke="#9cfff5" stroke-opacity=".58" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

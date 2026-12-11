@@ -4,7 +4,7 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-f
 button,input,select{font:inherit}
 button{cursor:pointer}
 .topbar{height:60px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#141c22;border-bottom:1px solid var(--line)}
-.brand-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #37616a;background:#1b3038;border-radius:5px;color:#8ce2e2;font-weight:800}
+.brand-mark{width:36px;height:36px;display:grid;place-items:center;border:1px solid #37616a;background:#1b3038;border-radius:8px;padding:3px;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 .brand-copy{display:flex;flex-direction:column;gap:3px}
 .brand-copy strong{font-size:13px;letter-spacing:.4px}
 .brand-copy small{font-size:8px;letter-spacing:1.5px;color:#738691}

@@ -41,3 +41,12 @@ for (const item of catalog) {
   }
 }
 console.log('PASS: Hub downloadable starter templates and project payloads.');
+
+
+if (!hub.includes('scanProjectAutosaves') || !hub.includes('getAllKeys') || !hub.includes('recoveredFromAutosave')) {
+  throw new Error('Hub must be able to rebuild a missing project index from engine autosaves.');
+}
+if (!hub.includes('__PLUME_HUB_APP_READY__') || !hubHtml.includes('document.addEventListener(\'click\'')) {
+  throw new Error('Hub standalone navigation fallback is missing.');
+}
+console.log('PASS: Hub autosave recovery and standalone navigation fallback.');

@@ -33,15 +33,81 @@
   const readProjectData = projectId => dbValue(ENGINE_DB,1,ENGINE_STORE,`PlumeCore.autosave.v11.${projectId}`);
   const writeProjectData = (projectId,data) => dbValue(ENGINE_DB,1,ENGINE_STORE,`PlumeCore.autosave.v11.${projectId}`,'readwrite',JSON.stringify(data));
 
+  async function scanProjectAutosaves() {
+    const db = await openDb(ENGINE_DB, 1, ENGINE_STORE);
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(ENGINE_STORE, 'readonly');
+      const store = tx.objectStore(ENGINE_STORE);
+      const keysRequest = store.getAllKeys();
+      const valuesRequest = store.getAll();
+      let keys = [], values = [];
+      keysRequest.onsuccess = () => { keys = keysRequest.result || []; };
+      valuesRequest.onsuccess = () => { values = valuesRequest.result || []; };
+      tx.oncomplete = () => resolve(keys.map((key, index) => ({ key: String(key), value: values[index] })));
+      tx.onerror = () => reject(tx.error || new Error('無法掃描引擎專案存檔。'));
+      tx.onabort = () => reject(tx.error || new Error('掃描引擎專案存檔已中止。'));
+    });
+  }
+
   async function loadProjects() {
-    const saved = await localGet(PROJECT_INDEX_KEY);
-    state.projects = Array.isArray(saved) ? saved : [];
-    // Reconcile the last-modified timestamp using the actual autosave payload when available.
-    for (const p of state.projects) {
-      try { const raw = await readProjectData(p.id); if (raw) { const data = JSON.parse(raw); p.updatedAt = data.exportedAt || p.updatedAt; p.name = data.name || p.name; } } catch (e) { console.warn('專案索引檢查失敗',e); }
+    let indexError = null, scanError = null, saved = [];
+    try {
+      const index = await localGet(PROJECT_INDEX_KEY);
+      if (Array.isArray(index)) saved = index;
+    } catch (error) {
+      indexError = error;
+      console.warn('Hub 專案索引讀取失敗，改用引擎存檔重建。', error);
     }
+    const byId = new Map(saved.filter(p => p && p.id).map(p => [String(p.id), p]));
+    let recoveredCount = 0;
+    try {
+      const records = await scanProjectAutosaves();
+      const prefix = 'PlumeCore.autosave.v11.';
+      for (const record of records) {
+        if (!record.key.startsWith(prefix)) continue;
+        try {
+          const data = typeof record.value === 'string' ? JSON.parse(record.value) : record.value;
+          if (!data || !Array.isArray(data.objects)) continue;
+          const projectId = record.key.slice(prefix.length);
+          if (!projectId) continue;
+          const existing = byId.get(projectId);
+          if (existing) {
+            existing.name = data.name || existing.name;
+            existing.updatedAt = data.exportedAt || existing.updatedAt;
+          } else {
+            byId.set(projectId, {
+              id: projectId,
+              name: data.name || '已恢復的 PlumeCore 專案',
+              description: '由瀏覽器引擎自動存檔重建',
+              createdAt: data.exportedAt || new Date().toISOString(),
+              updatedAt: data.exportedAt || new Date().toISOString(),
+              engineVersion: '11.5.0',
+              recoveredFromAutosave: true
+            });
+            recoveredCount++;
+          }
+        } catch (error) {
+          console.warn('略過無法解析的專案存檔：', record.key, error);
+        }
+      }
+    } catch (error) {
+      scanError = error;
+      console.warn('引擎專案存檔掃描失敗。', error);
+    }
+    state.projects = [...byId.values()];
     state.projects.sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-    await localSet(PROJECT_INDEX_KEY,state.projects); renderProjects(); updateStorage();
+    try { await localSet(PROJECT_INDEX_KEY,state.projects); }
+    catch (error) { console.warn('Hub 專案索引無法更新，但目前仍顯示讀取到的專案。', error); }
+    renderProjects();
+    updateStorage();
+    if (recoveredCount) notify(`已從引擎自動存檔找回 ${recoveredCount} 個專案。`);
+    if (indexError && scanError) {
+      $('#projectList').hidden = false;
+      $('#emptyState').hidden = true;
+      $('#projectList').innerHTML = '<div class="empty-loading">專案資料庫暫時無法讀取。你的原始存檔沒有被刪除，請勿清除網站資料。</div>';
+      setStatus('專案資料庫讀取失敗');
+      notify('專案索引與引擎存檔都無法讀取，原始資料未刪除。','error');
+    }
   }
   async function saveProjects() { await localSet(PROJECT_INDEX_KEY,state.projects); renderProjects(); updateStorage(); }
   function setView(name) {
@@ -254,6 +320,7 @@
   $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $('#templateGrid').addEventListener('click',event=>{const button=event.target.closest('[data-template-action]');if(!button)return;const templateId=button.closest('[data-template-id]')?.dataset.templateId;if(!templateId)return;if(button.dataset.templateAction==='download')downloadTemplate(templateId).catch(e=>notify(e.message,'error'));if(button.dataset.templateAction==='create'){const launchWindow=window.open('about:blank','_blank');createProjectFromTemplate(templateId,launchWindow).catch(e=>{if(launchWindow&&!launchWindow.closed)launchWindow.close();notify(e.message,'error');});}});
   $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
+  window.__PLUME_HUB_APP_READY__ = true;
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
   $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));

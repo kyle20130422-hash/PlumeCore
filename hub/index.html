@@ -19,7 +19,7 @@
     <div class="side-bottom">
       <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
       <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
-      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.3</span></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.4</span></div>
     </div>
   </aside>
   <main class="main-area">
@@ -74,7 +74,7 @@
       <div class="setup-panel"><div class="setup-title"><b>雲端服務設定</b><span class="tag" id="cloudConfigState">尚未設定</span></div><p>Supabase 專案 URL 與 Publishable Key 只用於前端連線；Google Client Secret 必須留在 Supabase 控制台，不能放進這個公開網站。</p><div class="form-grid"><label>Supabase Project URL<input id="supabaseUrl" placeholder="https://xxxxxxxx.supabase.co" autocomplete="url"></label><label>Publishable Key<input id="supabaseKey" placeholder="sb_publishable_…" autocomplete="off"></label></div><div class="setup-actions"><button class="btn" id="saveCloudConfig">儲存設定</button><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">開啟 Supabase 控制台 ↗</a></div><div class="muted-note" id="cloudSetupHint">尚未連接雲端服務。設定 URL 和 Publishable Key，並套用 hub/supabase-schema.sql 後即可使用。</div></div>
       <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
     </section>
-    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.3</span></footer>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.4</span></footer>
   </main>
 
   <aside class="inspector"><div class="inspector-head"><span>檢視器</span><span class="inspector-dots">•••</span></div>
@@ -88,5 +88,23 @@
   <div class="inspector-foot"><div class="inspector-label">工作階段</div><div><span>平台</span><b>瀏覽器</b></div><div><span>儲存</span><b>IndexedDB 自動存檔</b></div><div><span>遊戲輸出</span><b>HTML5 / Windows EXE</b></div></div></aside>
   <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">NEW PROJECT</div><h2 id="modalTitle">建立新專案</h2></div><button class="close-btn" id="modalClose" aria-label="關閉">×</button></div><label>專案名稱<input id="newProjectName" maxlength="60" value="我的 PlumeCore 專案" autocomplete="off"></label><label>專案簡介（選填）<textarea id="newProjectDescription" rows="3" maxlength="500" placeholder="描述這個遊戲或測試專案"></textarea></label><div class="modal-note">專案資料先存放於此瀏覽器；登入後可手動同步到你的雲端帳號。</div><div class="modal-actions"><button class="btn" id="modalCancel">取消</button><button class="btn btn-primary" id="modalCreate">建立並開啟</button></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="app.js"></script><script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(e=>console.warn("離線快取註冊失敗",e));</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="app.js"></script><script>
+  (() => {
+    const titles = {projects:'專案管理',templates:'範本庫',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'};
+    document.addEventListener('click', event => {
+      const button = event.target.closest('.nav-item');
+      if (!button) return;
+      const viewName = button.dataset.view;
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item === button));
+      document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === 'view-' + viewName));
+      const title = document.getElementById('crumbTitle');
+      if (title) title.textContent = titles[viewName] || '專案管理';
+    });
+    if (!window.__PLUME_HUB_APP_READY__) {
+      console.error('PlumeCore Hub 主程式未完成啟動；已啟用獨立導覽備援。');
+      const list = document.getElementById('projectList');
+      if (list) list.innerHTML = '<div class="empty-loading">Hub 主程式未完整啟動。導覽仍可使用；請勿清除瀏覽器網站資料。</div>';
+    }
+  })();
+</script><script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(e=>console.warn("離線快取註冊失敗",e));</script>
 </body></html>

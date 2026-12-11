@@ -268,7 +268,7 @@
     // Keep the real Supabase user ID for ownership/security, but never expose
     // Google profile names, email addresses, or initials in the Hub interface.
     const isSignedIn = Boolean(state.user);
-    const anonymousLabel = '匿名';
+    const anonymousLabel = state.user?.user_metadata?.display_name?.trim() || '匿名';
     $('#accountChip').textContent = isSignedIn ? anonymousLabel : '未登入';
     $('#accountAction').textContent = isSignedIn ? '登出' : 'Google 登入';
     $('#sideAccount').textContent = isSignedIn ? anonymousLabel : '未登入';
@@ -278,8 +278,26 @@
     $('#cloudUserName').textContent = isSignedIn ? anonymousLabel : '尚未登入';
     $('#cloudUserEmail').textContent = isSignedIn ? '帳號資訊已隱藏' : '登入後即可同步專案';
     $('#cloudLoginBtn').textContent = isSignedIn ? '登出' : '使用 Google 登入';
+    const editNameButton = $('#editAnonymousNameBtn');
+    if (editNameButton) editNameButton.hidden = !isSignedIn;
     $('#localStatus').textContent = isSignedIn ? '匿名帳號已登入' : '本機模式';
     updateStorage();
+  }
+  async function editAnonymousName() {
+    if (!state.client || !state.user) throw new Error('請先登入後再修改匿名名稱。');
+    const currentName = state.user.user_metadata?.display_name?.trim() || '匿名';
+    const entered = prompt('輸入要顯示的匿名名稱（1～24 個字元）：', currentName);
+    if (entered === null) return;
+    const nextName = entered.trim();
+    const length = Array.from(nextName).length;
+    if (!nextName || length > 24) throw new Error('匿名名稱不可空白，且最多 24 個字元。');
+    if (nextName === currentName) return;
+    const { data, error } = await state.client.auth.updateUser({ data: { display_name: nextName } });
+    if (error) throw error;
+    if (data?.user) state.user = data.user;
+    else state.user = { ...state.user, user_metadata: { ...state.user.user_metadata, display_name: nextName } };
+    renderAccount();
+    notify('匿名名稱已更新，其他裝置登入後也會顯示這個名稱。');
   }
   async function login() {
     if (!state.client) throw new Error('Supabase 連線尚未就緒，請重新整理 Hub。');
@@ -332,7 +350,7 @@
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
   $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
-  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
+  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#editAnonymousNameBtn').addEventListener('click',()=>editAnonymousName().catch(e=>notify(e.message,'error')));$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
   window.__PLUME_HUB_APP_READY__ = true;
 
   (async()=>{try{loadConfig();await loadProjects();handleAuthRedirectError();initSupabase();setStatus('Hub 已就緒 · 本機專案自動儲存');}catch(e){notify(`Hub 啟動失敗：${e.message}`,'error');}})();

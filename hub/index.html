@@ -18,7 +18,7 @@
     <div class="side-bottom">
       <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
       <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
-      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.13</span></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.14</span></div>
     </div>
   </aside>
   <main class="main-area">
@@ -61,11 +61,11 @@
       └─ ...</pre><p class="muted-note">瀏覽器資料依網站來源和瀏覽器隔離。登入 Google 並執行「同步到雲端」後，才會跨裝置使用。</p></div>
     </section>
     <section class="view" id="view-cloud"><div class="page-heading"><div><div class="eyebrow">CLOUD WORKSPACE</div><h1>雲端專案</h1><p>使用 Google 登入，將專案同步至你的帳號。雲端資料只允許擁有者本人存取。</p></div></div>
-      <div class="cloud-account"><div class="avatar large" id="cloudAvatar">?</div><div class="cloud-account-copy"><b id="cloudUserName">尚未登入</b><span id="cloudUserEmail">登入 Google 後即可同步專案</span></div><button class="btn btn-primary" id="cloudLoginBtn">使用 Google 登入</button></div>
+      <div class="cloud-account"><div class="avatar large" id="cloudAvatar">?</div><div class="cloud-account-copy"><b id="cloudUserName">尚未登入</b><span id="cloudUserEmail">登入 Google 後即可同步專案</span></div><div class="cloud-account-actions"><button class="btn" id="editAnonymousNameBtn" hidden>修改匿名</button><button class="btn btn-primary" id="cloudLoginBtn">使用 Google 登入</button></div></div>
       <div class="setup-panel"><div class="setup-title"><b>雲端服務連線</b><span class="tag" id="cloudConfigState">啟動連線中</span></div><p>Hub 已內建 Supabase Project URL 與 Publishable Key，開啟頁面即可連線。這是公開前端金鑰，不具備管理員權限；Google Client Secret 只會儲存在 Supabase 控制台，不會放進 GitHub。</p><div class="config-summary"><div><small>Supabase Project Ref</small><b id="supabaseProjectRef">lwoitoddgblhfjapyhym</b></div><div><small>前端連線金鑰</small><b>Publishable Key（公開）</b></div><div><small>登入提供者</small><b>Google OAuth</b></div></div><div class="setup-actions"><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/providers" target="_blank" rel="noopener">設定 Google 登入提供者 ↗</a><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/url-configuration" target="_blank" rel="noopener">設定登入回呼網址 ↗</a></div><div class="muted-note" id="cloudSetupHint">正在連接 Supabase 雲端服務…</div></div>
       <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
     </section>
-    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.13</span></footer>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.14</span></footer>
   </main>
 
   <aside class="inspector"><div class="inspector-head"><span>檢視器</span><span class="inspector-dots">•••</span></div>

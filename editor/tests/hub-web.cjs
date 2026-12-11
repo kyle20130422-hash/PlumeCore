@@ -37,6 +37,8 @@ if (!hubHtml.includes('id="supabaseProjectRef"') || hubHtml.includes('id="saveCl
 if (!hub.includes('engine_version:\'12.2.2\'')) throw new Error('Cloud sync must record the current Engine version.');
 
 const accountRenderer = hub.slice(hub.indexOf('function renderAccount()'), hub.indexOf('async function login()'));
-if (!accountRenderer.includes("'匿名'") || !accountRenderer.includes("'帳號資訊已隱藏'")) throw new Error('Signed-in Hub accounts must display anonymous labels.');
-if (/state\.user\?\.email|user_metadata|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
+if (!accountRenderer.includes("'匿名'") || !accountRenderer.includes("'帳號資訊已隱藏'") || !accountRenderer.includes("user_metadata?.display_name")) throw new Error('Signed-in Hub accounts must display the saved anonymous name.');
+if (!hub.includes("auth.updateUser({ data: { display_name: nextName } })") || !hub.includes("id('editAnonymousNameBtn')") && !hub.includes("$('#editAnonymousNameBtn')")) throw new Error('Hub must allow users to save their anonymous display name.');
+if (!hubHtml.includes('id="editAnonymousNameBtn"')) throw new Error('Hub must show an edit-anonymous-name control when signed in.');
+if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');

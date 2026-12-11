@@ -4,7 +4,7 @@
 
 ## Google OAuth 一次性設定
 
-Hub 已內建 Supabase Project URL 與公開 Publishable Key，使用者不需要在每台裝置手動輸入設定。登入後 Hub 只顯示「匿名」，不展示 Google 個人名稱、電子郵件或頭像首字母；內部仍以 Supabase 使用者 ID 管理資料所有權。雲端專案資料表 `public.plumecore_projects` 已建立並啟用 RLS；每個使用者只可存取自己的資料列。
+Hub 已內建 Supabase Project URL 與公開 Publishable Key，使用者不需要在每台裝置手動輸入設定。登入後 Hub 預設顯示「匿名」，可在「雲端專案」的帳號區按「修改匿名」自訂 1～24 字元顯示名稱；名稱儲存在該 Supabase 帳號的 user metadata，因此跨裝置沿用。Hub 不展示 Google 個人名稱或電子郵件；內部仍以 Supabase 使用者 ID 管理資料所有權。雲端專案資料表 `public.plumecore_projects` 已建立並啟用 RLS；每個使用者只可存取自己的資料列。
 
 首次啟用 Google 登入，管理者仍需設定 OAuth 憑證：
 

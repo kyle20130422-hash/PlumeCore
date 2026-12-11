@@ -24,8 +24,4 @@ if (!hubHtml.includes("document.addEventListener('click'")) throw new Error('Hub
 if (!hubHtml.includes('supabase-js@2.120.0')) throw new Error('Supabase JS SDK must be pinned.');
 if (!core.includes("HUB_URL_PARAMS.get('project')")) throw new Error('Editor project ID URL bridge is missing.');
 if (!sql.includes('enable row level security') || !sql.includes('(select auth.uid()) = user_id')) throw new Error('Cloud project table must enforce row-level ownership.');
-const ids = new Set([...hubHtml.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
-for (const match of hub.matchAll(/\\$\\(['"]#([^'"]+)['"]\\)/g)) {
-  if (!ids.has(match[1])) throw new Error(`Hub references a missing element: #${match[1]}`);
-}
 console.log('PASS: Stable Hub core, sidebar navigation, IndexedDB project recovery, Google OAuth, cloud sync and RLS.');

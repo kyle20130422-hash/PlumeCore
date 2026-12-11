@@ -15,11 +15,11 @@ const context = {
   console, Date, Set, Map, Math,
   document: { getElementById: () => null },
   gameObjects: [actor, movement, doorA, portalA, doorB, portalB],
-  findObject(id) { return this.gameObjects.find(item => String(item.id) === String(id)) || null; },
-  getChildren(id) { return this.gameObjects.filter(item => String(item.parentId) === String(id)); },
+  findObject(id) { return context.gameObjects.find(item => String(item.id) === String(id)) || null; },
+  getChildren(id) { return context.gameObjects.filter(item => String(item.parentId) === String(id)); },
   getGlobalPos(obj) {
     let x = obj.x, y = obj.y, current = obj, guard = 0;
-    while (current.parentId && guard++ < 20) { current = this.findObject(current.parentId); if (!current) break; x += current.x; y += current.y; }
+    while (current.parentId && guard++ < 20) { current = context.findObject(current.parentId); if (!current) break; x += current.x; y += current.y; }
     const room = this.RoomSystem.getRoom(obj.roomId);
     return { x: x + (room?.offsetX || 0), y: y + (room?.offsetY || 0) };
   },

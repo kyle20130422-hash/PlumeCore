@@ -4,6 +4,8 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const hub = fs.readFileSync(path.join(root, 'hub/app.js'), 'utf8');
 const hubHtml = fs.readFileSync(path.join(root, 'hub/index.html'), 'utf8');
+const welcomeHtml = fs.readFileSync(path.join(root, 'welcome.html'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 const core = fs.readFileSync(path.join(root, 'editor/js/core.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const versionFile = fs.readFileSync(path.join(root, 'VERSION.txt'), 'utf8');
@@ -12,6 +14,10 @@ const cacheVersion = serviceWorker.match(/const CACHE_VERSION = '([^']+)'/)?.[1]
 const sql = fs.readFileSync(path.join(root, 'supabase/migrations/202612100001_plumecore_cloud_projects.sql'), 'utf8');
 new vm.Script(hub, { filename: 'hub/app.js' });
 if (!webVersion || cacheVersion !== webVersion) throw new Error('Service worker cache version must match the current PlumeCore Web version.');
+if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
+if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
+if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
+if (!serviceWorker.includes('editor/assets/plumecore.svg') || serviceWorker.includes('editor/assets/plumecore.png')) throw new Error('Offline cache must preload the current SVG logo, not the legacy PNG.');
 if (!hubHtml.includes(`WEB ${webVersion}`) || !hubHtml.includes(`PlumeCore Hub Web ${webVersion}`)) throw new Error('Hub UI version labels must match the current Web version.');
 for (const token of ['signInWithOAuth', "provider:'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__']) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration or recovery feature: ${token}`);

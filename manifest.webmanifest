@@ -16,12 +16,6 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "./editor/assets/plumecore.png",
-      "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any maskable"
     }
   ]
 }

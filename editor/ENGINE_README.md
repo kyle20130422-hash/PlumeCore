@@ -1,4 +1,4 @@
-# PlumeCore2D v11.5.0 — C++ 材質核心與細部幾何材質
+# PlumeCore2D v12.0.0 — C++ 材質核心與細部幾何材質
 
 本版以 PlumeCore Hub 0.2.0 內嵌的 PlumeCore2D v11.4.3 為基礎整合，保留既有 Canvas 2D Renderer、光照、陰影、UI Canvas、相機、後製、指令、組件、房間、Hub 專案橋接與 AI 編輯流程。專案 JSON 仍維持 v9，舊專案不需要手動升級格式。
 
@@ -70,3 +70,19 @@ npm test
 涵蓋原有指令、執行階段、組件、優先權、光照、AI、UI、後製、Canvas 比例，以及新增 C++/WASM 材質正規化、Fresnel、發光、折射、材質效果繪製、幾何裁切、細部外觀／材質儲存載入整合。
 
 已通過本次 Node 自動測試及 C++／WASM smoke tests。此執行環境未完成真實 Windows GPU／NW.js 視覺驗收，因此仍需在目標 Windows 電腦實際啟動檢查材質效果與效能。
+
+
+## v12.0.0 Engine Suite
+
+本版新增可由「引擎工作區」開啟的工具模組，並接入 Play／Render 主迴圈及專案 JSON；專案主格式仍為 v9，舊專案沒有 `engineSuite` 欄位時會載入預設狀態。
+
+- **專案資源庫**：匯入圖片、音訊與字型，使用 Data URL 內嵌到專案；限制 100 個資源、單一 20 MB、總量 80 MB。圖片可套用到 Sprite／外觀組件，音訊可套用到 Audio 組件。
+- **Tilemap**：格狀地圖繪製、圖塊調色盤、可碰撞圖塊、地圖尺寸調整、擦除與清空；Tilemap 資料會保存在專案中，Play 與匯出遊戲均會繪製並參與碰撞。
+- **動畫時間軸**：X／Y／寬度／高度關鍵影格、線性／緩入／緩出／緩入緩出、循環與 Play 自動播放。
+- **音訊混音器**：Master／Music／SFX 三個音量 Bus；`PlumeAudio.play`、`playMusic`、`stop`、`stopMusic`、`stopAll` 與 `setBusVolume` API。Audio 組件可使用資源 ID 自動播放。
+- **2D 剛體與盒狀碰撞體**：動態／靜態／運動學、質量、重力倍率、阻尼、摩擦、彈性與 Trigger；可搭配現有重力／WASD 組件，但避免雙重積分。
+- **場景繪製圖層**：每個場景物件可設定 Render Layer，數值較低者先繪製；Tilemap 預設在背景層。
+- **事件匯流排與尋路**：`PlumeEvents.on/once/off/emit`、`PlumeEngineSuite.emit`，以及四方向 A* 格子尋路 `PlumeFindGridPath(tilemap,start,goal)`。
+- **除錯與效能 HUD**：FPS、單幀耗時、物件、Tilemap、粒子、碰撞接觸、資源和動畫統計。
+
+**物理範圍說明**：本版剛體是引擎原生的 2D 離散剛體工作流，沿用目前 Canvas2D／SAT 碰撞系統及 Tilemap 格子碰撞；不是 Box2D，亦未提供連續碰撞偵測、關節求解或剛體堆疊的完整商用物理解算器。高速物件需自行限制位移或使用較小時間步長。

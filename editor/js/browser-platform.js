@@ -19,6 +19,7 @@
     'js/electron-fs-adapter.js',
     'js/hub-project-bridge.js',
     'js/browser-storage.js',
+    'js/engine-suite.js',
     'js/core.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
@@ -112,6 +113,8 @@
       }
 
       const body = document.body.cloneNode(true);
+      body.querySelector('#plume-engine-suite')?.remove();
+      body.querySelector('#openEngineSuiteBtn')?.remove();
       body.querySelectorAll('script').forEach(node => node.remove());
       const logo = body.querySelector('#plumeLogo');
       if (logo && logoData) logo.src = logoData;
@@ -121,7 +124,7 @@
       const gameCanvas = document.getElementById('gameCanvas');
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '11.5.0',
+        engineVersion: '12.0.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: 'fit',

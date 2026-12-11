@@ -157,6 +157,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         cameraSettings: { editorZoom: editorCameraZoom, gameZoom: gameCameraZoom },
         postProcessSettings: PlumePostProcess.normalizeSettings(postProcessSettings),
         actionMap: typeof PlumeComponentSystem !== 'undefined' ? PlumeComponentSystem.actionMap : {},
+        engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
         objects
       };
     }
@@ -468,6 +469,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           commandText: typeof raw.commandText === 'string' ? raw.commandText : '',
           roomId: typeof raw.roomId === 'string' ? raw.roomId : null,
           isGlobal: !!raw.isGlobal,
+          renderLayer: Number.isFinite(Number(raw.renderLayer)) ? Number(raw.renderLayer) : 0,
           runtime: { onUpdate: null, error: null }
         };
         normalizeObjectDimensions(obj);
@@ -493,6 +495,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           appearanceFit: ['cover','contain','stretch'].includes(shape.appearanceFit) ? shape.appearanceFit : 'cover'
         }));
         if (raw.customShape && typeof raw.customShape === 'object') obj.customShape = JSON.parse(JSON.stringify(raw.customShape));
+        if (nodeType === 'tilemap' && window.PlumeEngineSuite) {
+          obj.tilemapData = raw.tilemapData && typeof raw.tilemapData === 'object' ? JSON.parse(JSON.stringify(raw.tilemapData)) : {};
+          window.PlumeEngineSuite.normalizeTilemapObject(obj);
+          obj.renderLayer = Number.isFinite(Number(raw.renderLayer)) ? Number(raw.renderLayer) : -100;
+        }
         if (nodeType === 'light_point') Object.assign(obj, PlumeLighting.normalizePointLight(raw));
         if (PlumeComponentSystem.has(nodeType)) Object.assign(obj, PlumeComponentSystem.createDefaults(nodeType, raw));
         if (nodeType === 'particle') {
@@ -532,6 +539,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
 
       gameObjects = loaded;
+      window.PlumeEngineSuite?.load?.(data.engineSuite || {});
       renderSettings = PlumeLighting.normalizeSettings(data.renderSettings);
       postProcessSettings = PlumePostProcess.normalizeSettings(data.postProcessSettings);
       editorCameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(data.cameraSettings?.editorZoom) || 1));
@@ -1020,7 +1028,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.getGlobalPos = getGlobalPos;
 
     function getCollisionPolygon(obj) {
-      const collider = getChildren(obj.id).find(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider');
+      const collider = getChildren(obj.id).find(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
       let shape = collider?.customShape || null;
       if (!shape && Array.isArray(obj.detailShapes) && obj.detailShapes.length && window.PlumeShapeGeometry) {
         shape = PlumeShapeGeometry.shapeFromPrimitives(obj.detailShapes, obj.width, obj.height);
@@ -2819,14 +2827,16 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('指令', () => PlumeCommands.tick(delta));
         else PlumeCommands.tick(delta);
       }
+      if (!simulationRoomId && window.PlumeEngineSuite) window.PlumeEngineSuite.tick(delta, scopedObjects, !!(isPlaying || isGameMode));
       const runCollisionLayer = () => {
       const collidables = [];
       scopedObjects.forEach(obj => {
         const children = getChildren(obj.id);
-        const hasCollider = children.some(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider');
+        const hasCollider = children.some(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
         if (!hasCollider) return;
-        const isDynamic = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd' || c.nodeType === 'bounce');
-        const hasWallCollider = children.some(c => c.nodeType === 'wall_collider');
+        const rigidBody = children.find(c => c.nodeType === 'rigid_body');
+        const isDynamic = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd' || c.nodeType === 'bounce') || (!!rigidBody && rigidBody.bodyType !== 'static' && rigidBody.enabled !== false);
+        const hasWallCollider = children.some(c => c.nodeType === 'wall_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
         collidables.push({ obj, isDynamic, hasWallCollider });
       });
 
@@ -2886,7 +2896,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       scopedObjects.forEach(obj => {
         const children = getChildren(obj.id);
-        const hasPhysics = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd');
+        const hasPhysics = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd') || children.some(c => c.nodeType === 'rigid_body' && c.bodyType !== 'static' && c.enabled !== false);
         if (!hasPhysics) return;
         const hasBounce = children.some(c => c.nodeType === 'bounce');
         const bounceComp = children.find(c => c.nodeType === 'bounce');
@@ -2920,6 +2930,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('組件', runCollisionLayer);
       else runCollisionLayer();
       if (typeof PlumePriority !== 'undefined') PlumePriority.commitFrame();
+      if (!simulationRoomId && window.PlumeEngineSuite) {
+        window.PlumeEngineSuite.resolveTilemapCollisions(scopedObjects, allVisibleObjects);
+        window.PlumeEngineSuite.afterPhysics(allVisibleObjects);
+      }
 
       if (typeof RoomSystem !== 'undefined') RoomSystem.checkPortals();
       updateParticles(delta);
@@ -2928,7 +2942,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function renderScene() {
       syncCanvasLayers();
       const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
-      const worldObjects = visibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj));
+      const worldObjects = visibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj))
+        .sort((a, b) => (Number(a.renderLayer) || 0) - (Number(b.renderLayer) || 0));
       ctx.fillStyle = '#121212';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -2954,6 +2969,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(viewW, sy); ctx.stroke();
         }
       }
+      if (window.PlumeEngineSuite) window.PlumeEngineSuite.renderTilemaps(ctx, visibleObjects, cameraX, cameraY, !isPlaying && !isGameMode);
 
       worldObjects.forEach(obj => {
         if (!obj.visible || obj.nodeType === 'light_point') return;
@@ -3212,6 +3228,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const editUI = !isPlaying && !isGameMode;
         PlumeUISystem.render(uiCtx, uiCanvas, visibleObjects, { editMode: editUI });
       }
+      if (uiCtx && window.PlumeEngineSuite) window.PlumeEngineSuite.renderDebugOverlay(uiCtx, uiCanvas, visibleObjects, !!(isPlaying || isGameMode));
     }
 
     // Editor-only diagnostics. Exported/game-mode NW.js instances do not expose this API.
@@ -3287,6 +3304,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.__plumePostDraw = null;
 
         saveSnapshot();
+        window.PlumeEngineSuite?.onPlayStart?.(gameObjects);
         cameraZoom = gameCameraZoom;
         if (window.PlumeUISystem) PlumeUISystem.resetForPlay(gameObjects);
         PlumeCommands.reset(); PlumeLowCode.reset();
@@ -3337,6 +3355,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         window.__plumePostDraw = null;
+        window.PlumeEngineSuite?.onPlayStop?.();
         restoreSnapshot();
         cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
         renderScene();

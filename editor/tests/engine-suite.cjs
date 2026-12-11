@@ -1,0 +1,73 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync(__dirname + '/../js/engine-suite.js', 'utf8');
+new vm.Script(source, { filename: 'engine-suite.js' });
+const context = {
+  console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON,
+  document: { readyState: 'loading', addEventListener() {} },
+  performance: { now: () => 100 },
+  objects: [],
+  getObjects() { return this.objects; },
+  getGlobalPos(object) { return { x: Number(object.x) || 0, y: Number(object.y) || 0 }; },
+  markProjectDirty() {},
+  renderScene() {},
+  CustomEvent: undefined
+};
+context.window = context;
+context.__plumeDebug = {
+  getObjects: () => context.objects,
+  findObject: id => context.objects.find(object => String(object.id) === String(id)) || null
+};
+vm.createContext(context);
+vm.runInContext(source, context, { filename: 'engine-suite.js' });
+const suite = context.PlumeEngineSuite;
+if (!suite || typeof context.PlumeAudio?.play !== 'function' || typeof context.PlumeEvents?.emit !== 'function') throw new Error('Engine Suite public APIs were not installed.');
+
+const map = {
+  id: 'map-1', name: 'Test Map', nodeType: 'tilemap', x: 0, y: 0, width: 48, height: 24,
+  tilemapData: {
+    columns: 2, rows: 1, tileSize: 24,
+    palette: [{ id: 0, name: '地面', color: '#559966', solid: false }, { id: 1, name: '牆', color: '#667788', solid: true }],
+    cells: [0, 1], collisionEnabled: true, showGrid: true
+  }
+};
+const normalized = suite.normalizeTilemapObject(map);
+if (normalized.cells.length !== 2 || normalized.columns !== 2 || normalized.tileSize !== 24) throw new Error('Tilemap normalization failed.');
+const path = suite.findGridPath(map, { x: 0, y: 0 }, { x: 0, y: 0 });
+if (!Array.isArray(path) || path.length !== 1) throw new Error('A* pathfinding did not return the reachable start/goal cell.');
+
+suite.addAssetData({ id: 'pixel-1', name: 'pixel.png', type: 'image', mime: 'image/png', size: 4, data: 'data:image/png;base64,AAAA' });
+if (suite.getAssets().length !== 1 || suite.getAssets()[0].name !== 'pixel.png') throw new Error('Asset import/metadata failed.');
+
+const target = { id: 'target-1', name: 'Target', nodeType: 'rect', x: 0, y: 0, width: 32, height: 32 };
+const clip = suite.addTween(target, 'x', 100, 1, { easing: 'linear', loop: false, autoplay: false });
+context.objects = [target];
+if (!suite.playAnimation(clip.id, context.objects)) throw new Error('Animation clip did not start.');
+suite.tick(0.5, context.objects, false);
+if (Math.abs(target.x - 50) > 0.001) throw new Error('Keyframe interpolation is incorrect: ' + target.x);
+suite.stopAnimation();
+
+let eventValue = null;
+const unsubscribe = context.PlumeEvents.on('TestEvent', value => { eventValue = value; });
+context.PlumeEvents.emit('TestEvent', { value: 7 });
+unsubscribe();
+if (eventValue?.value !== 7) throw new Error('Engine event bus did not deliver its payload.');
+
+const bodyTarget = { id: 'body-target', nodeType: 'rect', x: 0, y: 0, width: 10, height: 10, vx: 0, vy: 0 };
+const rigidBody = { id: 'body-component', parentId: 'body-target', nodeType: 'rigid_body', bodyType: 'dynamic', mass: 10, gravityScale: 1, drag: 0, friction: 0, restitution: 0, enabled: true };
+suite.tick(0.1, [bodyTarget, rigidBody], true);
+if (!(bodyTarget.y > 0 && bodyTarget.vy > 0)) throw new Error('Rigid-body gravity integration failed.');
+
+const wallMap = {
+  id: 'wall-map', name: 'WallMap', nodeType: 'tilemap', x: 0, y: 0,
+  tilemapData: { columns: 1, rows: 1, tileSize: 24, palette: [{ id: 1, name: '牆', color: '#666666', solid: true }], cells: [1], collisionEnabled: true }
+};
+const player = { id: 'player', nodeType: 'rect', name: 'Player', x: 4, y: 4, width: 10, height: 10, vx: 10, vy: 10 };
+const collider = { id: 'player-collider', parentId: 'player', nodeType: 'box_collider', isTrigger: false };
+const contacts = suite.resolveTilemapCollisions([player], [player, collider, wallMap]);
+if (contacts < 1 || (player.x === 4 && player.y === 4)) throw new Error('Tilemap solid collision did not resolve the overlap.');
+
+const saved = suite.serialize();
+suite.load(saved);
+if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1) throw new Error('Engine Suite serialization did not preserve assets and animations.');
+console.log('PASS: Engine Suite assets, Tilemap/collision, A* pathfinding, animation, audio/event APIs, rigid bodies and project serialization.');

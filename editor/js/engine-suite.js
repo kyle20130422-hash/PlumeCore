@@ -1,0 +1,1087 @@
+/* PlumeCore2D v12.0 — Engine Suite: assets, tilemaps, keyframe animation, audio, rigid bodies, layers, events and diagnostics. */
+(function (global) {
+  'use strict';
+
+  const MAX_ASSETS = 100;
+  const MAX_ASSET_BYTES = 20 * 1024 * 1024;
+  const MAX_TOTAL_ASSET_BYTES = 80 * 1024 * 1024;
+  const TILE_LIMIT = 256;
+  const DEFAULT_PALETTE = [
+    { id: 0, name: '草地', color: '#4f9b62', solid: false },
+    { id: 1, name: '泥土', color: '#946b4b', solid: true },
+    { id: 2, name: '石牆', color: '#77838d', solid: true },
+    { id: 3, name: '水面', color: '#3486b8', solid: false },
+    { id: 4, name: '沙地', color: '#c9b477', solid: false },
+    { id: 5, name: '熔岩', color: '#d75d35', solid: true },
+    { id: 6, name: '木板', color: '#a87949', solid: true },
+    { id: 7, name: '裝飾', color: '#a78bfa', solid: false }
+  ];
+  const state = {
+    assets: [],
+    animations: [],
+    settings: { physics: { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, audio: { master: 1, music: 0.75, sfx: 1 }, debug: { overlay: false, collisions: false, grid: false } },
+    activeAnimations: new Map(),
+    players: new Map(),
+    musicPlayer: null,
+    busVolumes: { master: 1, music: 0.75, sfx: 1 },
+    events: new Map(),
+    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
+    ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0 },
+    installed: false
+  };
+
+  const clamp = (value, min, max, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  };
+  const uid = prefix => String(prefix || 'pc') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+  const safeClone = value => JSON.parse(JSON.stringify(value));
+  const selectedId = () => global.getSelectedObjectId ? global.getSelectedObjectId() : null;
+  const selectedObject = () => global.__plumeDebug?.findObject?.(selectedId()) || null;
+  const getObjects = () => global.__plumeDebug?.getObjects?.() || [];
+  const dirty = () => { global.markProjectDirty?.(); global.refreshHierarchy?.(); global.renderScene?.(); };
+
+  function normalizeTilemapObject(object, source) {
+    const raw = source || object.tilemapData || {};
+    const columns = Math.round(clamp(raw.columns, 1, TILE_LIMIT, 20));
+    const rows = Math.round(clamp(raw.rows, 1, TILE_LIMIT, 14));
+    const tileSize = clamp(raw.tileSize, 4, 256, 24);
+    const palette = (Array.isArray(raw.palette) && raw.palette.length ? raw.palette : DEFAULT_PALETTE).slice(0, 32).map((item, index) => ({
+      id: Number.isInteger(Number(item.id)) ? Number(item.id) : index,
+      name: String(item.name || ('圖塊 ' + index)).slice(0, 40),
+      color: /^#[0-9a-f]{6}$/i.test(String(item.color || '')) ? item.color : '#77838d',
+      solid: item.solid !== false
+    }));
+    const rawCells = Array.isArray(raw.cells) ? raw.cells : [];
+    const cells = Array.from({ length: columns * rows }, (_, index) => {
+      const value = Number(rawCells[index]);
+      return Number.isInteger(value) && value >= 0 && palette.some(p => p.id === value) ? value : -1;
+    });
+    object.tilemapData = { columns, rows, tileSize, palette, cells, showGrid: raw.showGrid !== false, collisionEnabled: raw.collisionEnabled !== false };
+    object.width = columns * tileSize;
+    object.height = rows * tileSize;
+    object.renderLayer = Number.isFinite(Number(object.renderLayer)) ? Number(object.renderLayer) : -100;
+    return object.tilemapData;
+  }
+
+  function createTilemap(name, x, y, columns, rows, tileSize) {
+    if (typeof global.createNewObject !== 'function') throw new Error('場景建立介面尚未就緒。');
+    const object = global.createNewObject(null, 'tilemap', name || 'Tilemap', Number(x) || 80, Number(y) || 80, 480, 336, '#4f9b62');
+    normalizeTilemapObject(object, { columns: columns || 20, rows: rows || 14, tileSize: tileSize || 24, palette: DEFAULT_PALETTE, cells: [] });
+    dirty();
+    return object;
+  }
+
+  function getTilemapObjects(objects) {
+    return (objects || getObjects()).filter(object => object && object.nodeType === 'tilemap' && object.visible !== false && object.tilemapData);
+  }
+
+  function renderTilemaps(ctx, objects, cameraX, cameraY, editorMode) {
+    const maps = getTilemapObjects(objects).sort((a, b) => Number(a.renderLayer || -100) - Number(b.renderLayer || -100));
+    state.stats.tilemaps = maps.length;
+    for (const map of maps) {
+      const data = normalizeTilemapObject(map);
+      const position = global.getGlobalPos ? global.getGlobalPos(map) : { x: map.x || 0, y: map.y || 0 };
+      const sx = position.x - cameraX, sy = position.y - cameraY;
+      for (let row = 0; row < data.rows; row++) {
+        for (let col = 0; col < data.columns; col++) {
+          const tileId = data.cells[row * data.columns + col];
+          if (tileId < 0) continue;
+          const tile = data.palette.find(p => p.id === tileId);
+          if (!tile) continue;
+          const x = sx + col * data.tileSize, y = sy + row * data.tileSize;
+          ctx.fillStyle = tile.color;
+          ctx.fillRect(x, y, data.tileSize, data.tileSize);
+          if (editorMode && data.showGrid) {
+            ctx.strokeStyle = 'rgba(8,15,20,.25)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, data.tileSize, data.tileSize);
+          }
+        }
+      }
+      if (editorMode) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(122,206,227,.8)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(sx, sy, data.columns * data.tileSize, data.rows * data.tileSize);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#b9eaf2';
+        ctx.font = '11px Consolas';
+        ctx.fillText(map.name + ' · ' + data.columns + '×' + data.rows + ' · ' + data.tileSize + 'px', sx + 4, sy - 5);
+        ctx.restore();
+      }
+    }
+  }
+
+  function tileSolid(tilemap, tileId) {
+    const tile = tilemap.palette.find(item => item.id === tileId);
+    return !!(tile && tile.solid);
+  }
+
+  function resolveTilemapCollisions(objects, allObjects) {
+    const maps = getTilemapObjects(allObjects);
+    if (!maps.length) { state.stats.contacts = 0; return 0; }
+    const list = objects || [];
+    let contacts = 0;
+    for (const object of list) {
+      if (!object || object.nodeType === 'tilemap' || object.visible === false) continue;
+      const children = (allObjects || []).filter(child => String(child.parentId) === String(object.id));
+      const rigid = children.find(child => child.nodeType === 'rigid_body');
+      const legacyDynamic = children.some(child => ['gravity', 'wasd', 'bounce'].includes(child.nodeType));
+      const dynamic = legacyDynamic || (!!rigid && rigid.bodyType !== 'static' && rigid.enabled !== false);
+      const collider = children.find(child => ['wall_collider', 'char_collider'].includes(child.nodeType) || (child.nodeType === 'box_collider' && !child.isTrigger));
+      if (!dynamic || !collider) continue;
+      for (const map of maps) {
+        const data = normalizeTilemapObject(map);
+        if (!data.collisionEnabled) continue;
+        const position = global.getGlobalPos ? global.getGlobalPos(map) : { x: map.x || 0, y: map.y || 0 };
+        const initial = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
+        const minCol = Math.max(0, Math.floor((initial.x - position.x) / data.tileSize));
+        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + object.width - position.x - 0.001) / data.tileSize));
+        const minRow = Math.max(0, Math.floor((initial.y - position.y) / data.tileSize));
+        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + object.height - position.y - 0.001) / data.tileSize));
+        for (let row = minRow; row <= maxRow; row++) {
+          for (let col = minCol; col <= maxCol; col++) {
+            const tileId = data.cells[row * data.columns + col];
+            if (tileId < 0 || !tileSolid(data, tileId)) continue;
+            const objectPos = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
+            const left = objectPos.x, top = objectPos.y;
+            const right = left + Math.max(1, Number(object.width) || 1);
+            const bottom = top + Math.max(1, Number(object.height) || 1);
+            const tx = position.x + col * data.tileSize, ty = position.y + row * data.tileSize;
+            const overlapX = Math.min(right, tx + data.tileSize) - Math.max(left, tx);
+            const overlapY = Math.min(bottom, ty + data.tileSize) - Math.max(top, ty);
+            if (overlapX <= 0 || overlapY <= 0) continue;
+            const restitution = clamp(rigid?.restitution, 0, 1, 0);
+            if (overlapX < overlapY) {
+              const push = objectPos.x + object.width / 2 < tx + data.tileSize / 2 ? -overlapX : overlapX;
+              object.x += push;
+              if ((push < 0 && object.vx > 0) || (push > 0 && object.vx < 0)) object.vx = -object.vx * restitution;
+              else object.vx = 0;
+            } else {
+              const push = objectPos.y + object.height / 2 < ty + data.tileSize / 2 ? -overlapY : overlapY;
+              object.y += push;
+              if (push < 0) object.isGrounded = true;
+              if ((push < 0 && object.vy > 0) || (push > 0 && object.vy < 0)) object.vy = -object.vy * restitution;
+              else object.vy = 0;
+            }
+            object._touchingWall = true;
+            if (!object._touchingWallNames) object._touchingWallNames = new Set();
+            object._touchingWallNames.add(map.name + ' Tilemap');
+            contacts++;
+          }
+        }
+      }
+    }
+    state.stats.contacts = contacts;
+    return contacts;
+  }
+
+  function normalizeClip(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const property = ['x', 'y', 'width', 'height'].includes(raw.property) ? raw.property : 'x';
+    const frames = (Array.isArray(raw.keyframes) ? raw.keyframes : []).map(frame => ({
+      time: clamp(frame.time, 0, 600, 0),
+      value: clamp(frame.value, -100000, 100000, 0),
+      easing: ['linear', 'easeIn', 'easeOut', 'easeInOut'].includes(frame.easing) ? frame.easing : 'linear'
+    })).sort((a, b) => a.time - b.time).slice(0, 128);
+    if (!frames.length) return null;
+    return {
+      id: String(raw.id || uid('clip')),
+      name: String(raw.name || '動畫片段').slice(0, 60),
+      targetId: String(raw.targetId || ''),
+      property,
+      duration: clamp(raw.duration, 0.01, 600, Math.max(0.01, frames[frames.length - 1].time)),
+      loop: !!raw.loop,
+      autoplay: !!raw.autoplay,
+      enabled: raw.enabled !== false,
+      keyframes: frames
+    };
+  }
+
+  function addTween(object, property, endValue, duration, options) {
+    if (!object) throw new Error('請先選取動畫目標物件。');
+    const prop = ['x', 'y', 'width', 'height'].includes(property) ? property : 'x';
+    const seconds = clamp(duration, 0.05, 600, 1);
+    const startValue = Number(object[prop]) || 0;
+    const clip = normalizeClip({
+      id: uid('clip'),
+      name: (object.name || '物件') + ' · ' + prop,
+      targetId: String(object.id),
+      property: prop,
+      duration: seconds,
+      loop: !!options?.loop,
+      autoplay: !!options?.autoplay,
+      keyframes: [{ time: 0, value: startValue, easing: 'linear' }, { time: seconds, value: clamp(endValue, -100000, 100000, startValue), easing: options?.easing || 'easeInOut' }]
+    });
+    state.animations.push(clip);
+    return clip;
+  }
+
+  function easeValue(t, easing) {
+    if (easing === 'easeIn') return t * t;
+    if (easing === 'easeOut') return 1 - (1 - t) * (1 - t);
+    if (easing === 'easeInOut') return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    return t;
+  }
+
+  function sampleClip(clip, time) {
+    const frames = clip.keyframes;
+    if (time <= frames[0].time) return frames[0].value;
+    if (time >= frames[frames.length - 1].time) return frames[frames.length - 1].value;
+    let next = 1;
+    while (next < frames.length && frames[next].time < time) next++;
+    const a = frames[next - 1], b = frames[next];
+    const span = Math.max(0.0001, b.time - a.time);
+    const t = easeValue(clamp((time - a.time) / span, 0, 1, 0), b.easing);
+    return a.value + (b.value - a.value) * t;
+  }
+
+  function playAnimation(id, objects) {
+    const clip = state.animations.find(item => item.id === String(id));
+    if (!clip || !clip.enabled) return false;
+    state.activeAnimations.set(clip.id, { elapsed: 0, startedAt: Date.now() });
+    if (!global.__plumeIsPlaying?.()) startPreviewLoop(objects || getObjects());
+    return true;
+  }
+
+  function stopAnimation(id) {
+    if (id == null) state.activeAnimations.clear();
+    else state.activeAnimations.delete(String(id));
+  }
+
+  let previewRaf = 0;
+  function startPreviewLoop(objects) {
+    if (previewRaf || typeof global.requestAnimationFrame !== 'function') return;
+    let last = 0;
+    const frame = now => {
+      if (!state.activeAnimations.size || global.__plumeIsPlaying?.()) { previewRaf = 0; return; }
+      const delta = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      tick(delta, objects, false);
+      global.renderScene?.();
+      previewRaf = global.requestAnimationFrame(frame);
+    };
+    previewRaf = global.requestAnimationFrame(frame);
+  }
+
+  function startAnimationClips() {
+    state.activeAnimations.clear();
+    state.animations.filter(clip => clip.enabled && clip.autoplay).forEach(clip => state.activeAnimations.set(clip.id, { elapsed: 0, startedAt: Date.now() }));
+  }
+
+  function tickAnimations(delta, objects) {
+    if (!state.activeAnimations.size) return;
+    const byId = new Map((objects || []).map(object => [String(object.id), object]));
+    for (const [id, runtime] of [...state.activeAnimations.entries()]) {
+      const clip = state.animations.find(item => item.id === id);
+      const target = clip && byId.get(String(clip.targetId));
+      if (!clip || !target || !clip.enabled) { state.activeAnimations.delete(id); continue; }
+      runtime.elapsed += delta;
+      const lastTime = clip.keyframes[clip.keyframes.length - 1].time;
+      const duration = Math.max(clip.duration, lastTime, 0.01);
+      let time = runtime.elapsed;
+      if (clip.loop) time %= duration;
+      else time = Math.min(time, duration);
+      target[clip.property] = sampleClip(clip, time);
+      if (!clip.loop && runtime.elapsed >= duration) state.activeAnimations.delete(id);
+    }
+  }
+
+  function normalizeAsset(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.data !== 'string' || !raw.data.startsWith('data:')) return null;
+    const type = ['image', 'audio', 'font', 'other'].includes(raw.type) ? raw.type : 'other';
+    return { id: String(raw.id || uid('asset')), name: String(raw.name || '未命名資源').slice(0, 120), type, mime: String(raw.mime || 'application/octet-stream').slice(0, 120), size: Math.max(0, Number(raw.size) || 0), data: raw.data };
+  }
+
+  function addAssetData(meta) {
+    const asset = normalizeAsset(meta);
+    if (!asset) throw new Error('資源資料格式無效。');
+    if (state.assets.length >= MAX_ASSETS) throw new Error('每個專案最多可管理 ' + MAX_ASSETS + ' 個資源。');
+    if (asset.size > MAX_ASSET_BYTES) throw new Error('單一資源不可超過 20 MB。');
+    const total = state.assets.reduce((sum, item) => sum + item.size, 0);
+    if (total + asset.size > MAX_TOTAL_ASSET_BYTES) throw new Error('專案資源總量不可超過 80 MB。');
+    const existing = state.assets.find(item => item.id === asset.id);
+    if (existing) throw new Error('資源 ID 重複。');
+    state.assets.push(asset);
+    dirty();
+    return asset;
+  }
+
+  function importFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return Promise.resolve([]);
+    return Promise.all(files.map(file => new Promise((resolve, reject) => {
+      if (file.size > MAX_ASSET_BYTES) { reject(new Error(file.name + ' 超過 20 MB。')); return; }
+      const mime = String(file.type || 'application/octet-stream');
+      const type = mime.startsWith('image/') ? 'image' : (mime.startsWith('audio/') ? 'audio' : (/font|woff|ttf|otf/i.test(mime + file.name) ? 'font' : 'other'));
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { resolve(addAssetData({ id: uid('asset'), name: file.name, type, mime, size: file.size, data: String(reader.result || '') })); }
+        catch (error) { reject(error); }
+      };
+      reader.onerror = () => reject(reader.error || new Error('讀取資源失敗：' + file.name));
+      reader.readAsDataURL(file);
+    })));
+  }
+
+  function removeAsset(id) {
+    const asset = state.assets.find(item => item.id === String(id));
+    if (!asset) return false;
+    state.assets = state.assets.filter(item => item.id !== asset.id);
+    if (asset.type === 'audio') stopAudio(asset.id);
+    dirty();
+    return true;
+  }
+
+  function assignAsset(assetId, object) {
+    const asset = state.assets.find(item => item.id === String(assetId));
+    const target = object || selectedObject();
+    if (!asset || !target) throw new Error('請選取資源與場景物件。');
+    if (asset.type === 'image') {
+      if (target.nodeType === 'shape_sprite') {
+        target.srcData = asset.data;
+        target._imgEl = null;
+        target.assetId = asset.id;
+      } else {
+        if (typeof global.createNewObject !== 'function') throw new Error('無法建立外觀組件。');
+        const appearance = global.createNewObject(target.id, 'appearance', asset.name);
+        appearance.srcType = 'image';
+        appearance.srcData = asset.data;
+        appearance.assetId = asset.id;
+      }
+    } else if (asset.type === 'audio') {
+      if (typeof global.createNewObject !== 'function') throw new Error('無法建立音訊組件。');
+      const audio = global.createNewObject(target.id, 'audio', asset.name);
+      audio.assetId = asset.id;
+      audio.srcData = asset.data;
+      audio.autoplay = false;
+      audio.loop = false;
+    } else {
+      throw new Error('這種資源不能直接套用到場景物件。');
+    }
+    dirty();
+    return true;
+  }
+
+  function audioBusVolume(bus) {
+    const b = state.busVolumes;
+    return clamp(b.master, 0, 1, 1) * clamp(b[bus] ?? 1, 0, 1, 1);
+  }
+
+  function playAudio(assetId, options) {
+    const opts = options || {};
+    const asset = state.assets.find(item => item.id === String(assetId));
+    const source = asset ? asset.data : String(assetId || '');
+    if (!source) throw new Error('找不到音訊資源。');
+    if (typeof Audio === 'undefined') throw new Error('此環境不支援 HTML Audio。');
+    const bus = opts.bus === 'music' ? 'music' : 'sfx';
+    const player = new Audio(source);
+    const key = String(opts.key || assetId || uid('audio'));
+    player.loop = !!opts.loop;
+    player.volume = clamp(opts.volume, 0, 1, 1) * audioBusVolume(bus);
+    player.preload = 'auto';
+    player.onended = () => {
+      if (state.players.get(key) === player) state.players.delete(key);
+      if (state.musicPlayer === player) state.musicPlayer = null;
+    };
+    if (state.players.has(key)) stopAudio(key);
+    state.players.set(key, player);
+    player.play().catch(error => {
+      if (typeof global.log === 'function') global.log('音訊播放被瀏覽器阻擋：' + error.message, 'warn');
+    });
+    return player;
+  }
+
+  function stopAudio(key) {
+    const id = String(key);
+    const player = state.players.get(id);
+    if (!player) return false;
+    try { player.pause(); player.currentTime = 0; } catch (_) {}
+    state.players.delete(id);
+    if (state.musicPlayer === player) state.musicPlayer = null;
+    return true;
+  }
+
+  function playMusic(assetId, options) {
+    if (state.musicPlayer) {
+      try { state.musicPlayer.pause(); state.musicPlayer.currentTime = 0; } catch (_) {}
+    }
+    state.musicPlayer = playAudio(assetId, Object.assign({ bus: 'music', loop: true, key: '__music__' }, options || {}));
+    return state.musicPlayer;
+  }
+
+  function stopMusic() {
+    if (!state.musicPlayer) return false;
+    stopAudio('__music__');
+    state.musicPlayer = null;
+    return true;
+  }
+
+  function stopAllAudio() {
+    for (const key of [...state.players.keys()]) stopAudio(key);
+    state.musicPlayer = null;
+  }
+
+  function setBusVolume(bus, value) {
+    const key = ['master', 'music', 'sfx'].includes(bus) ? bus : 'master';
+    state.busVolumes[key] = clamp(value, 0, 1, 1);
+    for (const [id, player] of state.players.entries()) {
+      const isMusic = id === '__music__';
+      player.volume = audioBusVolume(isMusic ? 'music' : 'sfx');
+    }
+    state.settings.audio = Object.assign({}, state.settings.audio, state.busVolumes);
+    dirty();
+  }
+
+  function onPlayStart(objects) {
+    startAnimationClips();
+    for (const component of objects || []) {
+      if (component.nodeType !== 'audio' || !component.autoplay) continue;
+      const parent = (objects || []).find(item => String(item.id) === String(component.parentId));
+      const source = component.assetId || component.srcData;
+      if (!source) continue;
+      try {
+        playAudio(source, { loop: !!component.loop, volume: clamp(component.volume, 0, 1, 1), bus: 'sfx', key: 'component-' + component.id });
+      } catch (error) {
+        if (typeof global.log === 'function') global.log('音訊組件「' + (component.name || '') + '」無法播放：' + error.message, 'warn');
+      }
+    }
+  }
+
+  function onPlayStop() {
+    stopAllAudio();
+    state.activeAnimations.clear();
+    if (previewRaf && typeof global.cancelAnimationFrame === 'function') global.cancelAnimationFrame(previewRaf);
+    previewRaf = 0;
+  }
+
+  function emitEvent(name, payload) {
+    const key = String(name || 'Event');
+    const handlers = state.events.get(key);
+    if (handlers) for (const handler of [...handlers]) {
+      try { handler(payload); } catch (error) { if (typeof global.log === 'function') global.log('事件處理錯誤：' + error.message, 'error'); }
+    }
+    if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+      global.dispatchEvent(new global.CustomEvent('plumecore:' + key, { detail: payload }));
+    }
+    if (global.PlumeComponentEvents && typeof global.PlumeComponentEvents.add === 'function') global.PlumeComponentEvents.add(key);
+    return payload;
+  }
+
+  const Events = {
+    on(name, handler) {
+      const key = String(name || 'Event');
+      if (typeof handler !== 'function') throw new TypeError('事件監聽器必須是函式。');
+      if (!state.events.has(key)) state.events.set(key, new Set());
+      state.events.get(key).add(handler);
+      return () => Events.off(key, handler);
+    },
+    once(name, handler) {
+      const off = Events.on(name, payload => { off(); handler(payload); });
+      return off;
+    },
+    off(name, handler) {
+      const set = state.events.get(String(name || 'Event'));
+      if (!set) return false;
+      const removed = set.delete(handler);
+      if (!set.size) state.events.delete(String(name || 'Event'));
+      return removed;
+    },
+    emit: emitEvent
+  };
+
+  function findGridPath(tilemap, start, goal) {
+    const data = normalizeTilemapObject(tilemap);
+    const toKey = (x, y) => x + ',' + y;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < data.columns && y < data.rows;
+    const walkable = (x, y) => inside(x, y) && !tileSolid(data, data.cells[y * data.columns + x]);
+    const sx = Math.round(start.x), sy = Math.round(start.y), gx = Math.round(goal.x), gy = Math.round(goal.y);
+    if (!walkable(sx, sy) || !walkable(gx, gy)) return [];
+    const open = [{ x: sx, y: sy, g: 0, f: Math.abs(gx - sx) + Math.abs(gy - sy) }];
+    const came = new Map(), score = new Map([[toKey(sx, sy), 0]]), closed = new Set();
+    while (open.length && closed.size < data.columns * data.rows) {
+      open.sort((a, b) => a.f - b.f);
+      const current = open.shift(), key = toKey(current.x, current.y);
+      if (closed.has(key)) continue;
+      if (current.x === gx && current.y === gy) {
+        const path = [{ x: gx, y: gy }];
+        let cursor = key;
+        while (came.has(cursor)) {
+          cursor = came.get(cursor);
+          const parts = cursor.split(',').map(Number);
+          path.push({ x: parts[0], y: parts[1] });
+        }
+        return path.reverse();
+      }
+      closed.add(key);
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const x = current.x + dx, y = current.y + dy, next = toKey(x, y);
+        if (!walkable(x, y) || closed.has(next)) continue;
+        const tentative = current.g + 1;
+        if (tentative >= (score.get(next) ?? Infinity)) continue;
+        came.set(next, key); score.set(next, tentative);
+        open.push({ x, y, g: tentative, f: tentative + Math.abs(gx - x) + Math.abs(gy - y) });
+      }
+    }
+    return [];
+  }
+
+  function tickRigidBodies(delta, objects) {
+    const all = objects || [];
+    const bodies = all.filter(item => item.nodeType === 'rigid_body');
+    for (const body of bodies) {
+      if (body.bodyType === 'static' || body.enabled === false) continue;
+      const parent = all.find(item => String(item.id) === String(body.parentId));
+      if (!parent || parent.visible === false) continue;
+      const siblings = all.filter(item => String(item.parentId) === String(parent.id));
+      if (siblings.some(item => ['gravity', 'wasd', 'bounce'].includes(item.nodeType))) continue;
+      if (body.bodyType === 'kinematic') {
+        parent.vx = clamp(body.velocityX, -1400, 1400, Number(parent.vx) || 0);
+        parent.vy = clamp(body.velocityY, -1400, 1400, Number(parent.vy) || 0);
+      } else {
+        const gravityScale = clamp(body.gravityScale, -20, 20, 1);
+        const gravityY = state.settings.physics.gravityY;
+        const gravityX = state.settings.physics.gravityX;
+        parent.vx = (Number(parent.vx) || 0) + gravityX * gravityScale * delta;
+        parent.vy = (Number(parent.vy) || 0) + gravityY * gravityScale * delta;
+      }
+      const drag = clamp(body.drag, 0, 1, 0.02);
+      const friction = clamp(body.friction, 0, 1, 0.12);
+      const damping = Math.pow(1 - drag, delta * 60);
+      parent.vx *= damping;
+      parent.vy *= damping;
+      const maxV = clamp(state.settings.physics.maxVelocity, 100, 10000, 1400);
+      parent.vx = clamp(parent.vx, -maxV, maxV, 0);
+      parent.vy = clamp(parent.vy, -maxV, maxV, 0);
+      parent.x += parent.vx * delta;
+      parent.y += parent.vy * delta;
+      body.velocityX = parent.vx;
+      body.velocityY = parent.vy;
+      if (parent.isGrounded) parent.vx *= (1 - friction);
+    }
+  }
+
+  function afterPhysics(objects) {
+    const all = objects || getObjects();
+    for (const body of all.filter(item => item.nodeType === 'rigid_body')) {
+      const parent = all.find(item => String(item.id) === String(body.parentId));
+      if (parent) { body.velocityX = Number(parent.vx) || 0; body.velocityY = Number(parent.vy) || 0; }
+    }
+  }
+
+  function tick(delta, objects, runtime) {
+    const start = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    const all = objects || getObjects();
+    if (runtime) tickRigidBodies(delta, all);
+    tickAnimations(delta, all);
+    const elapsed = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - start;
+    state.stats.frameMs = elapsed;
+    state.stats.accumulator += delta;
+    state.stats.frames++;
+    if (state.stats.accumulator >= 0.5) {
+      state.stats.fps = Math.round(state.stats.frames / state.stats.accumulator);
+      state.stats.frames = 0;
+      state.stats.accumulator = 0;
+    }
+    state.stats.objects = all.filter(item => item.nodeType === 'rect' || item.nodeType === 'shape_rect' || item.nodeType === 'shape_sprite' || item.nodeType === 'shape_text').length;
+    state.stats.particles = all.filter(item => item.nodeType === 'particle').reduce((sum, item) => sum + (item._particles?.length || 0), 0);
+    return state.stats;
+  }
+
+  function serialize() {
+    return {
+      version: 1,
+      assets: state.assets.map(item => ({ ...item })),
+      animations: state.animations.map(clip => safeClone(clip)),
+      settings: safeClone(state.settings)
+    };
+  }
+
+  function load(raw) {
+    const data = raw && typeof raw === 'object' ? raw : {};
+    state.assets = (Array.isArray(data.assets) ? data.assets : []).map(normalizeAsset).filter(Boolean).slice(0, MAX_ASSETS);
+    state.animations = (Array.isArray(data.animations) ? data.animations : []).map(normalizeClip).filter(Boolean).slice(0, 256);
+    const settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
+    state.settings = {
+      physics: Object.assign({}, { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, settings.physics || {}),
+      audio: Object.assign({}, { master: 1, music: 0.75, sfx: 1 }, settings.audio || {}),
+      debug: Object.assign({}, { overlay: false, collisions: false, grid: false }, settings.debug || {})
+    };
+    state.busVolumes = Object.assign({}, state.settings.audio);
+    state.activeAnimations.clear();
+    stopAllAudio();
+    return true;
+  }
+
+  function setPhysicsSettings(settings) {
+    state.settings.physics = Object.assign({}, state.settings.physics, settings || {});
+    state.settings.physics.gravityX = clamp(state.settings.physics.gravityX, -10000, 10000, 0);
+    state.settings.physics.gravityY = clamp(state.settings.physics.gravityY, -10000, 10000, 700);
+    state.settings.physics.maxVelocity = clamp(state.settings.physics.maxVelocity, 100, 10000, 1400);
+    dirty();
+    return safeClone(state.settings.physics);
+  }
+
+  function setDebugSettings(settings) {
+    state.settings.debug = Object.assign({}, state.settings.debug, settings || {});
+    dirty();
+    global.renderScene?.();
+    return safeClone(state.settings.debug);
+  }
+
+  function renderDebugOverlay(ctx, canvas, objects, runtime) {
+    if (!state.settings.debug.overlay || !ctx) return;
+    const s = state.stats;
+    const contacts = s.contacts;
+    const lines = [
+      'PLUMECORE ENGINE PROFILE',
+      'FPS  ' + s.fps + '    FRAME  ' + s.frameMs.toFixed(2) + ' ms',
+      'OBJECTS  ' + s.objects + '    TILEMAPS  ' + s.tilemaps,
+      'PARTICLES  ' + s.particles + '    CONTACTS  ' + contacts,
+      'ASSETS  ' + state.assets.length + '    ANIMATIONS  ' + state.animations.length,
+      runtime ? 'MODE  PLAY' : 'MODE  EDIT'
+    ];
+    ctx.save();
+    ctx.fillStyle = 'rgba(9,15,21,.86)';
+    ctx.fillRect(8, 8, 218, 112);
+    ctx.strokeStyle = '#3b7484';
+    ctx.strokeRect(8, 8, 218, 112);
+    ctx.font = '10px Consolas';
+    ctx.fillStyle = '#8fd9e6';
+    lines.forEach((line, index) => ctx.fillText(line, 17, 24 + index * 15));
+    ctx.restore();
+  }
+
+  function normalizeSettingsToUI() {
+    if (!state.ui.root) return;
+    const gravity = state.ui.root.querySelector('[data-setting="gravityY"]');
+    const master = state.ui.root.querySelector('[data-bus="master"]');
+    const music = state.ui.root.querySelector('[data-bus="music"]');
+    const sfx = state.ui.root.querySelector('[data-bus="sfx"]');
+    if (gravity) gravity.value = state.settings.physics.gravityY;
+    if (master) master.value = state.busVolumes.master;
+    if (music) music.value = state.busVolumes.music;
+    if (sfx) sfx.value = state.busVolumes.sfx;
+  }
+
+  function addStyle() {
+    if (document.getElementById('plume-engine-suite-style')) return;
+    const style = document.createElement('style');
+    style.id = 'plume-engine-suite-style';
+    style.textContent = [
+      '#plume-engine-suite[hidden]{display:none!important}',
+      '#plume-engine-suite{position:fixed;inset:0;z-index:120000;background:#070b10e8;display:grid;place-items:center;padding:16px;font-family:Consolas,Segoe UI,"Microsoft JhengHei",monospace;color:#d8e5ec}',
+      '#plume-engine-suite .pc-suite-window{width:min(1080px,98vw);height:min(720px,94vh);display:grid;grid-template-rows:48px minmax(0,1fr);background:#111920;border:1px solid #3b505d;box-shadow:0 25px 90px #000b;border-radius:6px;overflow:hidden}',
+      '#plume-engine-suite .pc-suite-head{display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#19242c;border-bottom:1px solid #344650}',
+      '#plume-engine-suite .pc-suite-head strong{font-size:13px;color:#e7f5fa}',
+      '#plume-engine-suite .pc-suite-head button,#plume-engine-suite button{font:inherit;cursor:pointer}',
+      '#plume-engine-suite .pc-suite-head button{width:30px;height:28px;background:#26343d;border:1px solid #42555f;border-radius:3px;color:#b8cbd4}',
+      '#plume-engine-suite .pc-suite-body{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:0}',
+      '#plume-engine-suite .pc-suite-nav{display:flex;flex-direction:column;gap:4px;padding:10px;background:#141e25;border-right:1px solid #2b3b45}',
+      '#plume-engine-suite .pc-suite-nav button{padding:10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:3px;color:#91a6b1;font-size:11px}',
+      '#plume-engine-suite .pc-suite-nav button.active{background:#1d3440;border-color:#335a68;color:#d8f7fa}',
+      '#plume-engine-suite .pc-suite-content{padding:16px;min-width:0;overflow:auto}',
+      '#plume-engine-suite .pc-suite-content h2{margin:0 0 8px;font-size:16px;color:#e2eef2}',
+      '#plume-engine-suite .pc-suite-content p{margin:0 0 14px;color:#8296a1;font-size:10px;line-height:1.7}',
+      '#plume-engine-suite .pc-suite-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}',
+      '#plume-engine-suite button.pc-action{border:1px solid #3d6574;background:#1b3642;color:#cfeaf0;border-radius:3px;padding:7px 10px;font-size:10px}',
+      '#plume-engine-suite button.pc-action.primary{background:#155a70;border-color:#24849b;color:white}',
+      '#plume-engine-suite button.pc-action.danger{background:#40282b;border-color:#74434a;color:#ffd8d8}',
+      '#plume-engine-suite input,#plume-engine-suite select{min-width:0;max-width:100%;background:#0d1419;color:#d8e5eb;border:1px solid #35464f;border-radius:3px;padding:7px;font:10px Consolas,monospace}',
+      '#plume-engine-suite label{display:flex;flex-direction:column;gap:5px;color:#a1b5be;font-size:10px}',
+      '#plume-engine-suite .pc-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}',
+      '#plume-engine-suite .pc-list{display:grid;gap:6px;margin-top:12px}',
+      '#plume-engine-suite .pc-list-item{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #2b3d46;background:#141f26;min-width:0}',
+      '#plume-engine-suite .pc-list-item .pc-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}',
+      '#plume-engine-suite .pc-list-item b{font-size:10px;overflow-wrap:anywhere;color:#d3e5eb}',
+      '#plume-engine-suite .pc-list-item small{font-size:9px;color:#81949e}',
+      '#plume-engine-suite .pc-swatch{width:22px;height:22px;flex:none;border:1px solid #d6e1e5;border-radius:3px}',
+      '#plume-engine-suite .pc-suite-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}',
+      '#plume-engine-suite #pc-tilemap-canvas{display:block;width:100%;max-width:640px;height:auto;background:#0b1115;border:1px solid #435763;image-rendering:pixelated;touch-action:none;cursor:crosshair}',
+      '#plume-engine-suite .pc-palette{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}',
+      '#plume-engine-suite .pc-palette button{width:32px;height:32px;border:2px solid transparent;border-radius:3px}',
+      '#plume-engine-suite .pc-palette button.active{border-color:#fff;outline:2px solid #47c8d7}',
+      '#plume-engine-suite .pc-note{padding:9px;border:1px solid #354953;background:#121e25;color:#89a0ab;font-size:9px;line-height:1.7}',
+      '#plume-engine-suite .pc-empty{padding:20px;border:1px dashed #3b515c;color:#80949e;font-size:10px;text-align:center}',
+      '#plume-engine-suite .pc-table{width:100%;border-collapse:collapse;font-size:10px}',
+      '#plume-engine-suite .pc-table th,#plume-engine-suite .pc-table td{padding:8px;border-bottom:1px solid #2b3a44;text-align:left}',
+      '#plume-engine-suite .pc-table th{color:#7f9ba7;font-weight:500}',
+      '@media(max-width:760px){#plume-engine-suite{padding:0}#plume-engine-suite .pc-suite-window{width:100vw;height:100dvh;border-radius:0}#plume-engine-suite .pc-suite-body{grid-template-columns:115px minmax(0,1fr)}#plume-engine-suite .pc-suite-content{padding:10px}#plume-engine-suite .pc-field-grid{grid-template-columns:1fr 1fr}#plume-engine-suite .pc-suite-grid{grid-template-columns:1fr}}'
+    ].join('');
+    document.head.appendChild(style);
+  }
+
+  function installUI() {
+    if (state.installed || !document.body || document.body.classList.contains('game-mode') || global.__PC_BROWSER_GAME_DATA__ || global.__PC_STARTUP_FILE__) return;
+    state.installed = true;
+    addStyle();
+    const toolbar = document.getElementById('viewport-toolbar');
+    if (toolbar && !document.getElementById('openEngineSuiteBtn')) {
+      const button = document.createElement('button');
+      button.id = 'openEngineSuiteBtn';
+      button.className = 'tool-btn';
+      button.type = 'button';
+      button.textContent = '引擎工作區';
+      button.title = '資源、動畫、Tilemap、音訊、物理與效能工具';
+      button.addEventListener('click', openSuite);
+      toolbar.appendChild(button);
+    }
+    const root = document.createElement('div');
+    root.id = 'plume-engine-suite';
+    root.hidden = true;
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="debug">除錯與效能</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    document.body.appendChild(root);
+    state.ui.root = root;
+    root.addEventListener('click', handleUIClick);
+    root.addEventListener('change', handleUIChange);
+    root.addEventListener('input', handleUIInput);
+    root.addEventListener('pointerdown', handleTilePointer);
+    root.addEventListener('pointermove', handleTilePointer);
+    root.addEventListener('pointerup', () => { state.ui.painting = false; });
+    root.addEventListener('pointercancel', () => { state.ui.painting = false; });
+    root.querySelector('[data-suite-close]').addEventListener('click', closeSuite);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !root.hidden) closeSuite(); });
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+  }
+
+  function openSuite(tab) {
+    if (!state.ui.root) installUI();
+    if (!state.ui.root) return;
+    state.ui.root.hidden = false;
+    selectTab(tab || state.ui.tab);
+  }
+
+  function closeSuite() { if (state.ui.root) state.ui.root.hidden = true; }
+
+  function selectTab(tab) {
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'debug'];
+    state.ui.tab = allowed.includes(tab) ? tab : 'assets';
+    state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
+    renderTab();
+  }
+
+  function renderTab() {
+    const root = state.ui.root?.querySelector('#pc-suite-content');
+    if (!root) return;
+    if (state.ui.tab === 'assets') root.innerHTML = renderAssetsTab();
+    else if (state.ui.tab === 'animation') root.innerHTML = renderAnimationTab();
+    else if (state.ui.tab === 'tilemap') root.innerHTML = renderTilemapTab();
+    else if (state.ui.tab === 'audio') root.innerHTML = renderAudioTab();
+    else if (state.ui.tab === 'physics') root.innerHTML = renderPhysicsTab();
+    else if (state.ui.tab === 'layers') root.innerHTML = renderLayersTab();
+    else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
+    normalizeSettingsToUI();
+    if (state.ui.tab === 'tilemap') drawTilemapEditor();
+  }
+
+  function renderAssetsTab() {
+    const total = state.assets.reduce((sum, asset) => sum + asset.size, 0);
+    const rows = state.assets.map(asset => '<div class="pc-list-item" data-asset-id="' + escapeHtml(asset.id) + '"><span class="pc-swatch" style="background:' + (asset.type === 'image' ? 'linear-gradient(45deg,#334,#899)' : asset.type === 'audio' ? '#275b69' : '#5b4775') + '"></span><div class="pc-copy"><b>' + escapeHtml(asset.name) + '</b><small>' + escapeHtml(asset.type.toUpperCase()) + ' · ' + formatBytes(asset.size) + ' · ' + escapeHtml(asset.mime) + '</small></div><button class="pc-action" data-asset-action="use">套用</button><button class="pc-action" data-asset-action="preview">預覽</button><button class="pc-action danger" data-asset-action="delete">刪除</button></div>').join('');
+    return '<h2>專案資源庫</h2><p>圖片、音訊與字型都會內嵌到專案 JSON。每個專案最多 100 個資源、單一檔案 20 MB、總量 80 MB；大型素材建議先壓縮。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="import-assets">＋ 匯入資源</button><input id="pc-asset-input" type="file" accept="image/*,audio/*,.ttf,.otf,.woff,.woff2" multiple hidden><button class="pc-action" data-action="export-assets">匯出資源索引</button><span class="pc-note">已使用 ' + formatBytes(total) + '</span></div><div class="pc-list">' + (rows || '<div class="pc-empty">尚未匯入資源。支援 PNG、JPG、WebP、SVG、MP3、WAV、OGG、字型等檔案。</div>') + '</div>';
+  }
+
+  function renderAnimationTab() {
+    const target = selectedObject();
+    const clips = state.animations.map(clip => {
+      const active = state.activeAnimations.has(clip.id);
+      return '<div class="pc-list-item" data-clip-id="' + escapeHtml(clip.id) + '"><div class="pc-copy"><b>' + escapeHtml(clip.name) + '</b><small>' + escapeHtml(clip.property) + ' · ' + clip.duration.toFixed(2) + 's · ' + clip.keyframes.length + ' keyframes' + (clip.loop ? ' · 循環' : '') + '</small></div><button class="pc-action primary" data-clip-action="play">' + (active ? '播放中' : '試播') + '</button><button class="pc-action" data-clip-action="stop">停止</button><button class="pc-action danger" data-clip-action="delete">刪除</button></div>';
+    }).join('');
+    return '<h2>動畫時間軸</h2><p>以關鍵影格製作物件位置與尺寸動畫，支援線性、緩入、緩出及緩入緩出。勾選「Play 時自動播放」即可在遊戲開始時執行。</p><div class="pc-note">目前選取：' + escapeHtml(target ? target.name : '尚未選取物件') + (target ? ' · ID ' + escapeHtml(target.id) : '') + '</div><div class="pc-field-grid"><label>動畫屬性<select id="pc-animation-property"><option value="x">X 座標</option><option value="y">Y 座標</option><option value="width">寬度</option><option value="height">高度</option></select></label><label>結束數值<input id="pc-animation-end" type="number" step="1" value="' + (target ? Number(target.x) + 100 : 100) + '"></label><label>持續秒數<input id="pc-animation-duration" type="number" min="0.05" max="600" step="0.05" value="1"></label><label>緩動方式<select id="pc-animation-easing"><option value="linear">線性</option><option value="easeIn">緩入</option><option value="easeOut">緩出</option><option value="easeInOut" selected>緩入緩出</option></select></label></div><div class="pc-suite-row"><label><input id="pc-animation-loop" type="checkbox"> 循環</label><label><input id="pc-animation-autoplay" type="checkbox"> Play 時自動播放</label><button class="pc-action primary" data-action="add-animation" ' + (target ? '' : 'disabled') + '>＋ 建立補間動畫</button></div><div class="pc-list">' + (clips || '<div class="pc-empty">尚未建立動畫。選取場景物件後即可新增位置／尺寸關鍵影格。</div>') + '</div>';
+  }
+
+  function renderTilemapTab() {
+    const maps = getTilemapObjects();
+    const chosen = maps.find(map => String(map.id) === String(state.ui.tilemapId)) || maps.find(map => String(map.id) === String(selectedId())) || maps[0] || null;
+    if (chosen) state.ui.tilemapId = String(chosen.id);
+    const options = maps.map(map => '<option value="' + escapeHtml(map.id) + '"' + (chosen && String(map.id) === String(chosen.id) ? ' selected' : '') + '>' + escapeHtml(map.name) + '</option>').join('');
+    const data = chosen ? normalizeTilemapObject(chosen) : null;
+    const palette = data ? data.palette.map(item => '<button type="button" class="' + (item.id === state.ui.brush ? 'active' : '') + '" style="background:' + item.color + '" title="' + escapeHtml(item.name) + '" data-palette-id="' + item.id + '"></button>').join('') : '';
+    return '<h2>Tilemap 編輯器</h2><p>以格狀圖塊建構地圖，支援多種圖塊色彩與獨立碰撞設定。Tilemap 會存進目前專案，並在匯出的 HTML 遊戲中一併呈現。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="new-tilemap">＋ 新增 Tilemap</button><select id="pc-tilemap-select">' + options + '</select><button class="pc-action" data-action="resize-tilemap" ' + (chosen ? '' : 'disabled') + '>調整尺寸</button></div>' + (chosen ? '<div class="pc-suite-grid"><div><canvas id="pc-tilemap-canvas" width="640" height="420"></canvas><div class="pc-palette">' + palette + '</div></div><div><div class="pc-field-grid"><label>欄數<input id="pc-tilemap-cols" type="number" min="1" max="256" value="' + data.columns + '"></label><label>列數<input id="pc-tilemap-rows" type="number" min="1" max="256" value="' + data.rows + '"></label><label>圖塊尺寸<input id="pc-tilemap-size" type="number" min="4" max="256" value="' + data.tileSize + '"></label></div><div class="pc-suite-row"><label><input id="pc-tilemap-solid" type="checkbox" checked> 碰撞啟用</label><label><input id="pc-tilemap-grid" type="checkbox" checked> 顯示格線</label></div><div class="pc-suite-row"><button class="pc-action" data-action="tilemap-erase">橡皮擦</button><button class="pc-action" data-action="tilemap-clear">清空圖層</button><button class="pc-action primary" data-action="tilemap-save">套用設定</button></div><div class="pc-note">圖塊：' + data.columns + ' × ' + data.rows + ' · ' + data.tileSize + ' px。點擊或拖曳格子即可繪製；紫色外框為編輯範圍。</div></div></div>' : '<div class="pc-empty">尚未建立 Tilemap。按「新增 Tilemap」開始繪製地圖。</div>');
+  }
+
+  function renderAudioTab() {
+    const audioAssets = state.assets.filter(asset => asset.type === 'audio');
+    const rows = audioAssets.map(asset => '<div class="pc-list-item" data-asset-id="' + escapeHtml(asset.id) + '"><div class="pc-copy"><b>' + escapeHtml(asset.name) + '</b><small>' + formatBytes(asset.size) + '</small></div><button class="pc-action primary" data-audio-action="sfx">播放音效</button><button class="pc-action" data-audio-action="music">設為 BGM</button></div>').join('');
+    return '<h2>音訊混音器</h2><p>使用 HTML Audio 播放已匯入的音訊資源，支援音樂／音效兩個 Bus、總音量和獨立音量。遊戲腳本可呼叫 PlumeAudio.play() 與 PlumeAudio.playMusic()。</p><div class="pc-field-grid"><label>總音量<input type="range" min="0" max="1" step="0.01" data-bus="master"></label><label>背景音樂<input type="range" min="0" max="1" step="0.01" data-bus="music"></label><label>音效<input type="range" min="0" max="1" step="0.01" data-bus="sfx"></label></div><div class="pc-suite-row"><button class="pc-action" data-action="stop-music">停止背景音樂</button><button class="pc-action" data-action="stop-audio">停止所有音訊</button></div><div class="pc-list">' + (rows || '<div class="pc-empty">請先到「資源庫」匯入音訊。</div>') + '</div>';
+  }
+
+  function renderPhysicsTab() {
+    const object = selectedObject();
+    const children = object ? getObjects().filter(item => String(item.parentId) === String(object.id)) : [];
+    const body = children.find(item => item.nodeType === 'rigid_body');
+    const collider = children.find(item => item.nodeType === 'box_collider');
+    return '<h2>2D 物理工作區</h2><p>v12 加入可設定質量、重力倍率、阻尼、摩擦力與彈性係數的剛體。既有 gravity／jump／WASD 組件仍可照常使用；剛體可與既有碰撞箱及 Tilemap 碰撞一起運作。</p><div class="pc-note">目前選取：' + escapeHtml(object ? object.name : '尚未選取物件') + '</div><div class="pc-field-grid"><label>世界重力 X<input data-setting="gravityX" type="number" step="10" value="' + state.settings.physics.gravityX + '"></label><label>世界重力 Y<input data-setting="gravityY" type="number" step="10" value="' + state.settings.physics.gravityY + '"></label><label>最大速度<input data-setting="maxVelocity" type="number" min="100" max="10000" step="50" value="' + state.settings.physics.maxVelocity + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-physics">套用物理世界</button><button class="pc-action" data-action="add-rigidbody" ' + (object && !body ? '' : 'disabled') + '>＋ 加入 2D 剛體</button><button class="pc-action" data-action="add-box-collider" ' + (object && !collider ? '' : 'disabled') + '>＋ 加入盒狀碰撞體</button></div>' + (body ? '<div class="pc-field-grid"><label>剛體類型<select id="pc-body-type"><option value="dynamic"' + (body.bodyType === 'dynamic' ? ' selected' : '') + '>動態</option><option value="static"' + (body.bodyType === 'static' ? ' selected' : '') + '>靜態</option><option value="kinematic"' + (body.bodyType === 'kinematic' ? ' selected' : '') + '>運動學</option></select></label><label>質量<input id="pc-body-mass" type="number" min="0.01" step="0.1" value="' + body.mass + '"></label><label>重力倍率<input id="pc-body-gravity" type="number" min="-20" max="20" step="0.1" value="' + body.gravityScale + '"></label><label>阻尼<input id="pc-body-drag" type="number" min="0" max="1" step="0.01" value="' + body.drag + '"></label><label>摩擦力<input id="pc-body-friction" type="number" min="0" max="1" step="0.01" value="' + body.friction + '"></label><label>彈性<input id="pc-body-restitution" type="number" min="0" max="1" step="0.01" value="' + body.restitution + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-body">儲存剛體</button></div>' : '<div class="pc-empty">選取一個場景物件，再加入剛體與碰撞體。</div>') + '<div class="pc-note">物理核心為固定 Delta 的 2D 離散剛體／AABB 碰撞工作流，不是 Box2D 或連續碰撞偵測。高速物件仍應使用較小速度、較大碰撞體或自訂腳本限制位移。</div>';
+  }
+
+  function renderLayersTab() {
+    const objects = getObjects().filter(item => !item.parentId && item.nodeType !== 'light_point');
+    const selected = selectedObject();
+    const rows = objects.map(item => '<div class="pc-list-item" data-layer-object="' + escapeHtml(item.id) + '"><div class="pc-copy"><b>' + escapeHtml(item.name) + '</b><small>' + escapeHtml(item.nodeType) + ' · Layer ' + Number(item.renderLayer || 0) + '</small></div><button class="pc-action" data-layer-select>選取</button></div>').join('');
+    return '<h2>場景圖層與繪製順序</h2><p>較低的 Render Layer 先繪製，較高的圖層後繪製。預設值為 0；Tilemap 預設 -100，適合當作背景地圖。</p><div class="pc-note">目前選取：' + escapeHtml(selected ? selected.name : '無') + '</div><div class="pc-suite-row"><label>繪製圖層<input id="pc-render-layer" type="number" step="1" value="' + (selected ? Number(selected.renderLayer || 0) : 0) + '" ' + (selected ? '' : 'disabled') + '></label><button class="pc-action primary" data-action="apply-render-layer" ' + (selected ? '' : 'disabled') + '>套用圖層</button></div><div class="pc-list">' + (rows || '<div class="pc-empty">尚未建立場景物件。</div>') + '</div>';
+  }
+
+  function renderDebugTab() {
+    return '<h2>除錯與效能分析</h2><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子及碰撞接觸數。可開啟畫面內的即時 profiler overlay。</p><div class="pc-field-grid"><label><input type="checkbox" data-debug="overlay"' + (state.settings.debug.overlay ? ' checked' : '') + '> 顯示效能 HUD</label><label><input type="checkbox" data-debug="collisions"' + (state.settings.debug.collisions ? ' checked' : '') + '> 顯示碰撞輔助</label><label><input type="checkbox" data-debug="grid"' + (state.settings.debug.grid ? ' checked' : '') + '> 顯示除錯格線</label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-debug">套用除錯設定</button><button class="pc-action" data-action="refresh-debug">更新數據</button></div><table class="pc-table"><tbody><tr><th>FPS</th><td>' + state.stats.fps + '</td></tr><tr><th>單幀 Suite 耗時</th><td>' + state.stats.frameMs.toFixed(3) + ' ms</td></tr><tr><th>場景可視物件</th><td>' + state.stats.objects + '</td></tr><tr><th>Tilemap</th><td>' + state.stats.tilemaps + '</td></tr><tr><th>粒子數</th><td>' + state.stats.particles + '</td></tr><tr><th>碰撞接觸</th><td>' + state.stats.contacts + '</td></tr><tr><th>資源</th><td>' + state.assets.length + '</td></tr><tr><th>動畫片段</th><td>' + state.animations.length + '</td></tr></tbody></table>';
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+  }
+  function formatBytes(value) {
+    if (value < 1024) return value + ' B';
+    if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+    return (value / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function drawTilemapEditor() {
+    const canvas = state.ui.root?.querySelector('#pc-tilemap-canvas');
+    const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+    if (!canvas || !map) return;
+    const data = normalizeTilemapObject(map);
+    const ctx = canvas.getContext('2d');
+    const cell = Math.min(canvas.width / data.columns, canvas.height / data.rows);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let row = 0; row < data.rows; row++) {
+      for (let col = 0; col < data.columns; col++) {
+        const id = data.cells[row * data.columns + col];
+        const tile = data.palette.find(item => item.id === id);
+        const x = col * cell, y = row * cell;
+        ctx.fillStyle = tile ? tile.color : '#101820';
+        ctx.fillRect(x, y, cell, cell);
+        ctx.strokeStyle = '#263943';
+        ctx.strokeRect(x, y, cell, cell);
+        if (tile && tile.solid) {
+          ctx.fillStyle = 'rgba(0,0,0,.25)';
+          ctx.fillRect(x + cell * 0.7, y + cell * 0.7, cell * 0.2, cell * 0.2);
+        }
+      }
+    }
+  }
+
+  function paintTilemapAt(event) {
+    const canvas = state.ui.root?.querySelector('#pc-tilemap-canvas');
+    const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+    if (!canvas || !map) return;
+    const data = normalizeTilemapObject(map);
+    const rect = canvas.getBoundingClientRect();
+    const cell = Math.min(canvas.width / data.columns, canvas.height / data.rows);
+    const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width / cell);
+    const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height / cell);
+    if (x < 0 || y < 0 || x >= data.columns || y >= data.rows) return;
+    data.cells[y * data.columns + x] = state.ui.erase ? -1 : state.ui.brush;
+    dirty();
+    drawTilemapEditor();
+  }
+
+  function handleTilePointer(event) {
+    if (event.target?.id !== 'pc-tilemap-canvas') return;
+    if (event.type === 'pointerdown') {
+      state.ui.painting = true;
+      event.target.setPointerCapture?.(event.pointerId);
+      paintTilemapAt(event);
+      event.preventDefault();
+    } else if (event.type === 'pointermove' && state.ui.painting && (event.buttons & 1)) {
+      paintTilemapAt(event);
+    }
+  }
+
+  function handleUIClick(event) {
+    const tab = event.target.closest('[data-suite-tab]');
+    if (tab) { selectTab(tab.dataset.suiteTab); return; }
+    const palette = event.target.closest('[data-palette-id]');
+    if (palette) { state.ui.brush = Number(palette.dataset.paletteId); state.ui.erase = false; renderTab(); return; }
+    const assetRow = event.target.closest('[data-asset-id]');
+    if (assetRow && event.target.closest('[data-asset-action]')) {
+      const asset = state.assets.find(item => item.id === assetRow.dataset.assetId);
+      const action = event.target.closest('[data-asset-action]').dataset.assetAction;
+      if (action === 'use') { try { assignAsset(asset.id); alert('已將資源套用至目前選取物件。'); } catch (error) { alert(error.message); } }
+      if (action === 'delete' && confirm('確定刪除資源「' + asset.name + '」？')) { removeAsset(asset.id); renderTab(); }
+      if (action === 'preview') {
+        if (asset.type === 'audio') { try { playAudio(asset.id); } catch (error) { alert(error.message); } }
+        else if (asset.type === 'image') window.open(asset.data, '_blank', 'noopener');
+        else alert(asset.name + '\n' + asset.mime + '\n' + formatBytes(asset.size));
+      }
+      return;
+    }
+    const audioRow = event.target.closest('[data-audio-action]');
+    if (audioRow) {
+      const assetId = audioRow.closest('[data-asset-id]')?.dataset.assetId;
+      if (audioRow.dataset.audioAction === 'sfx') { try { playAudio(assetId); } catch (error) { alert(error.message); } }
+      if (audioRow.dataset.audioAction === 'music') { try { playMusic(assetId); } catch (error) { alert(error.message); } }
+      return;
+    }
+    const clipRow = event.target.closest('[data-clip-action]');
+    if (clipRow) {
+      const clipId = clipRow.closest('[data-clip-id]')?.dataset.clipId;
+      if (clipRow.dataset.clipAction === 'play') playAnimation(clipId);
+      if (clipRow.dataset.clipAction === 'stop') stopAnimation(clipId);
+      if (clipRow.dataset.clipAction === 'delete') { state.animations = state.animations.filter(item => item.id !== clipId); stopAnimation(clipId); dirty(); }
+      renderTab(); return;
+    }
+    const layerRow = event.target.closest('[data-layer-select]');
+    if (layerRow) { const object = getObjects().find(item => String(item.id) === String(layerRow.closest('[data-layer-object]')?.dataset.layerObject)); if (object) global.selectGameObject?.(object.id); renderTab(); return; }
+
+    const action = event.target.closest('[data-action]')?.dataset.action;
+    if (!action) return;
+    if (action === 'import-assets') state.ui.root.querySelector('#pc-asset-input')?.click();
+    if (action === 'export-assets') {
+      const blob = new Blob([JSON.stringify(state.assets.map(({ id, name, type, mime, size }) => ({ id, name, type, mime, size })), null, 2)], { type: 'application/json' });
+      downloadBlob(blob, 'PlumeCore-Assets-Index.json');
+    }
+    if (action === 'add-animation') {
+      const target = selectedObject();
+      if (!target) return;
+      const property = state.ui.root.querySelector('#pc-animation-property').value;
+      const end = Number(state.ui.root.querySelector('#pc-animation-end').value);
+      const duration = Number(state.ui.root.querySelector('#pc-animation-duration').value);
+      const clip = addTween(target, property, end, duration, {
+        loop: state.ui.root.querySelector('#pc-animation-loop').checked,
+        autoplay: state.ui.root.querySelector('#pc-animation-autoplay').checked,
+        easing: state.ui.root.querySelector('#pc-animation-easing').value
+      });
+      dirty(); renderTab(); playAnimation(clip.id);
+    }
+    if (action === 'new-tilemap') {
+      try {
+        const map = createTilemap('Tilemap ' + (getTilemapObjects().length + 1), 80, 80, 20, 14, 24);
+        state.ui.tilemapId = String(map.id);
+        renderTab();
+      } catch (error) { alert(error.message); }
+    }
+    if (action === 'resize-tilemap') applyTilemapResize();
+    if (action === 'tilemap-erase') { state.ui.erase = true; renderTab(); }
+    if (action === 'tilemap-clear') {
+      const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+      if (map && confirm('清空目前 Tilemap？')) { map.tilemapData.cells.fill(-1); dirty(); drawTilemapEditor(); }
+    }
+    if (action === 'tilemap-save') saveTilemapSettings();
+    if (action === 'stop-music') stopMusic();
+    if (action === 'stop-audio') stopAllAudio();
+    if (action === 'save-physics') {
+      setPhysicsSettings({
+        gravityX: Number(state.ui.root.querySelector('[data-setting="gravityX"]').value),
+        gravityY: Number(state.ui.root.querySelector('[data-setting="gravityY"]').value),
+        maxVelocity: Number(state.ui.root.querySelector('[data-setting="maxVelocity"]').value)
+      });
+      renderTab();
+    }
+    if (action === 'add-rigidbody' || action === 'add-box-collider') {
+      const object = selectedObject();
+      if (object && typeof global.createNewObject === 'function') {
+        const type = action === 'add-rigidbody' ? 'rigid_body' : 'box_collider';
+        global.createNewObject(object.id, type, type === 'rigid_body' ? '2D 剛體' : '盒狀碰撞體');
+        dirty(); renderTab();
+      }
+    }
+    if (action === 'save-body') {
+      const object = selectedObject();
+      const body = object && getObjects().find(item => item.nodeType === 'rigid_body' && String(item.parentId) === String(object.id));
+      if (body) Object.assign(body, {
+        bodyType: state.ui.root.querySelector('#pc-body-type').value,
+        mass: Number(state.ui.root.querySelector('#pc-body-mass').value),
+        gravityScale: Number(state.ui.root.querySelector('#pc-body-gravity').value),
+        drag: Number(state.ui.root.querySelector('#pc-body-drag').value),
+        friction: Number(state.ui.root.querySelector('#pc-body-friction').value),
+        restitution: Number(state.ui.root.querySelector('#pc-body-restitution').value)
+      });
+      dirty(); renderTab();
+    }
+    if (action === 'apply-render-layer') {
+      const object = selectedObject();
+      if (object) { object.renderLayer = Math.round(Number(state.ui.root.querySelector('#pc-render-layer').value) || 0); dirty(); renderTab(); }
+    }
+    if (action === 'save-debug') {
+      setDebugSettings({
+        overlay: !!state.ui.root.querySelector('[data-debug="overlay"]').checked,
+        collisions: !!state.ui.root.querySelector('[data-debug="collisions"]').checked,
+        grid: !!state.ui.root.querySelector('[data-debug="grid"]').checked
+      });
+      renderTab();
+    }
+    if (action === 'refresh-debug') renderTab();
+  }
+
+  function handleUIChange(event) {
+    if (event.target.id === 'pc-asset-input') {
+      importFiles(event.target.files).then(() => { event.target.value = ''; renderTab(); }).catch(error => alert(error.message));
+    }
+    if (event.target.id === 'pc-tilemap-select') { state.ui.tilemapId = event.target.value; state.ui.erase = false; renderTab(); }
+    if (event.target.matches('[data-bus]')) {
+      setBusVolume(event.target.dataset.bus, Number(event.target.value));
+    }
+    if (event.target.id === 'pc-tilemap-solid') saveTilemapSettings();
+    if (event.target.id === 'pc-tilemap-grid') saveTilemapSettings();
+  }
+
+  function handleUIInput(event) {
+    if (event.target.id === 'pc-tilemap-cols' || event.target.id === 'pc-tilemap-rows' || event.target.id === 'pc-tilemap-size') return;
+    if (event.target.matches('[data-bus]')) setBusVolume(event.target.dataset.bus, Number(event.target.value));
+  }
+
+  function applyTilemapResize() {
+    const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+    if (!map) return;
+    const old = normalizeTilemapObject(map);
+    const columns = Math.round(clamp(state.ui.root.querySelector('#pc-tilemap-cols').value, 1, TILE_LIMIT, old.columns));
+    const rows = Math.round(clamp(state.ui.root.querySelector('#pc-tilemap-rows').value, 1, TILE_LIMIT, old.rows));
+    const size = clamp(state.ui.root.querySelector('#pc-tilemap-size').value, 4, 256, old.tileSize);
+    const next = new Array(columns * rows).fill(-1);
+    for (let y = 0; y < Math.min(rows, old.rows); y++) {
+      for (let x = 0; x < Math.min(columns, old.columns); x++) next[y * columns + x] = old.cells[y * old.columns + x];
+    }
+    map.tilemapData = Object.assign({}, old, { columns, rows, tileSize: size, cells: next });
+    normalizeTilemapObject(map);
+    dirty(); renderTab();
+  }
+
+  function saveTilemapSettings() {
+    const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+    if (!map) return;
+    const data = normalizeTilemapObject(map);
+    data.collisionEnabled = !!state.ui.root.querySelector('#pc-tilemap-solid')?.checked;
+    data.showGrid = !!state.ui.root.querySelector('#pc-tilemap-grid')?.checked;
+    dirty(); drawTilemapEditor();
+  }
+
+  function handleUIInputChangeSafe() {}
+
+  function unlockAudio() {
+    // HTMLAudio is unlocked after a user gesture; this function intentionally avoids autoplay before interaction.
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function addRigidBodyDefaults(object) {
+    Object.assign(object, { bodyType: 'dynamic', mass: 1, gravityScale: 1, drag: 0.02, friction: 0.12, restitution: 0, velocityX: 0, velocityY: 0, enabled: true });
+    return object;
+  }
+
+  function getStatistics() { return safeClone(state.stats); }
+  function getAssets() { return state.assets.map(item => ({ id: item.id, name: item.name, type: item.type, mime: item.mime, size: item.size })); }
+  function getAnimations() { return state.animations.map(clip => safeClone(clip)); }
+
+  const API = {
+    normalizeTilemapObject, createTilemap, getTilemapObjects, renderTilemaps, resolveTilemapCollisions, findGridPath,
+    addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
+    serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations,
+    playAudio, playMusic, stopAudio, stopMusic, stopAllAudio, setBusVolume,
+    setPhysicsSettings, setDebugSettings, renderDebugOverlay, getStatistics, addRigidBodyDefaults,
+    emit: emitEvent, events: Events,
+    get settings() { return safeClone(state.settings); },
+    get state() { return state; }
+  };
+  global.PlumeEngineSuite = API;
+  global.PlumeAudio = Object.freeze({ play: playAudio, playMusic, stop: stopAudio, stopMusic, stopAll: stopAllAudio, setBusVolume });
+  global.PlumeEvents = Events;
+  global.PlumeFindGridPath = findGridPath;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installUI, { once: true });
+  else installUI();
+})(window);

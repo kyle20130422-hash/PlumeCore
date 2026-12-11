@@ -13,6 +13,7 @@
     rect:'矩形主物件', shape_rect:'子矩形', shape_text:'子文字', shape_sprite:'子圖片',
     wall_collider:'碰撞箱', char_collider:'角色碰撞箱', particle:'粒子系統', appearance:'外觀組件',
     world_bounds:'世界邊界', camera_follow:'攝影機跟隨', key_trigger:'按鍵組件', light_point:'2D 點光源',
+    rigid_body:'2D 剛體', box_collider:'盒狀碰撞體', tilemap:'Tilemap 地圖',
     ui_canvas:'UI 畫布',ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿'
   };
 

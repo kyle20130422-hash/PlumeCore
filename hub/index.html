@@ -3,14 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#11161b"><meta name="description" content="PlumeCore Hub：管理專案、開啟瀏覽器編輯器並跨裝置同步。">
-  <title>PlumeCore Hub</title><link rel="icon" type="image/svg+xml" href="../editor/assets/plumecore.svg"><link rel="stylesheet" href="styles.css">
+  <title>PlumeCore Hub</title><link rel="icon" href="../editor/assets/plumecore.png"><link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="../"><img src="../editor/assets/plumecore.svg" alt="PlumeCore"><span><b>PLUMECORE</b><small>HUB <i>WEB</i></small></span></a>
+    <a class="brand" href="../"><img src="../editor/assets/plumecore.png" alt="PlumeCore"><span><b>PLUMECORE</b><small>HUB <i>WEB</i></small></span></a>
     <div class="side-label">工作區</div>
     <button class="nav-item active" data-view="projects"><span>▦</span> 專案管理 <kbd>1</kbd></button>
-    <button class="nav-item" data-view="templates"><span>▤</span> 範本庫 <kbd>5</kbd></button>
     <button class="nav-item" data-view="engine"><span>◇</span> 引擎庫</button>
     <button class="nav-item" data-view="storage"><span>▤</span> JSON 存放區</button>
     <button class="nav-item" data-view="export"><span>⇧</span> 匯出中心</button>
@@ -19,7 +18,7 @@
     <div class="side-bottom">
       <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
       <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
-      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.4</span></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.2.0</span></div>
     </div>
   </aside>
   <main class="main-area">
@@ -38,19 +37,11 @@
 <div class="engine-slot"><div class="engine-slot-mark">PC<span>PRO</span></div><div><b>PlumeCore 專業工具</b><small>未來獨立工具與進階工作流程</small></div><span class="tag">預留槽位</span></div>
 </div><div class="subsection"><h3>平台功能</h3><div class="feature-lines"><div><b>瀏覽器執行</b><span>現代 Chrome / Edge 直接啟動，無需桌面執行環境。</span></div><div><b>專案自動儲存</b><span>各專案使用獨立 ID 與 IndexedDB 儲存空間。</span></div><div><b>遊戲匯出</b><span>匯出單檔 HTML 遊戲；Windows EXE 需後續雲端建置服務或本機代理。</span></div></div></div>
     </section>
-    <section class="view" id="view-templates">
-      <div class="page-heading">
-        <div><div class="eyebrow">STARTER PROJECT LIBRARY</div><h1>範本庫</h1><p>下載可編輯的 PlumeCore 專案範本，或直接建立到本機專案清單。每份範本都包含場景節點與對應組件設定。</p></div>
-        <span class="template-total" id="templateTotal">載入範本中…</span>
-      </div>
-      <div class="template-toolbar"><span class="template-library-status" id="templateLoading">正在載入官方範本目錄…</span><div class="template-grid" id="templateGrid" aria-live="polite"></div></div>
-      <p class="template-library-note">「建立專案」會將範本存入此瀏覽器的 IndexedDB，並開啟編輯器；「下載 JSON」則會將原始專案檔儲存到電腦，可用專案管理頁的「匯入 JSON」再次匯入。</p>
-    </section>
     <section class="view" id="view-export">
       <div class="page-heading"><div><div class="eyebrow">GAME PUBLISHING</div><h1>遊戲匯出中心</h1><p>將 PlumeCore 專案轉成網頁遊戲或 Windows 桌面程式。瀏覽器負責產生遊戲封裝，本機 Builder 負責 Windows 原生建置。</p></div></div>
       <div class="export-target-grid">
-        <article class="export-target"><div class="export-target-mark">HTML5</div><div class="export-target-copy"><h2>網頁遊戲</h2><p>自包含單檔 HTML，可直接在瀏覽器執行。預設保留編輯器 520×340 攝影機視野比例，依螢幕等比例置中，不會因寬高比改變鏡頭範圍。</p><span class="tag">可由編輯器直接匯出</span></div><a class="btn" href="../editor/">開啟編輯器</a></article>
-        <article class="export-target windows"><div class="export-target-mark">EXE</div><div class="export-target-copy"><h2>Windows 桌面遊戲</h2><p>使用 PlumeCore Builder 將遊戲封裝為 Windows x64 桌面程式。</p><span class="tag">本機建置工具</span></div><a class="btn btn-primary" href="https://github.com/kyle20130422-hash/PlumeCore/releases/download/plumecore-builder-v0.1.1/PlumeCore-Builder-0.1.1-x64.exe">下載 PlumeCore Builder</a></article>
+        <article class="export-target"><div class="export-target-mark">HTML5</div><div class="export-target-copy"><h2>網頁遊戲</h2><p>自包含單檔 HTML，可直接在瀏覽器執行，也可部署至網站。</p><span class="tag">可由編輯器直接匯出</span></div><a class="btn" href="../editor/">開啟編輯器</a></article>
+        <article class="export-target windows"><div class="export-target-mark">EXE</div><div class="export-target-copy"><h2>Windows 桌面遊戲</h2><p>使用 PlumeCore Builder 將遊戲封裝為 Windows x64 桌面程式。</p><span class="tag">本機建置工具</span></div><a class="btn btn-primary" href="https://github.com/kyle20130422-hash/PlumeCore/releases/download/plumecore-builder-v0.1.0/PlumeCore-Builder-0.1.0-x64.exe">下載 PlumeCore Builder</a></article>
       </div>
       <div class="subsection"><h3>Windows 可輸出格式</h3><div class="feature-lines">
         <div><b>單檔可攜 EXE</b><span>輸出一個 EXE，適合直接分享；第一次啟動會自行解壓執行，不需安裝 PlumeCore。</span></div>
@@ -74,7 +65,7 @@
       <div class="setup-panel"><div class="setup-title"><b>雲端服務設定</b><span class="tag" id="cloudConfigState">尚未設定</span></div><p>Supabase 專案 URL 與 Publishable Key 只用於前端連線；Google Client Secret 必須留在 Supabase 控制台，不能放進這個公開網站。</p><div class="form-grid"><label>Supabase Project URL<input id="supabaseUrl" placeholder="https://xxxxxxxx.supabase.co" autocomplete="url"></label><label>Publishable Key<input id="supabaseKey" placeholder="sb_publishable_…" autocomplete="off"></label></div><div class="setup-actions"><button class="btn" id="saveCloudConfig">儲存設定</button><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">開啟 Supabase 控制台 ↗</a></div><div class="muted-note" id="cloudSetupHint">尚未連接雲端服務。設定 URL 和 Publishable Key，並套用 hub/supabase-schema.sql 後即可使用。</div></div>
       <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
     </section>
-    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.4</span></footer>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.2.0</span></footer>
   </main>
 
   <aside class="inspector"><div class="inspector-head"><span>檢視器</span><span class="inspector-dots">•••</span></div>
@@ -90,7 +81,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="app.js"></script><script>
   (() => {
-    const titles = {projects:'專案管理',templates:'範本庫',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'};
+    const titles = {projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'};
     document.addEventListener('click', event => {
       const button = event.target.closest('.nav-item');
       if (!button) return;
@@ -100,11 +91,6 @@
       const title = document.getElementById('crumbTitle');
       if (title) title.textContent = titles[viewName] || '專案管理';
     });
-    if (!window.__PLUME_HUB_APP_READY__) {
-      console.error('PlumeCore Hub 主程式未完成啟動；已啟用獨立導覽備援。');
-      const list = document.getElementById('projectList');
-      if (list) list.innerHTML = '<div class="empty-loading">Hub 主程式未完整啟動。導覽仍可使用；請勿清除瀏覽器網站資料。</div>';
-    }
   })();
 </script><script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(e=>console.warn("離線快取註冊失敗",e));</script>
 </body></html>

@@ -369,7 +369,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (worlds.length === 0) {
         // 房間即使沒有自訂 world_bounds，也必須使用自己的世界座標偏移。
         const offset = typeof RoomSystem !== 'undefined'
-          ? RoomSystem.getOffset(RoomSystem.activeRoomId())
+          ? RoomSystem.getOffset(RoomSystem.effectiveRoomId())
           : { x: 0, y: 0 };
         return { x: Number(offset.x) || 0, y: Number(offset.y) || 0, width: canvas.width, height: canvas.height };
       }
@@ -3385,9 +3385,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           const delta = Math.min((now - lastTime) / 1000, 0.05);
           lastTime = now;
           processNodeBehaviors(delta);
-          const oldCamX = cameraX, oldCamY = cameraY;
+          const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
           RoomSystem.tickInactiveRooms(delta, (roomId, step) => processNodeBehaviors(step, roomId));
-          cameraX = oldCamX; cameraY = oldCamY;
+          cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
           renderScene();
           animationId = requestAnimationFrame(loop);
         }

@@ -19,6 +19,7 @@
   function markDirty() { if (typeof markProjectDirty === 'function') markProjectDirty(); }
 
   function activeRoomId() { return currentId; }
+  function effectiveRoomId() { return runtimeScopeId || currentId; }
   function getRooms() { return rooms; }
   function getCurrentRoom() { return rooms.find(r => r.id === currentId) || rooms[0]; }
   function getRoom(id) { return rooms.find(r => r.id === id) || null; }
@@ -269,7 +270,7 @@
   }
 
   global.RoomSystem = {
-    activeRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
+    activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
     visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom,
     syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, reassignObjectTree, checkPortals, loadRoom, unloadRoom
   };

@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.2.0",
+  "version": "12.2.1",
   "window": {
-    "title": "PlumeCore2D v12.2.0｜房間系統與最終穩定化",
+    "title": "PlumeCore2D v12.2.1｜房間系統最終穩定化",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

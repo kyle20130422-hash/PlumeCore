@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.9
-Engine: PlumeCore2D v12.2.0
-Hub: Web 1.4.9 (stable Hub without template library)
+PlumeCore Web 1.4.10
+Engine: PlumeCore2D v12.2.1
+Hub: Web 1.4.10 (stable Hub without template library)
 Builder: PlumeCore Builder 0.1.0 (Windows x64)
 Features: Room portal/camera stabilization, room-relative default world bounds, Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML5 export, Windows EXE Builder (portable/NSIS/directory), PWA.

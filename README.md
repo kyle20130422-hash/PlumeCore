@@ -1,17 +1,19 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.1 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
 - `welcome.html`：專案介紹頁。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.2.0 編輯器。
+- `editor/index.html`：PlumeCore2D v12.2.1 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 
 ## 瀏覽器編輯器
 
-- v12.2.0 房間穩定化：各房間使用自己的預設世界座標；切房與傳送即時同步攝影機；傳送預設清除殘留速度，並保護重疊門口與巢狀角色階層。
+- v12.2.1 低頻房間隔離：非活動房間使用自己的座標邊界，模擬結束後還原主房間攝影機縮放。
+
+- v12.2.1 房間穩定化：各房間使用自己的預設世界座標；切房與傳送即時同步攝影機；傳送預設清除殘留速度，並保護重疊門口與巢狀角色階層。
 - 場景層級、組件、房間、命令、低程式碼、材質、光照、後處理、細部幾何、PlumeCoreAI 與 v12 Engine Suite（資源、Tilemap、動畫、音訊、剛體、圖層、事件、尋路、Profiler、Prefab、Action Map、持久化存檔）。
 - 專案 JSON 匯入／下載與 IndexedDB 自動儲存。
 - 匯出單檔 HTML5 遊戲，或輸出 Windows Builder 使用的建置輸入檔。
@@ -29,7 +31,7 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.9：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.10：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。

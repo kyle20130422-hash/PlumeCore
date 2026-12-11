@@ -5,7 +5,7 @@
   const ENGINE_DB = 'PlumeCoreBrowser', ENGINE_STORE = 'projects';
   const PROJECT_INDEX_KEY = 'projects-index-v1';
   const SUPABASE_CONFIG_KEY = 'supabase-config-v1';
-  const state = { projects: [], selectedProjectId: null, client: null, user: null, config: null, cloud: [], toastTimer: 0 };
+  const state = { projects: [], selectedProjectId: null, client: null, user: null, config: null, cloud: [], templates: [], templatesLoaded: false, templatesLoading: false, toastTimer: 0 };
 
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
@@ -47,7 +47,8 @@
   function setView(name) {
     $$('.nav-item').forEach(b => b.classList.toggle('active',b.dataset.view===name));
     $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
-    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'})[name] || '專案管理';
+    $('#crumbTitle').textContent = ({projects:'專案管理',templates:'範本庫',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'})[name] || '專案管理';
+    if (name === 'templates' && !state.templatesLoaded && !state.templatesLoading) loadTemplateCatalog().catch(e => notify(`範本目錄載入失敗：${e.message}`,'error'));
     if (name === 'cloud') refreshCloud().catch(e => notify(e.message,'error'));
     updateInspector();
   }
@@ -112,7 +113,7 @@
     const project={id:id(),name,description,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'11.5.0'};
     state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」。`); openEditor(project.id);
   }
-  function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
+  function openEditor(projectId, launchWindow = null) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); if(launchWindow && !launchWindow.closed) launchWindow.location.href=url.href; else window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
   async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
   async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'11.5.0'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」。`); }
@@ -164,11 +165,94 @@
   }
   async function exportAll() { const out=[];for(const p of state.projects){let data=null;const raw=await readProjectData(p.id);if(raw)try{data=JSON.parse(raw)}catch(_){}out.push({meta:p,data});}downloadJson({format:'PlumeCore.HubExport',version:1,projects:out},'PlumeCore-Projects-Backup.json'); }
 
+  const TEMPLATE_FILE_PATTERN = /^[a-z0-9-]+\.json$/;
+  async function loadTemplateCatalog() {
+    state.templatesLoading = true;
+    $('#templateLoading').hidden = false;
+    $('#templateLoading').textContent = '正在載入官方範本目錄…';
+    try {
+      const response = await fetch(new URL('templates/index.json', document.baseURI), { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const catalog = await response.json();
+      if (!Array.isArray(catalog) || catalog.length > 50) throw new Error('範本目錄格式不正確。');
+      state.templates = catalog.filter(item =>
+        item && /^[a-z0-9-]+$/.test(String(item.id || '')) &&
+        typeof item.title === 'string' && typeof item.description === 'string' &&
+        typeof item.file === 'string' && TEMPLATE_FILE_PATTERN.test(item.file) &&
+        Array.isArray(item.features)
+      );
+      state.templatesLoaded = true;
+      renderTemplates();
+    } finally {
+      state.templatesLoading = false;
+    }
+  }
+  function renderTemplates() {
+    const grid = $('#templateGrid');
+    $('#templateTotal').textContent = `${state.templates.length} 份範本`;
+    $('#templateLoading').hidden = true;
+    if (!state.templates.length) {
+      grid.innerHTML = '<div class="template-empty">目前沒有可用範本，請稍後重新整理頁面。</div>';
+      return;
+    }
+    grid.innerHTML = state.templates.map(template => `
+      <article class="template-card" data-template-id="${escapeHtml(template.id)}">
+        <div class="template-card-top">
+          <div class="template-icon">${escapeHtml(template.icon || 'PC')}</div>
+          <span class="template-badge">${escapeHtml(template.badge || 'STARTER')}</span>
+        </div>
+        <div class="template-card-heading"><h2>${escapeHtml(template.title)}</h2><span>${escapeHtml(template.category || '範本')}</span></div>
+        <p class="template-description">${escapeHtml(template.description)}</p>
+        <div class="template-features">${template.features.map(feature => `<span>${escapeHtml(feature)}</span>`).join('')}</div>
+        <div class="template-actions">
+          <button class="btn btn-primary" type="button" data-template-action="create">使用範本</button>
+          <button class="btn" type="button" data-template-action="download">下載 JSON</button>
+        </div>
+      </article>`).join('');
+  }
+  function findTemplate(templateId) { return state.templates.find(item => item.id === templateId) || null; }
+  async function readTemplate(template) {
+    if (!template || !TEMPLATE_FILE_PATTERN.test(template.file)) throw new Error('找不到這份範本。');
+    const response = await fetch(new URL(`templates/${template.file}`, document.baseURI), { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`範本下載失敗（HTTP ${response.status}）。`);
+    const data = await response.json();
+    if (!data || !Array.isArray(data.objects) || Number(data.version) !== 9) throw new Error('範本專案格式不相容。');
+    return data;
+  }
+  async function downloadTemplate(templateId) {
+    const template = findTemplate(templateId);
+    if (!template) throw new Error('找不到這份範本。');
+    const data = await readTemplate(template);
+    downloadJson(data, `PlumeCore-${template.id}.json`);
+    notify(`已下載「${template.title}」範本 JSON。`);
+    setStatus(`範本已下載：${template.title}`);
+  }
+  async function createProjectFromTemplate(templateId, launchWindow = null) {
+    const template = findTemplate(templateId);
+    if (!template) throw new Error('找不到這份範本。');
+    const data = await readTemplate(template);
+    const projectId = id(), now = new Date().toISOString();
+    data.name = template.title;
+    data.exportedAt = now;
+    const project = {
+      id: projectId, name: template.title, description: template.description,
+      createdAt: now, updatedAt: now, engineVersion: '11.5.0', templateId: template.id
+    };
+    await writeProjectData(projectId, data);
+    state.projects.unshift(project);
+    state.selectedProjectId = projectId;
+    await saveProjects();
+    notify(`已從「${template.title}」建立專案。`);
+    setStatus(`範本專案已建立：${template.title}`);
+    openEditor(projectId, launchWindow);
+  }
+
   function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
   function closeModal(){$('#modalBackdrop').hidden=true;}
   $('#inspectorOpenBtn').addEventListener('click',()=>{const p=selectedProject();if(p)openEditor(p.id);});
   $('#inspectorExportBtn').addEventListener('click',()=>{const p=selectedProject();if(p)exportProject(p.id).catch(e=>notify(e.message,'error'));});
-  $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  $('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  $('#templateGrid').addEventListener('click',event=>{const button=event.target.closest('[data-template-action]');if(!button)return;const templateId=button.closest('[data-template-id]')?.dataset.templateId;if(!templateId)return;if(button.dataset.templateAction==='download')downloadTemplate(templateId).catch(e=>notify(e.message,'error'));if(button.dataset.templateAction==='create'){const launchWindow=window.open('about:blank','_blank');createProjectFromTemplate(templateId,launchWindow).catch(e=>{if(launchWindow&&!launchWindow.closed)launchWindow.close();notify(e.message,'error');});}});
   $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});

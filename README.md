@@ -1,6 +1,6 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore Web 1.4.1 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v11.5.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore Web 1.4.2 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v11.5.0 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。

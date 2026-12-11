@@ -1,4 +1,4 @@
-PlumeCore Web 1.4.1
+PlumeCore Web 1.4.2
 Engine: PlumeCore2D v11.5.0
 Hub: Web 1.4.0 (export center + camera viewport matching)
 Builder: PlumeCore Builder 0.1.0 (Windows x64)

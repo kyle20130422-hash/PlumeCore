@@ -19,7 +19,7 @@ if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.in
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
 if (!serviceWorker.includes('editor/assets/plumecore.svg') || serviceWorker.includes('editor/assets/plumecore.png')) throw new Error('Offline cache must preload the current SVG logo, not the legacy PNG.');
 if (!hubHtml.includes(`WEB ${webVersion}`) || !hubHtml.includes(`PlumeCore Hub Web ${webVersion}`)) throw new Error('Hub UI version labels must match the current Web version.');
-for (const token of ['signInWithOAuth', "provider:'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__']) {
+for (const token of ['signInWithOAuth', "provider: 'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__', 'DEFAULT_SUPABASE_CONFIG', "storageKey: 'plumecore-hub-auth-token'", 'authErrorMessage', "new URL('./', location.href).href", ".eq('user_id',state.user.id)"]) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration or recovery feature: ${token}`);
 }
 for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"']) {
@@ -32,4 +32,7 @@ if (!core.includes("HUB_URL_PARAMS.get('project')")) throw new Error('Editor pro
 if (!core.includes("HUB_PROJECT_NAME || data.name")) throw new Error('Editor must prefer the current Hub project name over stale autosave metadata.');
 if (!core.includes("rename-project") || !core.includes("hubProjectChannel")) throw new Error('Open editor tabs must receive live Hub project rename events.');
 if (!sql.includes('enable row level security') || !sql.includes('(select auth.uid()) = user_id')) throw new Error('Cloud project table must enforce row-level ownership.');
+if (!hub.includes('https://lwoitoddgblhfjapyhym.supabase.co') || !hub.includes('sb_publishable_fHaTUsXFaE2pN9ZSDIklFA_2WvTlbO3')) throw new Error('Hub must carry the configured Supabase URL and publishable key.');
+if (!hubHtml.includes('id="supabaseProjectRef"') || hubHtml.includes('id="saveCloudConfig"') || hubHtml.includes('id="supabaseKey"')) throw new Error('Hub must use automatic cloud configuration instead of per-browser manual key entry.');
+if (!hub.includes('engine_version:\'12.2.2\'')) throw new Error('Cloud sync must record the current Engine version.');
 console.log('PASS: Stable Hub core, sidebar navigation, IndexedDB project recovery, Google OAuth, cloud sync and RLS.');

@@ -1,24 +1,31 @@
 # PlumeCore Hub Web
 
-此版沿用 PlumeCore Hub 原有的深色緊湊側欄、專案管理清單、引擎庫與 JSON 存放區介面；新增雲端專案頁、Google 登入與跨裝置專案同步。
+此版沿用 PlumeCore Hub 的深色緊湊工作區介面，支援本機專案管理、Google 登入與跨裝置雲端同步。
 
-## Google OAuth 與 Supabase 設定
-1. 建立或選擇專供 PlumeCore 使用的 Supabase 專案。
-2. 在 Supabase SQL Editor 執行 `supabase/migrations/202612100001_plumecore_cloud_projects.sql`。
-3. 在 Supabase Dashboard → Authentication → Providers 啟用 Google，設定 Google OAuth Web Client ID 與 Client Secret。
-4. 在 Google Cloud OAuth Client 的 Authorized redirect URIs 加入 Supabase Auth 頁面顯示的 Callback URL（通常為 `https://<project-ref>.supabase.co/auth/v1/callback`）。
-5. 在 Supabase Authentication → URL Configuration，將 Site URL 設為正式 Hub 網址，並加入該 Hub 網址的 Redirect URL（例如 `https://<account>.github.io/PlumeCore/hub/`）。
-6. 開啟 PlumeCore Hub →「雲端專案」，填入 Supabase Project URL 與 Publishable Key，儲存後按「使用 Google 登入」。
+## Google OAuth 一次性設定
 
-**安全提醒：** Google Client Secret 只能設定在 Supabase Auth Provider，不能放入 GitHub、HTML、JavaScript 或 Hub 設定。前端只使用 Supabase Publishable Key；專案表透過 RLS 限制每位使用者只能存取自己的列。
+Hub 已內建 Supabase Project URL 與公開 Publishable Key，使用者不需要在每台裝置手動輸入設定。雲端專案資料表 `public.plumecore_projects` 已建立並啟用 RLS；每個使用者只可存取自己的資料列。
+
+首次啟用 Google 登入，管理者仍需設定 OAuth 憑證：
+
+1. 開啟 [Google Cloud OAuth Clients](https://console.cloud.google.com/auth/clients)，建立 OAuth Client ID，類型選「Web application」。
+2. Authorized JavaScript origins 加入 `https://kyle20130422-hash.github.io`。
+3. Authorized redirect URIs 加入 `https://lwoitoddgblhfjapyhym.supabase.co/auth/v1/callback`。
+4. 開啟 [Supabase Google Provider](https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/providers)，啟用 Google，貼上 Google OAuth Client ID 與 Client Secret，並儲存。
+5. 開啟 [Supabase URL Configuration](https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/url-configuration)，將 Site URL 設為 `https://kyle20130422-hash.github.io/PlumeCore/hub/`，並把相同網址加入 Redirect URLs。
+6. 重新開啟 [PlumeCore Hub](https://kyle20130422-hash.github.io/PlumeCore/hub/)，按「Google 登入」。
+
+**安全提醒：** Google Client Secret 只能留在 Supabase 控制台；不要提交到 GitHub，也不要放進前端程式。Hub 只會使用 Supabase Publishable Key，絕不使用 `service_role` 或 secret key。
 
 ## 使用雲端同步
+
 1. 建立專案並開啟編輯器。
-2. 在編輯器修改內容，等自動儲存後返回 Hub。
-3. 專案的「···」選單選「同步到雲端」。
-4. 另一台裝置開啟同一個 PlumeCore Hub，登入同一 Google 帳號，在「雲端專案」頁按「下載到本機」。
+2. 在編輯器修改內容，等待自動儲存完成。
+3. 返回 Hub，在專案的「···」選單選「同步到雲端」。
+4. 另一台裝置登入同一 Google 帳號，在「雲端專案」頁按「下載到本機」。
 
 同步採手動上傳／下載，不會在背景自動覆蓋另一台裝置的專案。下載既有本機專案時會先提示確認。
 
-## 專案儲存格式
-Hub 索引存於 IndexedDB `PlumeCoreHubWeb`；引擎資料存於 IndexedDB `PlumeCoreBrowser`，每個專案使用 `PlumeCore.autosave.v11.<project-id>` 作為獨立 key。匯出 JSON 可供備份或搬移。
+## 本機儲存
+
+Hub 索引存於 IndexedDB `PlumeCoreHubWeb`；引擎資料存於 IndexedDB `PlumeCoreBrowser`，每個專案使用獨立 ID。匯出 JSON 可用來備份或搬移專案。

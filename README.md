@@ -32,15 +32,15 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.11：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.12：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。
 
 ## Google 登入與雲端同步設定
-請先看 `hub/README.md`。需要 Supabase Project URL、Publishable Key，以及 Google OAuth Web Client ID / Client Secret。Google Client Secret 只應放在 Supabase Dashboard，不能提交到 GitHub。
+Hub Web 1.4.12 已內建 Supabase Project URL 與 Publishable Key，啟用後不必再於每台瀏覽器貼上金鑰。雲端專案資料表已建立並啟用 RLS，每個 Google 帳號只能存取自己的資料。
 
-雲端表格 SQL 位於 `supabase/migrations/202612100001_plumecore_cloud_projects.sql`。SQL 啟用 RLS，所有資料列以 `auth.uid()` 限制為登入使用者本人。
+首次啟用仍須在 Google Cloud 建立 OAuth Web Client，並將 Client ID / Client Secret 設定到 Supabase Auth → Google Provider。Google Client Secret 只能放在 Supabase Dashboard，不可提交 GitHub。完整操作步驟與必要網址請看 `hub/README.md`。
 
 ## 本機執行
 GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例如 `npx http-server .`），不要用 `file://`。編輯器主程式在 `/editor/`，Hub 在 `/hub/`。

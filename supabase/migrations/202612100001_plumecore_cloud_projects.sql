@@ -4,7 +4,7 @@ create table if not exists public.plumecore_projects (
   project_id text not null,
   name text not null check (char_length(name) between 1 and 120),
   description text not null default '',
-  engine_version text not null default '11.5.0',
+  engine_version text not null default '12.2.2',
   project_data jsonb not null,
   updated_at timestamptz not null default now(),
   primary key (user_id, project_id)

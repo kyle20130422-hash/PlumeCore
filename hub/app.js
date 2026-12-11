@@ -5,8 +5,12 @@
   const ENGINE_DB = 'PlumeCoreBrowser', ENGINE_STORE = 'projects';
   const PROJECT_INDEX_KEY = 'projects-index-v1';
   const PROJECT_RENAME_CHANNEL = typeof BroadcastChannel === 'function' ? new BroadcastChannel('PlumeCoreHubProjects') : null;
-  const SUPABASE_CONFIG_KEY = 'supabase-config-v1';
-  const state = { projects: [], selectedProjectId: null, client: null, user: null, config: null, cloud: [], toastTimer: 0 };
+  // Supabase Publishable Key is intentionally public. Never place a service_role/secret key here.
+  const DEFAULT_SUPABASE_CONFIG = Object.freeze({
+    url: 'https://lwoitoddgblhfjapyhym.supabase.co',
+    key: 'sb_publishable_fHaTUsXFaE2pN9ZSDIklFA_2WvTlbO3'
+  });
+  const state = { projects: [], selectedProjectId: null, client: null, authSubscription: null, user: null, config: null, cloud: [], toastTimer: 0 };
 
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
@@ -206,14 +210,58 @@
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
   async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'12.2.1'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」。`); }
 
-  function loadConfig() { try { state.config=JSON.parse(localStorage.getItem('PlumeCore.SupabaseConfig')||'null'); } catch(_) { state.config=null; } $('#supabaseUrl').value=state.config?.url||''; $('#supabaseKey').value=state.config?.key||''; }
-  function saveConfig() { const url=$('#supabaseUrl').value.trim().replace(/\/$/,''),key=$('#supabaseKey').value.trim(); if(!/^https:\/\/[\w.-]+\.supabase\.co$/.test(url)||!key){notify('請輸入有效的 HTTPS Supabase URL 與 Publishable Key。','error');return;} state.config={url,key};localStorage.setItem('PlumeCore.SupabaseConfig',JSON.stringify(state.config));initSupabase();notify('雲端連線設定已儲存於此瀏覽器。'); }
+  function loadConfig() {
+    state.config = DEFAULT_SUPABASE_CONFIG;
+    const projectRef = $('#supabaseProjectRef');
+    if (projectRef) projectRef.textContent = 'lwoitoddgblhfjapyhym';
+  }
+  function authErrorMessage(error) {
+    const message = String(error?.message || error || '未知錯誤');
+    if (/unsupported provider|provider.{0,30}(not enabled|disabled)|not enabled.{0,30}provider/i.test(message)) {
+      return 'Google 登入尚未啟用。請先在 Supabase 控制台啟用 Google 提供者，並填入 Google OAuth Client ID 與 Client Secret。';
+    }
+    if (/redirect.{0,50}(not allowed|allow.?list|invalid)|not.{0,30}redirect/i.test(message)) {
+      return 'Google 登入回呼網址尚未加入允許清單。請在 Supabase Auth → URL Configuration 加入 PlumeCore Hub 網址。';
+    }
+    return `Google 登入／雲端連線失敗：${message}`;
+  }
+  function handleAuthRedirectError() {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const error = params.get('error_description') || params.get('error');
+    if (!error) return;
+    history.replaceState(null, document.title, location.pathname + location.search);
+    notify(authErrorMessage(error), 'error');
+  }
   function initSupabase() {
-    if(!state.config||!window.supabase?.createClient){$('#cloudConfigState').textContent='尚未設定';return;}
-    state.client=window.supabase.createClient(state.config.url,state.config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    state.client.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;renderAccount();if(state.user)refreshCloud().catch(e=>notify(e.message,'error'));});
-    state.client.auth.getSession().then(({data,error})=>{if(error)throw error;state.user=data.session?.user||null;renderAccount();if(state.user)refreshCloud().catch(e=>console.warn(e));}).catch(e=>notify(`雲端登入狀態讀取失敗：${e.message}`,'error'));
-    $('#cloudConfigState').textContent='已設定';$('#cloudSetupHint').textContent='Supabase 連線設定完成。若 Google 登入尚未啟用，請先在 Supabase Auth → Providers 開啟 Google，並設定 OAuth callback。';
+    if (!state.config || !window.supabase?.createClient) {
+      $('#cloudConfigState').textContent = 'SDK 載入失敗';
+      $('#cloudSetupHint').textContent = '無法載入 Supabase SDK。請檢查網路連線後重新整理 Hub。';
+      return;
+    }
+    state.authSubscription?.unsubscribe?.();
+    state.client = window.supabase.createClient(state.config.url, state.config.key, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: 'plumecore-hub-auth-token'
+      }
+    });
+    const { data, error } = state.client.auth.onAuthStateChange((_event, session) => {
+      state.user = session?.user || null;
+      renderAccount();
+      if (state.user) {
+        Promise.resolve().then(() => refreshCloud().catch(e => notify(authErrorMessage(e), 'error')));
+      } else {
+        state.cloud = [];
+        const cloudList = $('#cloudProjectList');
+        if (cloudList) cloudList.innerHTML = '<div class="empty-loading">登入 Google 後即可查看此帳號的雲端專案。</div>';
+      }
+    });
+    if (error) notify(authErrorMessage(error), 'error');
+    state.authSubscription = data?.subscription || null;
+    $('#cloudConfigState').textContent = 'Supabase 已連線';
+    $('#cloudSetupHint').textContent = '雲端連線已自動設定。首次使用前，請在 Supabase 啟用 Google 提供者並完成 OAuth 用戶端設定；完成後即可直接登入，不需要在每台裝置輸入金鑰。';
   }
   function renderAccount() {
     const email=state.user?.email||''; const label=state.user?.user_metadata?.full_name||email||'未登入';
@@ -225,25 +273,38 @@
     $('#localStatus').textContent=state.user?'Google 帳號已連接':'本機模式'; updateStorage();
   }
   async function login() {
-    if(!state.client)throw new Error('請先在「雲端專案」設定 Supabase URL 與 Publishable Key。');
-    if(state.user){const {error}=await state.client.auth.signOut();if(error)throw error;state.user=null;renderAccount();notify('已登出 Google 帳號。');return;}
-    const redirectTo=`${location.origin}${location.pathname}`;
-    const {error}=await state.client.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{access_type:'offline',prompt:'consent'}}});if(error)throw error;
+    if (!state.client) throw new Error('Supabase 連線尚未就緒，請重新整理 Hub。');
+    if (state.user) {
+      const { error } = await state.client.auth.signOut();
+      if (error) throw error;
+      state.user = null;
+      state.cloud = [];
+      renderAccount();
+      $('#cloudProjectList').innerHTML = '<div class="empty-loading">已登出。登入 Google 後即可查看雲端專案。</div>';
+      notify('已登出 Google 帳號。');
+      return;
+    }
+    const redirectTo = new URL('./', location.href).href;
+    const { error } = await state.client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { access_type: 'offline', prompt: 'select_account' } }
+    });
+    if (error) throw new Error(authErrorMessage(error));
   }
   async function needCloud() { if(!state.client)throw new Error('尚未設定 Supabase 雲端服務。');if(!state.user)throw new Error('請先使用 Google 登入。'); }
   async function refreshCloud() {
     const node=$('#cloudProjectList'); if(!state.client||!state.user){node.innerHTML='<div class="empty-loading">請先設定 Supabase 並登入 Google。</div>';return;}
-    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,updated_at').order('updated_at',{ascending:false});if(error)throw error;state.cloud=data||[];
+    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,updated_at').eq('user_id',state.user.id).order('updated_at',{ascending:false});if(error)throw error;state.cloud=data||[];
     node.innerHTML=state.cloud.length?state.cloud.map(p=>`<div class="cloud-row" data-id="${escapeHtml(p.project_id)}"><div class="project-icon">☁</div><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(p.description||'雲端專案')} · ${escapeHtml(dateLabel(p.updated_at))}</small></div><div class="cloud-actions"><button class="btn" data-action="download">下載到本機</button></div></div>`).join(''):'<div class="empty-loading">尚無雲端專案。可從本機專案的「···」選單同步上去。</div>';
     node.querySelectorAll('[data-action="download"]').forEach(b=>b.addEventListener('click',()=>downloadCloudProject(b.closest('[data-id]').dataset.id).catch(e=>notify(e.message,'error'))));
   }
   async function syncProject(projectId) {
     await needCloud();const p=state.projects.find(x=>x.id===projectId);if(!p)throw new Error('找不到本機專案。');const raw=await readProjectData(projectId);if(!raw)throw new Error('專案尚未產生編輯器存檔。請先開啟專案，儲存後再同步。');
-    const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'12.2.1',project_data:data,updated_at:new Date().toISOString()};
+    const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'12.2.2',project_data:data,updated_at:new Date().toISOString()};
     const {error}=await state.client.from('plumecore_projects').upsert(payload,{onConflict:'user_id,project_id'});if(error)throw error;p.cloudAt=payload.updated_at;p.updatedAt=payload.updated_at;await saveProjects();await refreshCloud();notify(`「${p.name}」已同步到雲端。`);setStatus('雲端同步完成');
   }
   async function downloadCloudProject(projectId) {
-    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,project_data,updated_at').eq('project_id',projectId).single();if(error)throw error;if(!data?.project_data)throw new Error('雲端專案沒有有效資料。');
+    await needCloud();const {data,error}=await state.client.from('plumecore_projects').select('project_id,name,description,project_data,updated_at').eq('project_id',projectId).eq('user_id',state.user.id).single();if(error)throw error;if(!data?.project_data)throw new Error('雲端專案沒有有效資料。');
     let local=state.projects.find(p=>p.id===projectId);if(local){const existing=await readProjectData(projectId);if(existing&&!confirm(`本機已存在「${local.name}」。
 
 下載將覆蓋此瀏覽器中的專案存檔，建議先匯出 JSON 備份。
@@ -262,8 +323,8 @@
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
   $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
-  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(e.message,'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(e.message,'error')));$('#saveCloudConfig').addEventListener('click',saveConfig);$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(e.message,'error')));
+  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
   window.__PLUME_HUB_APP_READY__ = true;
 
-  (async()=>{try{loadConfig();await loadProjects();initSupabase();setStatus('Hub 已就緒 · 本機專案自動儲存');}catch(e){notify(`Hub 啟動失敗：${e.message}`,'error');}})();
+  (async()=>{try{loadConfig();await loadProjects();handleAuthRedirectError();initSupabase();setStatus('Hub 已就緒 · 本機專案自動儲存');}catch(e){notify(`Hub 啟動失敗：${e.message}`,'error');}})();
 })();

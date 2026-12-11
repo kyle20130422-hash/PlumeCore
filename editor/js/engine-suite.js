@@ -27,7 +27,7 @@
     busVolumes: { master: 1, music: 0.75, sfx: 1 },
     events: new Map(),
     stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
-    ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0 },
+    ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null },
     installed: false
   };
 
@@ -46,7 +46,10 @@
     const raw = source || object.tilemapData || {};
     const columns = Math.round(clamp(raw.columns, 1, TILE_LIMIT, 20));
     const rows = Math.round(clamp(raw.rows, 1, TILE_LIMIT, 14));
-    const tileSize = clamp(raw.tileSize, 4, 256, 24);
+    const legacyTileSize = clamp(raw.tileSize, 4, 256, 24);
+    const tileWidth = clamp(raw.tileWidth, 4, 4096, legacyTileSize);
+    const tileHeight = clamp(raw.tileHeight, 4, 4096, legacyTileSize);
+    const tileSize = clamp(raw.tileSize, 4, 256, (tileWidth + tileHeight) / 2);
     const palette = (Array.isArray(raw.palette) && raw.palette.length ? raw.palette : DEFAULT_PALETTE).slice(0, 32).map((item, index) => ({
       id: Number.isInteger(Number(item.id)) ? Number(item.id) : index,
       name: String(item.name || ('圖塊 ' + index)).slice(0, 40),
@@ -58,9 +61,13 @@
       const value = Number(rawCells[index]);
       return Number.isInteger(value) && value >= 0 && palette.some(p => p.id === value) ? value : -1;
     });
-    object.tilemapData = { columns, rows, tileSize, palette, cells, showGrid: raw.showGrid !== false, collisionEnabled: raw.collisionEnabled !== false };
-    object.width = columns * tileSize;
-    object.height = rows * tileSize;
+    object.tilemapData = {
+      columns, rows, tileSize, tileWidth, tileHeight, palette, cells,
+      backgroundTargetId: raw.backgroundTargetId == null ? '' : String(raw.backgroundTargetId),
+      showGrid: raw.showGrid !== false, collisionEnabled: raw.collisionEnabled !== false
+    };
+    object.width = columns * tileWidth;
+    object.height = rows * tileHeight;
     object.renderLayer = Number.isFinite(Number(object.renderLayer)) ? Number(object.renderLayer) : -100;
     return object.tilemapData;
   }
@@ -77,6 +84,155 @@
     return (objects || getObjects()).filter(object => object && object.nodeType === 'tilemap' && object.visible !== false && object.tilemapData);
   }
 
+
+  function backgroundNameMatch(name) {
+    return /背景|底圖|底图|background|(^|[\s_-])bg([\s_-]|$)/i.test(String(name || ''));
+  }
+
+  function getBackgroundImageData(object, objects) {
+    if (!object) return '';
+    if (object.nodeType === 'shape_sprite' && typeof object.srcData === 'string' && object.srcData) return object.srcData;
+    const detail = Array.isArray(object.detailShapes) ? object.detailShapes.find(shape => typeof shape.appearanceData === 'string' && shape.appearanceData) : null;
+    if (detail) return detail.appearanceData;
+    const all = objects || getObjects();
+    const appearance = all.find(item => item && item.nodeType === 'appearance' && String(item.parentId) === String(object.id) && item.srcType !== 'video' && typeof item.srcData === 'string' && item.srcData);
+    return appearance ? appearance.srcData : '';
+  }
+
+  function getBackgroundCandidates(objects) {
+    const all = objects || getObjects();
+    const visualTypes = ['rect', 'shape_rect', 'shape_sprite'];
+    return all.filter(object => object && object.id != null && object.visible !== false && visualTypes.includes(object.nodeType))
+      .map(object => {
+        const position = global.getGlobalPos ? global.getGlobalPos(object) : { x: Number(object.x) || 0, y: Number(object.y) || 0 };
+        return {
+          id: String(object.id),
+          name: String(object.name || '未命名背景'),
+          object,
+          x: Number(position.x) || 0,
+          y: Number(position.y) || 0,
+          width: Math.max(0, Number(object.width) || 0),
+          height: Math.max(0, Number(object.height) || 0),
+          imageData: getBackgroundImageData(object, all),
+          color: object.color || '#202a36',
+          namedBackground: backgroundNameMatch(object.name)
+        };
+      })
+      .filter(item => item.width > 0 && item.height > 0 && (item.imageData || item.namedBackground));
+  }
+
+  function findBackgroundForTilemap(tilemap, preferredId, objects) {
+    const candidates = getBackgroundCandidates(objects);
+    const wantedId = String(preferredId || tilemap?.tilemapData?.backgroundTargetId || '');
+    const wanted = candidates.find(item => item.id === wantedId);
+    if (wanted) return wanted;
+    const selected = selectedObject();
+    if (selected && String(selected.id) !== String(tilemap?.id)) {
+      const selectedCandidate = candidates.find(item => item.id === String(selected.id));
+      if (selectedCandidate) return selectedCandidate;
+    }
+    candidates.sort((a, b) => {
+      if (a.namedBackground !== b.namedBackground) return a.namedBackground ? -1 : 1;
+      return (b.width * b.height) - (a.width * a.height);
+    });
+    return candidates[0] || null;
+  }
+
+  function findTilemapGridFit(width, height, preferredTileSize) {
+    const w = Number(width), h = Number(height);
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w < 4 || h < 4) return null;
+    const preferred = clamp(preferredTileSize, 4, 256, 24);
+    let best = null;
+    let bestScore = Infinity;
+    for (let columns = 1; columns <= TILE_LIMIT; columns++) {
+      const tileWidth = w / columns;
+      if (tileWidth < 4 || tileWidth > 4096) continue;
+      const centerRows = h / tileWidth;
+      const firstRow = Math.max(1, Math.floor(centerRows) - 2);
+      const lastRow = Math.min(TILE_LIMIT, Math.ceil(centerRows) + 2);
+      for (let rows = firstRow; rows <= lastRow; rows++) {
+        const tileHeight = h / rows;
+        if (tileHeight < 4 || tileHeight > 4096) continue;
+        const aspectError = Math.abs(Math.log(tileWidth / tileHeight));
+        const sizeError = Math.abs(Math.log((Math.sqrt(tileWidth * tileHeight)) / preferred));
+        const score = aspectError * 25 + sizeError * 2;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { columns, rows, tileWidth, tileHeight, tileSize: clamp((tileWidth + tileHeight) / 2, 4, 256, preferred) };
+        }
+      }
+    }
+    return best;
+  }
+
+  function resizeTilemapCells(old, columns, rows) {
+    const next = new Array(columns * rows).fill(-1);
+    if (!old || !old.cells || !old.columns || !old.rows) return next;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const oldCol = Math.min(old.columns - 1, Math.floor((col + 0.5) * old.columns / columns));
+        const oldRow = Math.min(old.rows - 1, Math.floor((row + 0.5) * old.rows / rows));
+        next[row * columns + col] = old.cells[oldRow * old.columns + oldCol] ?? -1;
+      }
+    }
+    return next;
+  }
+
+  function setGlobalObjectPosition(object, x, y, objects) {
+    const all = objects || getObjects();
+    const parent = object.parentId == null ? null : all.find(item => String(item.id) === String(object.parentId));
+    const parentPosition = parent && global.getGlobalPos ? global.getGlobalPos(parent) : { x: 0, y: 0 };
+    object.x = Number(x) - (Number(parentPosition.x) || 0);
+    object.y = Number(y) - (Number(parentPosition.y) || 0);
+  }
+
+  function fitTilemapToBackground(tilemap, background) {
+    if (!tilemap || tilemap.nodeType !== 'tilemap' || !background) return null;
+    const target = background.object ? background : (() => {
+      const all = getObjects();
+      const position = global.getGlobalPos ? global.getGlobalPos(background) : { x: Number(background.x) || 0, y: Number(background.y) || 0 };
+      return {
+        id: String(background.id), name: String(background.name || '背景'),
+        object: background, x: Number(position.x) || 0, y: Number(position.y) || 0,
+        width: Number(background.width) || 0, height: Number(background.height) || 0,
+        imageData: getBackgroundImageData(background, all), color: background.color || '#202a36'
+      };
+    })();
+    if (!(target.width >= 4 && target.height >= 4)) return null;
+    const old = normalizeTilemapObject(tilemap);
+    const fit = findTilemapGridFit(target.width, target.height, old.tileSize);
+    if (!fit) return null;
+    const cells = resizeTilemapCells(old, fit.columns, fit.rows);
+    tilemap.tilemapData = Object.assign({}, old, fit, {
+      cells,
+      backgroundTargetId: String(target.id)
+    });
+    setGlobalObjectPosition(tilemap, target.x, target.y);
+    normalizeTilemapObject(tilemap);
+    return {
+      backgroundId: String(target.id),
+      x: target.x, y: target.y,
+      width: tilemap.width, height: tilemap.height,
+      columns: fit.columns, rows: fit.rows,
+      tileWidth: fit.tileWidth, tileHeight: fit.tileHeight
+    };
+  }
+
+  function getBackgroundPreviewImage(background) {
+    if (!background || !background.imageData || typeof Image !== 'function') return null;
+    let cached = state.ui.previewImages.get(background.id);
+    if (!cached || cached.src !== background.imageData) {
+      const image = new Image();
+      cached = { src: background.imageData, image };
+      image.onload = () => {
+        if (state.ui.tab === 'tilemap' && state.ui.root && !state.ui.root.hidden) drawTilemapEditor();
+      };
+      image.src = background.imageData;
+      state.ui.previewImages.set(background.id, cached);
+    }
+    return cached.image.complete && cached.image.naturalWidth > 0 ? cached.image : null;
+  }
+
   function renderTilemaps(ctx, objects, cameraX, cameraY, editorMode) {
     const maps = getTilemapObjects(objects).sort((a, b) => Number(a.renderLayer || -100) - Number(b.renderLayer || -100));
     state.stats.tilemaps = maps.length;
@@ -90,13 +246,13 @@
           if (tileId < 0) continue;
           const tile = data.palette.find(p => p.id === tileId);
           if (!tile) continue;
-          const x = sx + col * data.tileSize, y = sy + row * data.tileSize;
+          const x = sx + col * data.tileWidth, y = sy + row * data.tileHeight;
           ctx.fillStyle = tile.color;
-          ctx.fillRect(x, y, data.tileSize, data.tileSize);
+          ctx.fillRect(x, y, data.tileWidth, data.tileHeight);
           if (editorMode && data.showGrid) {
             ctx.strokeStyle = 'rgba(8,15,20,.25)';
             ctx.lineWidth = 1;
-            ctx.strokeRect(x, y, data.tileSize, data.tileSize);
+            ctx.strokeRect(x, y, data.tileWidth, data.tileHeight);
           }
         }
       }
@@ -105,11 +261,11 @@
         ctx.strokeStyle = 'rgba(122,206,227,.8)';
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 4]);
-        ctx.strokeRect(sx, sy, data.columns * data.tileSize, data.rows * data.tileSize);
+        ctx.strokeRect(sx, sy, data.columns * data.tileWidth, data.rows * data.tileHeight);
         ctx.setLineDash([]);
         ctx.fillStyle = '#b9eaf2';
         ctx.font = '11px Consolas';
-        ctx.fillText(map.name + ' · ' + data.columns + '×' + data.rows + ' · ' + data.tileSize + 'px', sx + 4, sy - 5);
+        ctx.fillText(map.name + ' · ' + data.columns + '×' + data.rows + ' · ' + data.tileWidth.toFixed(1) + '×' + data.tileHeight.toFixed(1) + 'px', sx + 4, sy - 5);
         ctx.restore();
       }
     }
@@ -138,10 +294,10 @@
         if (!data.collisionEnabled) continue;
         const position = global.getGlobalPos ? global.getGlobalPos(map) : { x: map.x || 0, y: map.y || 0 };
         const initial = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
-        const minCol = Math.max(0, Math.floor((initial.x - position.x) / data.tileSize));
-        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + object.width - position.x - 0.001) / data.tileSize));
-        const minRow = Math.max(0, Math.floor((initial.y - position.y) / data.tileSize));
-        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + object.height - position.y - 0.001) / data.tileSize));
+        const minCol = Math.max(0, Math.floor((initial.x - position.x) / data.tileWidth));
+        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + object.width - position.x - 0.001) / data.tileWidth));
+        const minRow = Math.max(0, Math.floor((initial.y - position.y) / data.tileHeight));
+        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + object.height - position.y - 0.001) / data.tileHeight));
         for (let row = minRow; row <= maxRow; row++) {
           for (let col = minCol; col <= maxCol; col++) {
             const tileId = data.cells[row * data.columns + col];
@@ -150,18 +306,18 @@
             const left = objectPos.x, top = objectPos.y;
             const right = left + Math.max(1, Number(object.width) || 1);
             const bottom = top + Math.max(1, Number(object.height) || 1);
-            const tx = position.x + col * data.tileSize, ty = position.y + row * data.tileSize;
-            const overlapX = Math.min(right, tx + data.tileSize) - Math.max(left, tx);
-            const overlapY = Math.min(bottom, ty + data.tileSize) - Math.max(top, ty);
+            const tx = position.x + col * data.tileWidth, ty = position.y + row * data.tileHeight;
+            const overlapX = Math.min(right, tx + data.tileWidth) - Math.max(left, tx);
+            const overlapY = Math.min(bottom, ty + data.tileHeight) - Math.max(top, ty);
             if (overlapX <= 0 || overlapY <= 0) continue;
             const restitution = clamp(rigid?.restitution, 0, 1, 0);
             if (overlapX < overlapY) {
-              const push = objectPos.x + object.width / 2 < tx + data.tileSize / 2 ? -overlapX : overlapX;
+              const push = objectPos.x + object.width / 2 < tx + data.tileWidth / 2 ? -overlapX : overlapX;
               object.x += push;
               if ((push < 0 && object.vx > 0) || (push > 0 && object.vx < 0)) object.vx = -object.vx * restitution;
               else object.vx = 0;
             } else {
-              const push = objectPos.y + object.height / 2 < ty + data.tileSize / 2 ? -overlapY : overlapY;
+              const push = objectPos.y + object.height / 2 < ty + data.tileHeight / 2 ? -overlapY : overlapY;
               object.y += push;
               if (push < 0) object.isGrounded = true;
               if ((push < 0 && object.vy > 0) || (push > 0 && object.vy < 0)) object.vy = -object.vy * restitution;
@@ -955,9 +1111,14 @@
     const options = maps.map(map => '<option value="' + escapeHtml(map.id) + '"' + (chosen && String(map.id) === String(chosen.id) ? ' selected' : '') + '>' + escapeHtml(map.name) + '</option>').join('');
     const data = chosen ? normalizeTilemapObject(chosen) : null;
     const palette = data ? data.palette.map(item => '<button type="button" class="' + (item.id === state.ui.brush ? 'active' : '') + '" style="background:' + item.color + '" title="' + escapeHtml(item.name) + '" data-palette-id="' + item.id + '"></button>').join('') : '';
-    return '<h2>Tilemap 編輯器</h2><p>以格狀圖塊建構地圖，支援多種圖塊色彩與獨立碰撞設定。Tilemap 會存進目前專案，並在匯出的 HTML 遊戲中一併呈現。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="new-tilemap">＋ 新增 Tilemap</button><select id="pc-tilemap-select">' + options + '</select><button class="pc-action" data-action="resize-tilemap" ' + (chosen ? '' : 'disabled') + '>調整尺寸</button></div>' + (chosen ? '<div class="pc-suite-grid"><div><canvas id="pc-tilemap-canvas" width="640" height="420"></canvas><div class="pc-palette">' + palette + '</div></div><div><div class="pc-field-grid"><label>欄數<input id="pc-tilemap-cols" type="number" min="1" max="256" value="' + data.columns + '"></label><label>列數<input id="pc-tilemap-rows" type="number" min="1" max="256" value="' + data.rows + '"></label><label>圖塊尺寸<input id="pc-tilemap-size" type="number" min="4" max="256" value="' + data.tileSize + '"></label></div><div class="pc-suite-row"><label><input id="pc-tilemap-solid" type="checkbox" checked> 碰撞啟用</label><label><input id="pc-tilemap-grid" type="checkbox" checked> 顯示格線</label></div><div class="pc-suite-row"><button class="pc-action" data-action="tilemap-erase">橡皮擦</button><button class="pc-action" data-action="tilemap-clear">清空圖層</button><button class="pc-action primary" data-action="tilemap-save">套用設定</button></div><div class="pc-note">圖塊：' + data.columns + ' × ' + data.rows + ' · ' + data.tileSize + ' px。點擊或拖曳格子即可繪製；紫色外框為編輯範圍。</div></div></div>' : '<div class="pc-empty">尚未建立 Tilemap。按「新增 Tilemap」開始繪製地圖。</div>');
+    const backgrounds = getBackgroundCandidates();
+    const reference = chosen ? findBackgroundForTilemap(chosen, data.backgroundTargetId) : null;
+    const backgroundOptions = '<option value="">自動尋找背景</option>' + backgrounds.map(item => '<option value="' + escapeHtml(item.id) + '"' + (data && data.backgroundTargetId === item.id ? ' selected' : '') + '>' + escapeHtml(item.name) + ' · ' + Math.round(item.width) + '×' + Math.round(item.height) + '</option>').join('');
+    const referenceText = reference
+      ? '參照背景：' + escapeHtml(reference.name) + ' · ' + Math.round(reference.width) + '×' + Math.round(reference.height) + ' px · 位置 (' + Math.round(reference.x) + ', ' + Math.round(reference.y) + ')'
+      : '沒有找到可用背景圖片或背景物件；仍可手動設定 Tilemap。';
+    return '<h2>Tilemap 編輯器</h2><p>圖塊可依場景背景的實際位置與尺寸自動貼合；預覽會把背景和 Tilemap 疊在一起，方便檢查邊界。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="new-tilemap">＋ 新增 Tilemap</button><select id="pc-tilemap-select">' + options + '</select><button class="pc-action" data-action="resize-tilemap" ' + (chosen ? '' : 'disabled') + '>調整尺寸</button></div>' + (chosen ? '<div class="pc-suite-row"><label>背景參照<select id="pc-tilemap-background">' + backgroundOptions + '</select></label><button class="pc-action primary" data-action="tilemap-fit-background" ' + (reference ? '' : 'disabled') + '>依背景自動對齊</button></div><div class="pc-suite-grid"><div><canvas id="pc-tilemap-canvas" width="640" height="420"></canvas><div class="pc-palette">' + palette + '</div></div><div><div class="pc-field-grid"><label>欄數<input id="pc-tilemap-cols" type="number" min="1" max="256" value="' + data.columns + '"></label><label>列數<input id="pc-tilemap-rows" type="number" min="1" max="256" value="' + data.rows + '"></label><label>圖塊尺寸<input id="pc-tilemap-size" type="number" min="4" max="256" step="0.1" value="' + data.tileSize.toFixed(2) + '"></label></div><div class="pc-suite-row"><label><input id="pc-tilemap-solid" type="checkbox" ' + (data.collisionEnabled ? 'checked' : '') + '> 碰撞啟用</label><label><input id="pc-tilemap-grid" type="checkbox" ' + (data.showGrid ? 'checked' : '') + '> 顯示格線</label></div><div class="pc-suite-row"><button class="pc-action" data-action="tilemap-erase">橡皮擦</button><button class="pc-action" data-action="tilemap-clear">清空圖層</button><button class="pc-action primary" data-action="tilemap-save">套用設定</button></div><div class="pc-note">' + referenceText + '<br>目前範圍：' + data.columns + ' × ' + data.rows + ' 格；單格 ' + data.tileWidth.toFixed(2) + ' × ' + data.tileHeight.toFixed(2) + ' px。自動對齊會保留既有圖塊內容。</div></div></div>' : '<div class="pc-empty">尚未建立 Tilemap。按「新增 Tilemap」開始繪製地圖。</div>');
   }
-
   function renderAudioTab() {
     const audioAssets = state.assets.filter(asset => asset.type === 'audio');
     const rows = audioAssets.map(asset => '<div class="pc-list-item" data-asset-id="' + escapeHtml(asset.id) + '"><div class="pc-copy"><b>' + escapeHtml(asset.name) + '</b><small>' + formatBytes(asset.size) + '</small></div><button class="pc-action primary" data-audio-action="sfx">播放音效</button><button class="pc-action" data-audio-action="music">設為 BGM</button></div>').join('');
@@ -1019,40 +1180,92 @@
     if (!canvas || !map) return;
     const data = normalizeTilemapObject(map);
     const ctx = canvas.getContext('2d');
-    const cell = Math.min(canvas.width / data.columns, canvas.height / data.rows);
+    const selectedBackgroundId = state.ui.root?.querySelector('#pc-tilemap-background')?.value || data.backgroundTargetId;
+    const background = findBackgroundForTilemap(map, selectedBackgroundId);
+    const mapPosition = global.getGlobalPos ? global.getGlobalPos(map) : { x: Number(map.x) || 0, y: Number(map.y) || 0 };
+    const bounds = {
+      left: background ? Math.min(background.x, mapPosition.x) : mapPosition.x,
+      top: background ? Math.min(background.y, mapPosition.y) : mapPosition.y,
+      right: background ? Math.max(background.x + background.width, mapPosition.x + map.width) : mapPosition.x + map.width,
+      bottom: background ? Math.max(background.y + background.height, mapPosition.y + map.height) : mapPosition.y + map.height
+    };
+    const worldWidth = Math.max(1, bounds.right - bounds.left);
+    const worldHeight = Math.max(1, bounds.bottom - bounds.top);
+    const padding = 18;
+    const scale = Math.max(0.001, Math.min((canvas.width - padding * 2) / worldWidth, (canvas.height - padding * 2) / worldHeight));
+    const offsetX = (canvas.width - worldWidth * scale) / 2 - bounds.left * scale;
+    const offsetY = (canvas.height - worldHeight * scale) / 2 - bounds.top * scale;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0b1115';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (background) {
+      const bx = offsetX + background.x * scale, by = offsetY + background.y * scale;
+      const bw = background.width * scale, bh = background.height * scale;
+      const previewImage = getBackgroundPreviewImage(background);
+      if (previewImage) ctx.drawImage(previewImage, bx, by, bw, bh);
+      else {
+        ctx.fillStyle = background.color || '#202a36';
+        ctx.fillRect(bx, by, bw, bh);
+      }
+      ctx.strokeStyle = 'rgba(114,190,220,.8)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, bw, bh);
+    }
+    const mapScreenX = offsetX + mapPosition.x * scale;
+    const mapScreenY = offsetY + mapPosition.y * scale;
+    const cellScreenWidth = data.tileWidth * scale;
+    const cellScreenHeight = data.tileHeight * scale;
     for (let row = 0; row < data.rows; row++) {
       for (let col = 0; col < data.columns; col++) {
         const id = data.cells[row * data.columns + col];
         const tile = data.palette.find(item => item.id === id);
-        const x = col * cell, y = row * cell;
-        ctx.fillStyle = tile ? tile.color : '#101820';
-        ctx.fillRect(x, y, cell, cell);
-        ctx.strokeStyle = '#263943';
-        ctx.strokeRect(x, y, cell, cell);
-        if (tile && tile.solid) {
-          ctx.fillStyle = 'rgba(0,0,0,.25)';
-          ctx.fillRect(x + cell * 0.7, y + cell * 0.7, cell * 0.2, cell * 0.2);
+        const x = mapScreenX + col * cellScreenWidth;
+        const y = mapScreenY + row * cellScreenHeight;
+        if (tile) {
+          ctx.fillStyle = tile.color;
+          ctx.fillRect(x, y, cellScreenWidth, cellScreenHeight);
+          if (tile.solid) {
+            ctx.fillStyle = 'rgba(0,0,0,.25)';
+            ctx.fillRect(x + cellScreenWidth * 0.7, y + cellScreenHeight * 0.7, cellScreenWidth * 0.2, cellScreenHeight * 0.2);
+          }
+        } else if (!background) {
+          ctx.fillStyle = '#101820';
+          ctx.fillRect(x, y, cellScreenWidth, cellScreenHeight);
         }
+        ctx.strokeStyle = background ? 'rgba(235,248,255,.42)' : '#263943';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cellScreenWidth, cellScreenHeight);
       }
     }
+    ctx.save();
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.strokeRect(mapScreenX, mapScreenY, data.columns * cellScreenWidth, data.rows * cellScreenHeight);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e7c8ff';
+    ctx.font = '11px Consolas';
+    ctx.fillText(map.name + ' · ' + data.columns + '×' + data.rows, mapScreenX + 3, Math.max(12, mapScreenY - 5));
+    ctx.restore();
+    state.ui.previewTransform = { mapScreenX, mapScreenY, cellScreenWidth, cellScreenHeight };
   }
 
   function paintTilemapAt(event) {
     const canvas = state.ui.root?.querySelector('#pc-tilemap-canvas');
     const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
-    if (!canvas || !map) return;
+    const transform = state.ui.previewTransform;
+    if (!canvas || !map || !transform) return;
     const data = normalizeTilemapObject(map);
     const rect = canvas.getBoundingClientRect();
-    const cell = Math.min(canvas.width / data.columns, canvas.height / data.rows);
-    const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width / cell);
-    const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height / cell);
+    const px = (event.clientX - rect.left) * canvas.width / Math.max(1, rect.width);
+    const py = (event.clientY - rect.top) * canvas.height / Math.max(1, rect.height);
+    const x = Math.floor((px - transform.mapScreenX) / transform.cellScreenWidth);
+    const y = Math.floor((py - transform.mapScreenY) / transform.cellScreenHeight);
     if (x < 0 || y < 0 || x >= data.columns || y >= data.rows) return;
     data.cells[y * data.columns + x] = state.ui.erase ? -1 : state.ui.brush;
     dirty();
     drawTilemapEditor();
   }
-
   function handleTilePointer(event) {
     if (event.target?.id !== 'pc-tilemap-canvas') return;
     if (event.type === 'pointerdown') {
@@ -1146,11 +1359,22 @@
     if (action === 'new-tilemap') {
       try {
         const map = createTilemap('Tilemap ' + (getTilemapObjects().length + 1), 80, 80, 20, 14, 24);
+        const background = findBackgroundForTilemap(map);
+        if (background) fitTilemapToBackground(map, background);
         state.ui.tilemapId = String(map.id);
+        dirty();
         renderTab();
       } catch (error) { alert(error.message); }
     }
     if (action === 'resize-tilemap') applyTilemapResize();
+    if (action === 'tilemap-fit-background') {
+      const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+      const targetId = state.ui.root.querySelector('#pc-tilemap-background')?.value || '';
+      const background = findBackgroundForTilemap(map, targetId);
+      const result = map && background ? fitTilemapToBackground(map, background) : null;
+      if (!result) alert('找不到有效背景，或背景尺寸太小，無法自動對齊。');
+      else { dirty(); renderTab(); }
+    }
     if (action === 'tilemap-erase') { state.ui.erase = true; renderTab(); }
     if (action === 'tilemap-clear') {
       const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
@@ -1242,6 +1466,14 @@
       importFiles(event.target.files).then(() => { event.target.value = ''; renderTab(); }).catch(error => alert(error.message));
     }
     if (event.target.id === 'pc-tilemap-select') { state.ui.tilemapId = event.target.value; state.ui.erase = false; renderTab(); }
+    if (event.target.id === 'pc-tilemap-background') {
+      const map = getTilemapObjects().find(item => String(item.id) === String(state.ui.tilemapId));
+      if (map) {
+        map.tilemapData.backgroundTargetId = event.target.value || '';
+        dirty();
+        renderTab();
+      }
+    }
     if (event.target.matches('[data-bus]')) {
       setBusVolume(event.target.dataset.bus, Number(event.target.value));
     }
@@ -1265,7 +1497,7 @@
     for (let y = 0; y < Math.min(rows, old.rows); y++) {
       for (let x = 0; x < Math.min(columns, old.columns); x++) next[y * columns + x] = old.cells[y * old.columns + x];
     }
-    map.tilemapData = Object.assign({}, old, { columns, rows, tileSize: size, cells: next });
+    map.tilemapData = Object.assign({}, old, { columns, rows, tileSize: size, tileWidth: size, tileHeight: size, cells: next });
     normalizeTilemapObject(map);
     dirty(); renderTab();
   }
@@ -1303,6 +1535,7 @@
 
   const API = {
     normalizeTilemapObject, createTilemap, getTilemapObjects, renderTilemaps, resolveTilemapCollisions, findGridPath,
+    getBackgroundCandidates, findBackgroundForTilemap, findTilemapGridFit, fitTilemapToBackground,
     addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
     createPrefab, instantiatePrefab, removePrefab, getPrefabs,
     getActionMap, setActionBinding, removeActionBinding,

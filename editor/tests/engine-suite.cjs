@@ -54,6 +54,28 @@ if (normalized.cells.length !== 2 || normalized.columns !== 2 || normalized.tile
 const path = suite.findGridPath(map, { x: 0, y: 0 }, { x: 0, y: 0 });
 if (!Array.isArray(path) || path.length !== 1) throw new Error('A* pathfinding did not return the reachable start/goal cell.');
 
+const background = {
+  id: 'background-1', name: '背景圖片', nodeType: 'shape_sprite',
+  x: 120, y: 70, width: 800, height: 450,
+  srcData: 'data:image/png;base64,AAAA'
+};
+const fittedMap = {
+  id: 'fit-map', name: 'Fitted Tilemap', nodeType: 'tilemap',
+  x: 0, y: 0, tilemapData: {
+    columns: 2, rows: 1, tileSize: 24,
+    palette: [{ id: 0, name: '地面', color: '#559966', solid: false }, { id: 1, name: '牆', color: '#667788', solid: true }],
+    cells: [0, 1], collisionEnabled: true
+  }
+};
+context.objects = [background, fittedMap];
+const backgroundCandidate = suite.findBackgroundForTilemap(fittedMap);
+if (!backgroundCandidate || backgroundCandidate.id !== background.id) throw new Error('Tilemap did not detect the scene background.');
+const fit = suite.fitTilemapToBackground(fittedMap, backgroundCandidate);
+if (!fit || Math.abs(fittedMap.x - 120) > 0.001 || Math.abs(fittedMap.y - 70) > 0.001) throw new Error('Tilemap did not align its world position to the background.');
+if (Math.abs(fittedMap.width - 800) > 0.001 || Math.abs(fittedMap.height - 450) > 0.001) throw new Error('Tilemap did not exactly match the background dimensions.');
+if (fittedMap.tilemapData.backgroundTargetId !== background.id || fittedMap.tilemapData.cells.length !== fittedMap.tilemapData.columns * fittedMap.tilemapData.rows) throw new Error('Tilemap background reference or cell resize was not preserved.');
+if (Math.abs(fittedMap.tilemapData.tileWidth / fittedMap.tilemapData.tileHeight - 1) > 0.03) throw new Error('Automatic tile sizing produced visibly stretched cells.');
+
 suite.addAssetData({ id: 'pixel-1', name: 'pixel.png', type: 'image', mime: 'image/png', size: 4, data: 'data:image/png;base64,AAAA' });
 if (suite.getAssets().length !== 1 || suite.getAssets()[0].name !== 'pixel.png') throw new Error('Asset import/metadata failed.');
 
@@ -78,7 +100,7 @@ if (!(bodyTarget.y > 0 && bodyTarget.vy > 0)) throw new Error('Rigid-body gravit
 
 const wallMap = {
   id: 'wall-map', name: 'WallMap', nodeType: 'tilemap', x: 0, y: 0,
-  tilemapData: { columns: 1, rows: 1, tileSize: 24, palette: [{ id: 1, name: '牆', color: '#666666', solid: true }], cells: [1], collisionEnabled: true }
+  tilemapData: { columns: 1, rows: 1, tileSize: 24, tileWidth: 24, tileHeight: 12, palette: [{ id: 1, name: '牆', color: '#666666', solid: true }], cells: [1], collisionEnabled: true }
 };
 const player = { id: 'player', nodeType: 'rect', name: 'Player', x: 4, y: 4, width: 10, height: 10, vx: 10, vy: 10 };
 const collider = { id: 'player-collider', parentId: 'player', nodeType: 'box_collider', isTrigger: false };
@@ -104,4 +126,4 @@ if (context.PlumeSave.has('highscore')) throw new Error('Persistent game save re
 const saved = suite.serialize();
 suite.load(saved);
 if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1 || suite.getPrefabs().length !== 1) throw new Error('Engine Suite serialization did not preserve assets, animations and prefabs.');
-console.log('PASS: Engine Suite assets, Tilemap/collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map and persistent game saves.');
+console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map and persistent game saves.');

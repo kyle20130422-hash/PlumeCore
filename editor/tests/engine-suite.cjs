@@ -64,7 +64,8 @@ const wallMap = {
 };
 const player = { id: 'player', nodeType: 'rect', name: 'Player', x: 4, y: 4, width: 10, height: 10, vx: 10, vy: 10 };
 const collider = { id: 'player-collider', parentId: 'player', nodeType: 'box_collider', isTrigger: false };
-const contacts = suite.resolveTilemapCollisions([player], [player, collider, wallMap]);
+const playerRigidBody = { id: 'player-rigidbody', parentId: 'player', nodeType: 'rigid_body', bodyType: 'dynamic', restitution: 0, enabled: true };
+const contacts = suite.resolveTilemapCollisions([player], [player, collider, playerRigidBody, wallMap]);
 if (contacts < 1 || (player.x === 4 && player.y === 4)) throw new Error('Tilemap solid collision did not resolve the overlap.');
 
 const saved = suite.serialize();

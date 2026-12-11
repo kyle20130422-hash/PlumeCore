@@ -4,6 +4,7 @@
   const HUB_DB = 'PlumeCoreHubWeb', HUB_STORE = 'settings';
   const ENGINE_DB = 'PlumeCoreBrowser', ENGINE_STORE = 'projects';
   const PROJECT_INDEX_KEY = 'projects-index-v1';
+  const PROJECT_RENAME_CHANNEL = typeof BroadcastChannel === 'function' ? new BroadcastChannel('PlumeCoreHubProjects') : null;
   const SUPABASE_CONFIG_KEY = 'supabase-config-v1';
   const state = { projects: [], selectedProjectId: null, client: null, user: null, config: null, cloud: [], toastTimer: 0 };
 
@@ -72,7 +73,8 @@
           if (!projectId) continue;
           const existing = byId.get(projectId);
           if (existing) {
-            existing.name = data.name || existing.name;
+            // Hub's project index is the authoritative name source. Older editor
+            // autosaves may still carry a stale data.name and must not undo a rename.
             existing.updatedAt = data.exportedAt || existing.updatedAt;
           } else {
             byId.set(projectId, {
@@ -110,6 +112,27 @@
     }
   }
   async function saveProjects() { await localSet(PROJECT_INDEX_KEY,state.projects); renderProjects(); updateStorage(); }
+  async function renameProject(projectId, nextName) {
+    const project = state.projects.find(item => item.id === projectId);
+    const name = String(nextName || '').trim();
+    if (!project || !name) return false;
+    project.name = name;
+    project.updatedAt = new Date().toISOString();
+    // Keep the engine JSON in sync so exports and editor restores use the new name.
+    try {
+      const raw = await readProjectData(projectId);
+      if (raw) {
+        const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        data.name = name;
+        data.exportedAt = project.updatedAt;
+        await writeProjectData(projectId, data);
+      }
+    } catch (error) { console.warn('專案名稱已更新，但引擎存檔名稱同步失敗：', error); }
+    await saveProjects();
+    PROJECT_RENAME_CHANNEL?.postMessage({ type: 'rename-project', projectId, name });
+    notify(`專案已重新命名為「${name}」。`);
+    return true;
+  }
   function setView(name) {
     $$('.nav-item').forEach(b => b.classList.toggle('active',b.dataset.view===name));
     $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
@@ -168,7 +191,7 @@
     const p = state.projects.find(x=>x.id===projectId); if (!p) return;
     const choice = prompt(`專案：${p.name}\n輸入 1 匯出 JSON、2 重新命名、3 同步到雲端、4 從 Hub 清單移除`,'1');
     if (choice==='1') exportProject(projectId).catch(e=>notify(e.message,'error'));
-    if (choice==='2') { const name=prompt('新的專案名稱：',p.name); if(name?.trim()){p.name=name.trim();p.updatedAt=new Date().toISOString();saveProjects().catch(e=>notify(e.message,'error'));} }
+    if (choice==='2') { const name=prompt('新的專案名稱：',p.name); if(name?.trim())renameProject(projectId,name).catch(e=>notify(e.message,'error')); }
     if (choice==='3') syncProject(projectId).catch(e=>notify(e.message,'error'));
     if (choice==='4' && confirm('從 Hub 清單移除？瀏覽器中既有的引擎存檔不會被刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId); if(state.selectedProjectId===projectId)state.selectedProjectId=state.projects[0]?.id||null;saveProjects().catch(e=>notify(e.message,'error')); }
   }

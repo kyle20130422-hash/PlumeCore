@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.7
+PlumeCore Web 1.4.8
 Engine: PlumeCore2D v12.1.0
-Hub: Web 1.4.7 (stable Hub without template library)
+Hub: Web 1.4.8 (stable Hub without template library)
 Builder: PlumeCore Builder 0.1.0 (Windows x64)
 Features: Browser editor, IndexedDB project storage, Supabase Google OAuth integration, manual cloud project sync, standalone HTML5 export, Windows EXE Builder (portable/NSIS/directory), PWA.

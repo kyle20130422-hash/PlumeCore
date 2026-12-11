@@ -6,6 +6,9 @@
   let runtimeScopeId = null;
   let includeGlobalInScope = true;
   let inactiveTickDepth = 0;
+  // Prevent a newly teleported actor from immediately activating an overlapping
+  // return portal at the destination. The lock clears as soon as it leaves portals.
+  const portalExitLocks = new Set();
   function isInactiveTick() { return inactiveTickDepth > 0; }
   function markDirty() { if (typeof markProjectDirty === 'function') markProjectDirty(); }
 
@@ -186,19 +189,44 @@
     return true;
   }
 
+  function hasMovementComponent(root) {
+    const stack = [root], visited = new Set();
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || visited.has(String(node.id))) continue;
+      visited.add(String(node.id));
+      if (['wasd', 'gravity', 'bounce'].includes(node.nodeType)) return true;
+      if (typeof getChildren === 'function') stack.push(...getChildren(node.id));
+    }
+    return false;
+  }
   function checkPortals() {
     // 非作用中房間的低頻模擬不得把玩家或物件切換到另一個作用中房間。
     if (isInactiveTick()) return;
     if (!Array.isArray(gameObjects)) return;
-    const roots = visibleObjects(gameObjects).filter(o => !o.__runtimeGenerated && o.parentId == null && (getChildren(o.id).some(c => ['wasd', 'gravity'].includes(c.nodeType))));
+    const roots = visibleObjects(gameObjects).filter(o => !o.__runtimeGenerated && o.parentId == null && hasMovementComponent(o));
     const portals = visibleObjects(gameObjects).filter(o => o.nodeType === 'room_portal' && o.parentId != null);
-    for (const portal of portals) {
-      const parent = findObject(portal.parentId); if (!parent || !portal.targetRoomId) continue;
+    const portalRects = portals.map(portal => {
+      const parent = findObject(portal.parentId);
+      if (!parent) return null;
       const p = typeof getGlobalPos === 'function' ? getGlobalPos(parent) : parent;
-      for (const actor of roots) {
-        if (actor.id === parent.id) continue;
-        const a = getGlobalPos(actor);
-        if (a.x < p.x + parent.width && a.x + actor.width > p.x && a.y < p.y + parent.height && a.y + actor.height > p.y) {
+      return { portal, parent, x: p.x, y: p.y, width: Number(parent.width) || 0, height: Number(parent.height) || 0 };
+    }).filter(Boolean);
+    for (const actor of roots) {
+      if (portalExitLocks.has(String(actor.id))) {
+        const a = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
+        const stillInsidePortal = portalRects.some(rect =>
+          a.x < rect.x + rect.width && a.x + actor.width > rect.x &&
+          a.y < rect.y + rect.height && a.y + actor.height > rect.y
+        );
+        if (stillInsidePortal) continue;
+        portalExitLocks.delete(String(actor.id));
+      }
+      for (const rect of portalRects) {
+        const { portal, parent } = rect;
+        if (!portal.targetRoomId || actor.id === parent.id) continue;
+        const a = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
+        if (a.x < rect.x + rect.width && a.x + actor.width > rect.x && a.y < rect.y + rect.height && a.y + actor.height > rect.y) {
           if (portal.transitionType === 'portal') {
             const destinationRoom = getRoom(portal.targetRoomId);
             if (!destinationRoom || (!destinationRoom.loaded && destinationRoom.loadingPolicy === 'manual')) continue;
@@ -206,6 +234,7 @@
             reassignObjectTree(actor, portal.targetRoomId);
             actor.x = Number(portal.destinationX) || 0;
             actor.y = Number(portal.destinationY) || 0;
+            portalExitLocks.add(String(actor.id));
             switchRoom(portal.targetRoomId);
             return;
           }

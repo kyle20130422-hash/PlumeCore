@@ -240,6 +240,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return false;
     }
     window.PlumeCoreSaveNow = () => saveAutoProjectSync(true);
+    if (HUB_PROJECT_ID && typeof BroadcastChannel === 'function') {
+      const hubProjectChannel = new BroadcastChannel('PlumeCoreHubProjects');
+      hubProjectChannel.addEventListener('message', event => {
+        const message = event.data;
+        if (!message || message.type !== 'rename-project' || String(message.projectId) !== HUB_PROJECT_ID || !String(message.name || '').trim()) return;
+        window.PlumeProjectMeta.name = String(message.name).trim();
+        markProjectDirty();
+        saveAutoProjectSync(true);
+        log(`Hub 已同步專案名稱：「${window.PlumeProjectMeta.name}」。`, 'sys');
+      });
+    }
     function setupAutoSave() {
       if (autoSaveTimer) clearInterval(autoSaveTimer);
       autoSaveTimer = setInterval(() => saveAutoProjectSync(false), 3000);
@@ -566,7 +577,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         gameObjects.forEach(obj => { if (!obj.roomId) obj.roomId = RoomSystem.activeRoomId(); });
         RoomSystem.syncSelector();
       }
-      window.PlumeProjectMeta = { name: data.name || '我的 PlumeCore 專案', iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
+      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
       if (typeof PlumeComponentSystem !== 'undefined') {
         // 匯入不同專案時必須完整替換 Action Map，不能殘留上一個專案的自訂按鍵。
         Object.keys(PlumeComponentSystem.actionMap).forEach(key => delete PlumeComponentSystem.actionMap[key]);

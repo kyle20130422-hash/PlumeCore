@@ -13,7 +13,7 @@ const sql = fs.readFileSync(path.join(root, 'supabase/migrations/202612100001_pl
 new vm.Script(hub, { filename: 'hub/app.js' });
 if (!webVersion || cacheVersion !== webVersion) throw new Error('Service worker cache version must match the current PlumeCore Web version.');
 if (!hubHtml.includes(`WEB ${webVersion}`) || !hubHtml.includes(`PlumeCore Hub Web ${webVersion}`)) throw new Error('Hub UI version labels must match the current Web version.');
-for (const token of ['signInWithOAuth', "provider:'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', '__PLUME_HUB_APP_READY__']) {
+for (const token of ['signInWithOAuth', "provider:'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__']) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration or recovery feature: ${token}`);
 }
 for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"']) {
@@ -23,5 +23,7 @@ if (/data-view="templates"|id="view-templates"|templateGrid|loadTemplateCatalog|
 if (!hubHtml.includes("document.addEventListener('click'")) throw new Error('Hub independent sidebar navigation fallback is missing.');
 if (!hubHtml.includes('supabase-js@2.120.0')) throw new Error('Supabase JS SDK must be pinned.');
 if (!core.includes("HUB_URL_PARAMS.get('project')")) throw new Error('Editor project ID URL bridge is missing.');
+if (!core.includes("HUB_PROJECT_NAME || data.name")) throw new Error('Editor must prefer the current Hub project name over stale autosave metadata.');
+if (!core.includes("rename-project") || !core.includes("hubProjectChannel")) throw new Error('Open editor tabs must receive live Hub project rename events.');
 if (!sql.includes('enable row level security') || !sql.includes('(select auth.uid()) = user_id')) throw new Error('Cloud project table must enforce row-level ownership.');
 console.log('PASS: Stable Hub core, sidebar navigation, IndexedDB project recovery, Google OAuth, cloud sync and RLS.');

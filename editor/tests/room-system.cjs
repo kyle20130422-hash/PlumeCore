@@ -3,27 +3,37 @@ const vm = require('node:vm');
 const source = fs.readFileSync(__dirname + '/../js/room-system.js', 'utf8');
 const rooms = [
   { id: 'room-a', name: 'A', offsetX: 0, offsetY: 0 },
-  { id: 'room-b', name: 'B', offsetX: 600, offsetY: 0 }
+  { id: 'room-b', name: 'B', offsetX: 600, offsetY: 0 },
+  { id: 'room-c', name: 'C', offsetX: 1200, offsetY: 0 }
 ];
-const actor = { id: 'player', parentId: null, nodeType: 'rect', roomId: 'room-a', x: 5, y: 5, width: 20, height: 20 };
-const movement = { id: 'player-wasd', parentId: 'player', nodeType: 'wasd' };
+const actor = { id: 'player', parentId: null, nodeType: 'rect', roomId: 'room-a', x: 5, y: 5, width: 20, height: 20, vx: 180, vy: -40, isGrounded: true, _prevJumpPressed: true };
+const rig = { id: 'player-rig', parentId: 'player', nodeType: 'rect', roomId: 'room-a' };
+const movement = { id: 'player-wasd', parentId: 'player-rig', nodeType: 'wasd', roomId: 'room-a' };
 const doorA = { id: 'door-a', parentId: null, nodeType: 'rect', roomId: 'room-a', x: 0, y: 0, width: 50, height: 50 };
 const portalA = { id: 'portal-a', parentId: 'door-a', nodeType: 'room_portal', roomId: 'room-a', targetRoomId: 'room-b', transitionType: 'portal', destinationX: 10, destinationY: 10 };
 const doorB = { id: 'door-b', parentId: null, nodeType: 'rect', roomId: 'room-b', x: 10, y: 10, width: 50, height: 50 };
 const portalB = { id: 'portal-b', parentId: 'door-b', nodeType: 'room_portal', roomId: 'room-b', targetRoomId: 'room-a', transitionType: 'portal', destinationX: 5, destinationY: 5 };
+const worldC = { id: 'world-c', parentId: null, nodeType: 'rect', roomId: 'room-c', x: 10, y: 20, width: 300, height: 200 };
+const worldBoundsC = { id: 'world-bounds-c', parentId: 'world-c', nodeType: 'world_bounds', roomId: 'room-c' };
 const context = {
-  console, Date, Set, Map, Math,
-  document: { getElementById: () => null },
-  gameObjects: [actor, movement, doorA, portalA, doorB, portalB],
+  console, Date, Set, Map, Math, document: { getElementById: () => null },
+  gameObjects: [actor, rig, movement, doorA, portalA, doorB, portalB, worldC, worldBoundsC],
+  events: [],
   findObject(id) { return context.gameObjects.find(item => String(item.id) === String(id)) || null; },
   getChildren(id) { return context.gameObjects.filter(item => String(item.parentId) === String(id)); },
   getGlobalPos(obj) {
-    let x = obj.x, y = obj.y, current = obj, guard = 0;
-    while (current.parentId && guard++ < 20) { current = context.findObject(current.parentId); if (!current) break; x += current.x; y += current.y; }
+    let x = Number(obj.x) || 0, y = Number(obj.y) || 0, current = obj, guard = 0;
+    while (current.parentId && guard++ < 20) {
+      current = context.findObject(current.parentId);
+      if (!current) break;
+      x += Number(current.x) || 0; y += Number(current.y) || 0;
+    }
     const room = context.RoomSystem.getRoom(obj.roomId);
-    return { x: x + (room?.offsetX || 0), y: y + (room?.offsetY || 0) };
+    return { x: x + (obj.isGlobal ? 0 : (room?.offsetX || 0)), y: y + (obj.isGlobal ? 0 : (room?.offsetY || 0)) };
   },
-  refreshHierarchy() {}, selectGameObject() {}, renderScene() {}, markProjectDirty() {}
+  __plumeOnRoomChanged(previous, next, detail) { context.events.push('camera:' + detail.reason + ':' + next.id); },
+  refreshHierarchy() { context.events.push('hierarchy'); }, selectGameObject() {},
+  renderScene() { context.events.push('render'); }, markProjectDirty() {}
 };
 context.window = context;
 vm.createContext(context);
@@ -31,13 +41,28 @@ vm.runInContext(source, context, { filename: 'room-system.js' });
 context.RoomSystem.load(rooms, 'room-a');
 context.RoomSystem.checkPortals();
 if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Player did not enter target room.');
-if (actor.roomId !== 'room-b' || actor.x !== 10 || actor.y !== 10) throw new Error('Player room assignment or destination coordinates were not applied.');
+if (actor.roomId !== 'room-b' || rig.roomId !== 'room-b' || movement.roomId !== 'room-b') throw new Error('Nested actor hierarchy was not reassigned.');
+if (actor.x !== 10 || actor.y !== 10) throw new Error('Destination coordinates were not applied.');
+if (actor.vx !== 0 || actor.vy !== 0 || actor.isGrounded || actor._prevJumpPressed) throw new Error('Portal did not clear stale movement state.');
+if (!context.events.includes('camera:portal:room-b')) throw new Error('Room-change camera callback did not receive portal transition.');
+if (context.events.indexOf('camera:portal:room-b') > context.events.indexOf('render')) throw new Error('New room rendered before camera synchronization.');
 context.RoomSystem.checkPortals();
-if (context.RoomSystem.activeRoomId() !== 'room-b' || actor.roomId !== 'room-b') throw new Error('Player immediately bounced back through an overlapping return portal.');
-actor.x = 100; actor.y = 100;
+if (context.RoomSystem.activeRoomId() !== 'room-b' || actor.roomId !== 'room-b') throw new Error('Player immediately bounced through paired portal.');
+actor.x = 100; actor.y = 100; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Leaving portal unexpectedly changed rooms.');
+actor.x = 15; actor.y = 15; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-a' || actor.roomId !== 'room-a') throw new Error('Return portal did not work after exiting and re-entering.');
+if (actor.x !== 5 || actor.y !== 5) throw new Error('Return coordinates were not applied.');
 context.RoomSystem.checkPortals();
-if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Leaving the portal trigger unexpectedly changed rooms.');
-actor.x = 15; actor.y = 15;
-context.RoomSystem.checkPortals();
-if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Return portal did not work after the player exited its destination trigger.');
-console.log('PASS: Room portal transitions, destination room assignment, paired-portal exit lock and return transition.');
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Return portal did not retain exit lock.');
+portalA.preserveVelocity = true;
+actor.x = 100; actor.y = 100; context.RoomSystem.checkPortals();
+actor.x = 15; actor.y = 15; actor.vx = 72; actor.vy = 18; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-b' || actor.vx !== 72 || actor.vy !== 18) throw new Error('preserveVelocity did not retain motion.');
+actor.x = 611; actor.y = 21; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-c' || actor.roomId !== 'room-c') throw new Error('Seamless transition did not enter nested destination world.');
+if (actor.x !== 11 || actor.y !== 21) throw new Error('Seamless transition changed actor global position.');
+context.RoomSystem.load(rooms, 'room-b');
+actor.roomId = 'room-b'; actor.x = 15; actor.y = 15; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Project load retained stale portal exit lock.');
+console.log('PASS: paired portals, nested actor reassignment, velocity handling, camera sync, nested seamless bounds and reload cleanup.');

@@ -1,2 +1,3 @@
-PlumeCore2D 12.1.0
-Engine Suite：資源庫、Tilemap 編輯／碰撞、關鍵影格動畫、音訊混音、2D 剛體／碰撞體、場景繪製圖層、事件匯流排、A* 格子尋路與效能 HUD；保留原命令、房間、UI、C++／WASM 材質、光照、後製與 PlumeCoreAI。
+PlumeCore2D 12.2.0
+最終穩定化：修正無自訂世界邊界房間的座標基準、切房鏡頭同步、傳送慣性殘留、巢狀無縫房間邊界；加入傳送速度保留選項與完整房間回歸測試。
+Engine Suite：資源庫、Tilemap 編輯／碰撞、關鍵影格動畫、音訊混音、2D 剛體／碰撞體、場景繪製圖層、事件匯流排、A* 格子尋路、效能 HUD、Prefab、Action Map 與持久化存檔；保留原命令、房間、UI、C++／WASM 材質、光照、後製與 PlumeCoreAI。

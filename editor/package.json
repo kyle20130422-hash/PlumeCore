@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.1.0",
+  "version": "12.2.0",
   "window": {
-    "title": "PlumeCore2D v11.5.0｜C++材質核心與細部幾何材質",
+    "title": "PlumeCore2D v12.2.0｜房間系統與最終穩定化",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

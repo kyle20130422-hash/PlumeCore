@@ -21,7 +21,7 @@
     audio: { label: '音效組件', category: '音訊', defaults: { volume: 1, loop: false, autoplay: false, srcData: '', assetId: '' } },
     rigid_body: { label: '2D 剛體', category: '物理', defaults: { bodyType: 'dynamic', mass: 1, gravityScale: 1, drag: 0.02, friction: 0.12, restitution: 0, velocityX: 0, velocityY: 0, enabled: true } },
     box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false } },
-    room_portal: { label: '房間傳送組件', category: '房間', defaults: { targetRoomId: '', transitionType: 'portal', destinationX: 0, destinationY: 0 } },
+    room_portal: { label: '房間傳送組件', category: '房間', defaults: { targetRoomId: '', transitionType: 'portal', destinationX: 0, destinationY: 0, preserveVelocity: false } },
     ui_canvas: { label: 'UI 畫布', category: 'UI', defaults: { width: 520, height: 340, designWidth: 520, designHeight: 340, inputEnabled: true, visible: true } },
     ui_panel: { label: 'UI 面板', category: 'UI', defaults: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 } },
     ui_text: { label: 'UI 文字', category: 'UI', defaults: { x: 20, y: 20, width: 180, height: 30, text: '文字標籤', fontSize: 18, color: '#ffffff', align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 } },
@@ -57,7 +57,7 @@
     audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox'], ['assetId', '資源 ID', 'text']],
     rigid_body: [['bodyType', '剛體類型', 'select', ['dynamic', 'static', 'kinematic']], ['mass', '質量', 'number'], ['gravityScale', '重力倍率', 'number'], ['drag', '阻尼', 'number'], ['friction', '摩擦力', 'number'], ['restitution', '彈性', 'number'], ['enabled', '啟用', 'checkbox']],
     box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox']],
-    room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number']],
+    room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
     ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']]],
     ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','text'],['fontSize','字體大小','number'],['color','文字顏色','color'],['align','對齊','select',['left','center','right']],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']]],
@@ -121,7 +121,16 @@
     }
     if (obj.nodeType === 'room_portal') {
       const note = document.createElement('div'); note.className = 'hint';
-      note.textContent = '目標房間可從上方房間清單取得 ID；傳送組件只在進入區域時生效。'; fields.appendChild(note);
+      const targetRoom = typeof RoomSystem !== 'undefined' ? RoomSystem.getRoom(obj.targetRoomId) : null;
+      if (!targetRoom) {
+        note.textContent = obj.targetRoomId
+          ? '目標房間 ID 不存在，請重新選擇目標房間。'
+          : '先選擇目標房間，再設定抵達座標。抵達 X/Y 是角色左上角在目標房間內的座標。';
+        note.style.color = '#e7b86a';
+      } else {
+        note.textContent = `抵達「${targetRoom.name}」的房間內座標 (${Number(obj.destinationX) || 0}, ${Number(obj.destinationY) || 0})；預設清除傳送前速度，避免慣性把角色推離落點。`;
+      }
+      fields.appendChild(note);
     }
   }
   function updateField(obj, key, type, value, checked) {

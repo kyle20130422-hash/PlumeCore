@@ -367,7 +367,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function getBoundRect() {
       const worlds = findAllWorlds();
       if (worlds.length === 0) {
-        return { x: 0, y: 0, width: canvas.width, height: canvas.height };
+        // 房間即使沒有自訂 world_bounds，也必須使用自己的世界座標偏移。
+        const offset = typeof RoomSystem !== 'undefined'
+          ? RoomSystem.getOffset(RoomSystem.activeRoomId())
+          : { x: 0, y: 0 };
+        return { x: Number(offset.x) || 0, y: Number(offset.y) || 0, width: canvas.width, height: canvas.height };
       }
       if (worlds.length === 1) return worlds[0];
       return getWorldsBoundingBox();
@@ -592,6 +596,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       refreshHierarchy();
       selectGameObject(null);
       cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
+      clampCamera();
       renderScene();
       if (!isGameMode) clearConsole();
       projectDirty = false;
@@ -1086,6 +1091,41 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
       return null;
     }
+
+    function focusGameCamera(target, component = null) {
+      if (!target) return false;
+      const pos = getGlobalPos(target);
+      const multiplier = Number(component?.cameraZoomMultiplier) || 1;
+      cameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, gameCameraZoom * multiplier));
+      const viewW = canvas.width / cameraZoom, viewH = canvas.height / cameraZoom;
+      cameraX = pos.x + (Number(target.width) || 0) / 2 - viewW / 2 + (parseFloat(component?.cameraOffsetX) || 0);
+      cameraY = pos.y + (Number(target.height) || 0) / 2 - viewH / 2 + (parseFloat(component?.cameraOffsetY) || 0);
+      clampCamera();
+      return true;
+    }
+
+    window.__plumeOnRoomChanged = (previousRoom, nextRoom, transition = {}) => {
+      if (isPlaying || isGameMode) {
+        const camera = findCameraFollow();
+        const target = camera?.target || transition.actor || null;
+        if (target) focusGameCamera(target, camera?.comp || null);
+        else {
+          const previousOffset = typeof RoomSystem !== 'undefined' ? RoomSystem.getOffset(previousRoom?.id) : { x: 0, y: 0 };
+          const nextOffset = typeof RoomSystem !== 'undefined' ? RoomSystem.getOffset(nextRoom?.id) : { x: 0, y: 0 };
+          cameraZoom = gameCameraZoom;
+          cameraX += (nextOffset.x || 0) - (previousOffset.x || 0);
+          cameraY += (nextOffset.y || 0) - (previousOffset.y || 0);
+          clampCamera();
+        }
+      } else {
+        // 編輯模式切換房間時，直接將新房間置中。
+        cameraZoom = editorCameraZoom;
+        const bounds = getBoundRect();
+        cameraX = bounds.x + (bounds.width - canvas.width / cameraZoom) / 2;
+        cameraY = bounds.y + (bounds.height - canvas.height / cameraZoom) / 2;
+        clampCamera();
+      }
+    };
 
     function init() {
       rebuildObjectIndex();

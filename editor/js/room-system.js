@@ -8,7 +8,13 @@
   let inactiveTickDepth = 0;
   // Prevent a newly teleported actor from immediately activating an overlapping
   // return portal at the destination. The lock clears as soon as it leaves portals.
-  const portalExitLocks = new Set();
+  const portalExitLocks = new Map();
+  const finite = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+  function overlaps(a, b) {
+    return a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 &&
+      a.x < b.x + b.width && a.x + a.width > b.x &&
+      a.y < b.y + b.height && a.y + a.height > b.y;
+  }
   function isInactiveTick() { return inactiveTickDepth > 0; }
   function markDirty() { if (typeof markProjectDirty === 'function') markProjectDirty(); }
 
@@ -21,6 +27,7 @@
     return getRoom(id);
   }
   function load(nextRooms, active) {
+    portalExitLocks.clear();
     if (Array.isArray(nextRooms) && nextRooms.length) {
       rooms = nextRooms.map((r, i) => ({
         id: String(r.id || `room-${i + 1}`), name: String(r.name || `房間 ${i + 1}`),
@@ -52,13 +59,21 @@
     const r = getRoom(roomId || currentId);
     return r ? { x: r.offsetX || 0, y: r.offsetY || 0 } : { x: 0, y: 0 };
   }
-  function switchRoom(id) {
+  function switchRoom(id, transition = {}) {
     const next = getRoom(id);
     if (!next) return false;
     const prev = getCurrentRoom();
     if (prev) prev.lifecycle = prev.loaded ? 'loaded-inactive' : 'unloaded';
     currentId = id;
     next.loaded = true; next.lifecycle = 'active';
+    const detail = transition && typeof transition === 'object'
+      ? transition
+      : { reason: typeof transition === 'string' ? transition : 'manual' };
+    // Synchronize camera before rendering to avoid showing the new room through the old room's viewport.
+    if (typeof global.__plumeOnRoomChanged === 'function') {
+      try { global.__plumeOnRoomChanged(prev, next, detail); }
+      catch (error) { global.console?.warn?.('房間切換鏡頭同步失敗：', error); }
+    }
     if (typeof refreshHierarchy === 'function') refreshHierarchy();
     if (typeof selectGameObject === 'function') selectGameObject(null);
     if (typeof renderScene === 'function') renderScene();
@@ -131,9 +146,12 @@
   }
   function reassignObjectTree(obj, roomId) {
     if (!obj) return;
-    const stack = [obj];
+    const stack = [obj], visited = new Set();
     while (stack.length) {
-      const current = stack.pop(); current.roomId = roomId;
+      const current = stack.pop();
+      if (!current || visited.has(String(current.id))) continue;
+      visited.add(String(current.id));
+      current.roomId = roomId;
       if (typeof getChildren === 'function') stack.push(...getChildren(current.id));
     }
     markDirty();
@@ -144,7 +162,10 @@
       if (bounds.nodeType !== 'world_bounds' || (bounds.roomId || rooms[0].id) !== room.id) continue;
       const parent = findObject(bounds.parentId);
       if (!parent) continue;
-      return { x: (room.offsetX || 0) + parent.x, y: (room.offsetY || 0) + parent.y, width: parent.width, height: parent.height };
+      const pos = typeof getGlobalPos === 'function'
+        ? getGlobalPos(parent)
+        : { x: (room.offsetX || 0) + finite(parent.x), y: (room.offsetY || 0) + finite(parent.y) };
+      return { x: pos.x, y: pos.y, width: Math.max(0, finite(parent.width)), height: Math.max(0, finite(parent.height)) };
     }
     return null;
   }
@@ -164,7 +185,7 @@
           reassignObjectTree(actor, candidate.id);
           actor.x = globalPos.x - (candidate.offsetX || 0);
           actor.y = globalPos.y - (candidate.offsetY || 0);
-          switchRoom(candidate.id);
+          switchRoom(candidate.id, { reason: 'seamless', actor });
           if (typeof log === 'function') log(`已無縫進入「${candidate.name}」。`, 'sys');
           return true;
         }
@@ -202,46 +223,49 @@
   }
   function checkPortals() {
     // 非作用中房間的低頻模擬不得把玩家或物件切換到另一個作用中房間。
-    if (isInactiveTick()) return;
-    if (!Array.isArray(gameObjects)) return;
+    if (isInactiveTick() || !Array.isArray(gameObjects)) return false;
     const roots = visibleObjects(gameObjects).filter(o => !o.__runtimeGenerated && o.parentId == null && hasMovementComponent(o));
+    const liveActorIds = new Set(roots.map(actor => String(actor.id)));
+    for (const id of portalExitLocks.keys()) if (!liveActorIds.has(id)) portalExitLocks.delete(id);
     const portals = visibleObjects(gameObjects).filter(o => o.nodeType === 'room_portal' && o.parentId != null);
     const portalRects = portals.map(portal => {
       const parent = findObject(portal.parentId);
       if (!parent) return null;
       const p = typeof getGlobalPos === 'function' ? getGlobalPos(parent) : parent;
-      return { portal, parent, x: p.x, y: p.y, width: Number(parent.width) || 0, height: Number(parent.height) || 0 };
-    }).filter(Boolean);
+      return { portal, parent, x: finite(p.x), y: finite(p.y), width: Math.max(0, finite(parent.width)), height: Math.max(0, finite(parent.height)) };
+    }).filter(rect => rect && rect.width > 0 && rect.height > 0);
     for (const actor of roots) {
-      if (portalExitLocks.has(String(actor.id))) {
-        const a = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
-        const stillInsidePortal = portalRects.some(rect =>
-          a.x < rect.x + rect.width && a.x + actor.width > rect.x &&
-          a.y < rect.y + rect.height && a.y + actor.height > rect.y
-        );
-        if (stillInsidePortal) continue;
-        portalExitLocks.delete(String(actor.id));
+      const actorId = String(actor.id);
+      const actorPos = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
+      const actorRect = { x: finite(actorPos.x), y: finite(actorPos.y), width: Math.max(0, finite(actor.width)), height: Math.max(0, finite(actor.height)) };
+      // 傳送後必須先完整離開目的房間的傳送區，才重新允許觸發。
+      if (portalExitLocks.has(actorId)) {
+        if (portalRects.some(rect => overlaps(actorRect, rect))) continue;
+        portalExitLocks.delete(actorId);
       }
       for (const rect of portalRects) {
         const { portal, parent } = rect;
-        if (!portal.targetRoomId || actor.id === parent.id) continue;
-        const a = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
-        if (a.x < rect.x + rect.width && a.x + actor.width > rect.x && a.y < rect.y + rect.height && a.y + actor.height > rect.y) {
-          if (portal.transitionType === 'portal') {
-            const destinationRoom = getRoom(portal.targetRoomId);
-            if (!destinationRoom || (!destinationRoom.loaded && destinationRoom.loadingPolicy === 'manual')) continue;
-            destinationRoom.loaded = true;
-            reassignObjectTree(actor, portal.targetRoomId);
-            actor.x = Number(portal.destinationX) || 0;
-            actor.y = Number(portal.destinationY) || 0;
-            portalExitLocks.add(String(actor.id));
-            switchRoom(portal.targetRoomId);
-            return;
-          }
+        if (actor.id === parent.id || !portal.targetRoomId) continue;
+        if (portal.transitionType && portal.transitionType !== 'portal') continue;
+        if (!overlaps(actorRect, rect)) continue;
+        const destinationId = String(portal.targetRoomId);
+        const destinationRoom = getRoom(destinationId);
+        if (!destinationRoom || (!destinationRoom.loaded && destinationRoom.loadingPolicy === 'manual')) continue;
+        destinationRoom.loaded = true;
+        reassignObjectTree(actor, destinationId);
+        actor.x = finite(portal.destinationX, 0);
+        actor.y = finite(portal.destinationY, 0);
+        if (portal.preserveVelocity !== true) {
+          actor.vx = 0; actor.vy = 0; actor.isGrounded = false; actor._prevJumpPressed = false;
+          actor._touchingWorld = false; actor._touchingWall = false;
+          actor._touchingWallNames?.clear?.();
         }
+        portalExitLocks.set(actorId, destinationId);
+        switchRoom(destinationId, { reason: 'portal', actor });
+        return true;
       }
     }
-    checkSeamlessTransitions(roots);
+    return checkSeamlessTransitions(roots);
   }
 
   global.RoomSystem = {

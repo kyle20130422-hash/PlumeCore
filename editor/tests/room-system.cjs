@@ -20,7 +20,7 @@ const context = {
   getGlobalPos(obj) {
     let x = obj.x, y = obj.y, current = obj, guard = 0;
     while (current.parentId && guard++ < 20) { current = context.findObject(current.parentId); if (!current) break; x += current.x; y += current.y; }
-    const room = this.RoomSystem.getRoom(obj.roomId);
+    const room = context.RoomSystem.getRoom(obj.roomId);
     return { x: x + (room?.offsetX || 0), y: y + (room?.offsetY || 0) };
   },
   refreshHierarchy() {}, selectGameObject() {}, renderScene() {}, markProjectDirty() {}

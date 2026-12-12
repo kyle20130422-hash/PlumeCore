@@ -48,3 +48,13 @@ body{display:grid;grid-template-columns:216px minmax(420px,1fr) 270px;overflow:h
 
 /* Anonymous display-name editor */
 .cloud-account-actions{display:flex;align-items:center;gap:8px;margin-left:auto}.top-actions [hidden],.cloud-account-actions [hidden]{display:none!important}.anonymous-name-label{display:flex;flex-direction:column;gap:7px;margin:14px 0;color:#9dafb8;font-size:10px}.anonymous-name-label input{height:38px;width:100%;padding:9px 10px;background:#10171c;border:1px solid #3b5966;border-radius:4px;color:var(--text);outline:none}.anonymous-name-label input:focus{border-color:#32b9c8;box-shadow:0 0 0 2px #32b9c822}.anonymous-name-modal .modal-note{min-height:36px}.cloud-account-actions .btn{white-space:nowrap}@media(max-width:680px){.cloud-account-actions{width:100%;margin-left:0}.top-actions [id="topEditAnonymousNameBtn"]{order:3}}
+
+/* Project engine type selector */
+.engine-type-picker{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0;padding:0;border:0;min-width:0}
+.engine-type-picker legend{grid-column:1/-1;margin-bottom:8px;color:#9dafb8;font-size:10px}
+.modal .engine-type-card{display:flex;flex-direction:row;align-items:flex-start;gap:9px;min-width:0;margin:0;padding:12px;border:1px solid #354852;border-radius:5px;background:#131c22;cursor:pointer}
+.engine-type-card:has(input:checked){border-color:#1b9fb1;background:#172b32;box-shadow:inset 0 0 0 1px #1b9fb144}
+.engine-type-card input{width:14px;min-width:14px;margin:2px 0 0;accent-color:#20bdc8}
+.engine-type-card span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.engine-type-card b{font-size:11px;color:#e0ecef}.engine-type-card small{font-size:9px;line-height:1.55;color:#879aa4}
+@media(max-width:520px){.engine-type-picker{grid-template-columns:1fr}}

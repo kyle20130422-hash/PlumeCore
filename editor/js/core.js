@@ -1,6 +1,7 @@
 const HUB_URL_PARAMS = new URLSearchParams(window.location.search);
 const HUB_PROJECT_ID = String(HUB_URL_PARAMS.get('project') || window.__PLUME_HUB_PROJECT_ID__ || '');
 const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
+const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     const ENGINE_VERSION = '12.2.4';
@@ -9,7 +10,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
     let isGameMode = !!startupProjectData;
     let embeddedProjectData = null;
-    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', iconData: '', lowLevelCode: '' };
+    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '' };
+    if (HUB_PROJECT_ID) window.PlumeProjectMeta.engineType = HUB_PROJECT_ENGINE_TYPE;
     if (HUB_PROJECT_NAME && (!window.PlumeProjectMeta.name || window.PlumeProjectMeta.name === '我的 PlumeCore 專案')) window.PlumeProjectMeta.name = HUB_PROJECT_NAME;
 
     function readEmbeddedGameData() {
@@ -146,6 +148,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       });
       return {
         name: window.PlumeProjectMeta?.name || '我的 PlumeCore 專案',
+        engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d',
         version: PROJECT_VERSION,
         exportedAt: new Date().toISOString(),
         rooms: typeof RoomSystem !== 'undefined' ? RoomSystem.serialize() : [],
@@ -582,7 +585,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         gameObjects.forEach(obj => { if (!obj.roomId) obj.roomId = RoomSystem.activeRoomId(); });
         RoomSystem.syncSelector();
       }
-      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
+      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', engineType: data.engineType === '3d' ? '3d' : '2d', iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
       if (typeof PlumeComponentSystem !== 'undefined') {
         // 匯入不同專案時必須完整替換 Action Map，不能殘留上一個專案的自訂按鍵。
         Object.keys(PlumeComponentSystem.actionMap).forEach(key => delete PlumeComponentSystem.actionMap[key]);
@@ -596,7 +599,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       selectedObjId = null;
       refreshHierarchy();
       selectGameObject(null);
-      if (window.PlumeCore3D) window.PlumeCore3D.load(data.threeDScene || null);
+      if (window.PlumeCore3D) {
+        window.PlumeCore3D.load(data.threeDScene || null);
+        window.PlumeCore3D.toggleMode?.(window.PlumeProjectMeta.engineType === '3d');
+      }
       cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
       clampCamera();
       renderScene();

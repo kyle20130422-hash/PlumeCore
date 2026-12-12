@@ -1,4 +1,4 @@
-PlumeCore Web 1.4.18
+PlumeCore Web 1.4.19
 Engine: PlumeCore2D v12.2.4
 PlumeCore3D: 0.2.0 (prototype; first-person / third-person / fixed camera modes)
 Hub: Web 1.4.18 (stable Hub without template library)

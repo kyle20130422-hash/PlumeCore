@@ -45,3 +45,9 @@ for (const id of ['editAnonymousNameBtn','topEditAnonymousNameBtn','anonymousNam
 if (hub.includes("prompt('輸入要顯示的匿名名稱")) throw new Error('Anonymous-name editing must use the Hub dialog, not a browser prompt.');
 if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');
+
+if (!hubHtml.includes('name="newProjectEngineType"') || !hubHtml.includes('value="2d"') || !hubHtml.includes('value="3d"')) throw new Error('New project dialog must offer both 2D and 3D engine types.');
+for (const token of ['function engineType(project)', 'function engineLabel(project)', "engineType:selectedType==='3d'?'3d':'2d'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
+  if (!hub.includes(token)) throw new Error('Hub project engine-type routing or persistence is missing: ' + token);
+}
+if (!hub.includes("$('#inspectorEngine').textContent = p && engineType(p) === '3d' ? 'PlumeCore3D' : 'PlumeCore2D'")) throw new Error('Project Inspector must display the selected engine.');

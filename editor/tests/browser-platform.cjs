@@ -55,3 +55,8 @@ assert.ok(core.includes('window.PlumeCore3D.load(data.threeDScene || null)'), '3
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
 assert.ok(platform.includes("threeDEngineVersion: '0.2.0'"), 'Browser platform metadata has the wrong 3D engine version.');
 console.log('PASS: PlumeCore browser platform integrity checks.');
+
+assert.ok(core.includes("HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d'"), 'Editor must read the Hub-selected engine type.');
+assert.ok(core.includes("engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d'"), 'Project JSON must persist its engine type.');
+assert.ok(core.includes("window.PlumeCore3D.toggleMode?.(window.PlumeProjectMeta.engineType === '3d')"), 'Restoring a project must activate the corresponding 2D or 3D workspace.');
+assert.ok(read('js/three-d-system.js').includes("engine=3d"), 'A newly created 3D project must open directly in the 3D workspace.');

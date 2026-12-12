@@ -179,13 +179,12 @@
     let objects = global.RoomSystem?.visibleObjects ? global.RoomSystem.visibleObjects(getObjects()) : getObjects();
     let player = choosePlayer(objects);
     if (!player) {
-      const cachedObjectCount = [...unloadedGroups.values()].reduce((sum, item) => sum + item.objectCount, 0);
       restoreAll();
       region = null;
       currentGroups.clear();
       currentMembership.clear();
       groupStates.clear();
-      stats = { ...emptyStats(), playerMissing: true, activeObjects: getObjects().length, offloadedObjects: Math.max(0, cachedObjectCount - [...unloadedGroups.values()].reduce((sum, item) => sum + item.objectCount, 0)) };
+      stats = { ...emptyStats(), playerMissing: true, activeObjects: getObjects().length };
       return stats;
     }
     region = makeRegion(player);

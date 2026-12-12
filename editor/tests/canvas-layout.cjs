@@ -36,7 +36,7 @@ function fitLogicalViewport(viewWidth, viewHeight, logicalWidth = 520, logicalHe
 for (const [viewWidth, viewHeight] of [[1920,1080],[390,844],[844,390],[1366,768]]) {
   const fit = fitLogicalViewport(viewWidth, viewHeight);
   assert.ok(fit.width <= viewWidth + 0.001 && fit.height <= viewHeight + 0.001, 'Export viewport must never crop the logical camera view.');
-  assert.ok(Math.abs(fit.width / fit.height - 520 / 340) < 0.000001, 'Export viewport must preserve the editor camera aspect ratio.');
+  assert.ok(Math.abs(fit.width / fit.height - 16 / 9) < 0.000001, 'Export viewport must preserve the 16:9 camera aspect ratio.');
 }
 const helperMatch = core.match(/function plumeExpandedViewportSize\([\s\S]*?\r?\n}\r?\n/);
 assert.ok(helperMatch, 'Expanded viewport helper source must be isolated.');
@@ -48,7 +48,8 @@ assert.equal(wide.height, 340, 'Wider displays must keep the original camera hei
 assert.ok(wide.width > 520, 'Wider displays must reveal more horizontal world space.');
 assert.equal(tall.width, 520, 'Taller displays must keep the original camera width.');
 assert.ok(tall.height > 340, 'Taller displays must reveal more vertical world space.');
-assert.ok(Math.abs(wide.width / wide.height - 1920 / 1080) < 0.01, 'Wide viewport should closely match the display ratio.');
-assert.ok(Math.abs(tall.width / tall.height - 1080 / 1920) < 0.01, 'Tall viewport should closely match the display ratio.');
+assert.ok(Math.abs(wide.width / wide.height - 16 / 9) < 0.000001, 'Base viewport should use an exact 16:9 aspect ratio.');
+assert.ok(Math.abs(wide.width - (340 * 16 / 9)) < 0.000001, 'A 340-unit camera height must produce a 604.444... logical width.');
+assert.ok(Math.abs(tall.width / tall.height - 1080 / 1920) < 0.000001, 'Tall displays must expand the logical view without distortion.');
 
 console.log('PASS: Canvas stage 尺寸不再逐幀自我縮小，來源／後處理／UI 畫布共用同一顯示矩形。');

@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "window": {
-    "title": "PlumeCore2D v12.2.2｜Tilemap 背景自動對齊",
+    "title": "PlumeCore2D v12.2.3｜傳送碰撞防誤觸",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

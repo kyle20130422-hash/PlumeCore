@@ -9,11 +9,24 @@
   // Prevent a newly teleported actor from immediately activating an overlapping
   // return portal at the destination. The lock clears as soon as it leaves portals.
   const portalExitLocks = new Map();
+  const portalTouchState = new Map();
+  const lastActorCenters = new Map();
   const finite = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
   function overlaps(a, b) {
     return a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 &&
       a.x < b.x + b.width && a.x + a.width > b.x &&
       a.y < b.y + b.height && a.y + a.height > b.y;
+  }
+  function containsPoint(rect, point) {
+    return !!rect && point.x >= rect.x && point.x <= rect.x + rect.width &&
+      point.y >= rect.y && point.y <= rect.y + rect.height;
+  }
+  function actorCenter(actor) {
+    const pos = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
+    return { x: finite(pos.x) + Math.max(0, finite(actor.width)) / 2, y: finite(pos.y) + Math.max(0, finite(actor.height)) / 2 };
+  }
+  function movedSince(previous, current) {
+    return !!previous && (Math.abs(current.x - previous.x) > 0.01 || Math.abs(current.y - previous.y) > 0.01);
   }
   function isInactiveTick() { return inactiveTickDepth > 0; }
   function markDirty() { if (typeof markProjectDirty === 'function') markProjectDirty(); }
@@ -29,6 +42,8 @@
   }
   function load(nextRooms, active) {
     portalExitLocks.clear();
+    portalTouchState.clear();
+    lastActorCenters.clear();
     if (Array.isArray(nextRooms) && nextRooms.length) {
       rooms = nextRooms.map((r, i) => ({
         id: String(r.id || `room-${i + 1}`), name: String(r.name || `房間 ${i + 1}`),
@@ -171,26 +186,38 @@
     return null;
   }
   function checkSeamlessTransitions(actors) {
+    const currentRoomRect = roomWorldRect(getCurrentRoom());
     for (const actor of actors) {
-      const globalPos = getGlobalPos(actor);
-      const centerX = globalPos.x + actor.width / 2;
-      const centerY = globalPos.y + actor.height / 2;
+      const actorId = String(actor.id);
+      const globalPos = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
+      const center = actorCenter(actor);
+      const previousCenter = lastActorCenters.get(actorId);
       const actorRoomId = actor.roomId || currentId;
+      if (!previousCenter) {
+        lastActorCenters.set(actorId, center);
+        continue;
+      }
+      const hasMoved = movedSince(previousCenter, center);
       for (const candidate of rooms) {
-        if (candidate.id === actorRoomId) continue;
+        if (candidate.id === actorRoomId || candidate.id === currentId) continue;
         if (!candidate.loaded && candidate.loadingPolicy === 'manual') continue;
         const rect = roomWorldRect(candidate);
-        if (!rect) continue;
-        if (centerX >= rect.x && centerX <= rect.x + rect.width && centerY >= rect.y && centerY <= rect.y + rect.height) {
-          candidate.loaded = true;
-          reassignObjectTree(actor, candidate.id);
-          actor.x = globalPos.x - (candidate.offsetX || 0);
-          actor.y = globalPos.y - (candidate.offsetY || 0);
-          switchRoom(candidate.id, { reason: 'seamless', actor });
-          if (typeof log === 'function') log(`已無縫進入「${candidate.name}」。`, 'sys');
-          return true;
+        if (!rect || !containsPoint(rect, center) || !hasMoved) continue;
+        if (currentRoomRect) {
+          if (containsPoint(currentRoomRect, center)) continue;
+        } else if (containsPoint(rect, previousCenter)) {
+          continue;
         }
+        candidate.loaded = true;
+        reassignObjectTree(actor, candidate.id);
+        actor.x = globalPos.x - (candidate.offsetX || 0);
+        actor.y = globalPos.y - (candidate.offsetY || 0);
+        lastActorCenters.set(actorId, actorCenter(actor));
+        switchRoom(candidate.id, { reason: 'seamless', actor });
+        if (typeof log === 'function') log(`已無縫進入「${candidate.name}」。`, 'sys');
+        return true;
       }
+      lastActorCenters.set(actorId, center);
     }
     return false;
   }
@@ -223,15 +250,23 @@
     return false;
   }
   function checkPortals() {
-    // 非作用中房間的低頻模擬不得把玩家或物件切換到另一個作用中房間。
     if (isInactiveTick() || !Array.isArray(gameObjects)) return false;
     const roots = visibleObjects(gameObjects).filter(o => !o.__runtimeGenerated && o.parentId == null && hasMovementComponent(o));
     const liveActorIds = new Set(roots.map(actor => String(actor.id)));
-    for (const id of portalExitLocks.keys()) if (!liveActorIds.has(id)) portalExitLocks.delete(id);
+    for (const id of new Set([...portalExitLocks.keys(), ...portalTouchState.keys(), ...lastActorCenters.keys()])) {
+      if (!liveActorIds.has(id)) {
+        portalExitLocks.delete(id);
+        portalTouchState.delete(id);
+        lastActorCenters.delete(id);
+      }
+    }
     const portals = visibleObjects(gameObjects).filter(o => o.nodeType === 'room_portal' && o.parentId != null);
     const portalRects = portals.map(portal => {
       const parent = findObject(portal.parentId);
       if (!parent) return null;
+      const portalRoomId = portal.roomId || rooms[0].id;
+      const parentRoomId = parent.roomId || rooms[0].id;
+      if (!portal.isGlobal && !parent.isGlobal && portalRoomId !== parentRoomId) return null;
       const p = typeof getGlobalPos === 'function' ? getGlobalPos(parent) : parent;
       return { portal, parent, x: finite(p.x), y: finite(p.y), width: Math.max(0, finite(parent.width)), height: Math.max(0, finite(parent.height)) };
     }).filter(rect => rect && rect.width > 0 && rect.height > 0);
@@ -239,16 +274,29 @@
       const actorId = String(actor.id);
       const actorPos = typeof getGlobalPos === 'function' ? getGlobalPos(actor) : actor;
       const actorRect = { x: finite(actorPos.x), y: finite(actorPos.y), width: Math.max(0, finite(actor.width)), height: Math.max(0, finite(actor.height)) };
-      // 傳送後必須先完整離開目的房間的傳送區，才重新允許觸發。
+      const currentContacts = new Set(portalRects
+        .filter(rect => actor.id !== rect.parent.id && overlaps(actorRect, rect))
+        .map(rect => String(rect.portal.id)));
+      const previousContacts = portalTouchState.get(actorId);
+      if (!previousContacts) {
+        portalTouchState.set(actorId, currentContacts);
+        lastActorCenters.set(actorId, actorCenter(actor));
+        continue;
+      }
       if (portalExitLocks.has(actorId)) {
-        if (portalRects.some(rect => overlaps(actorRect, rect))) continue;
+        if (currentContacts.size > 0) {
+          portalTouchState.set(actorId, currentContacts);
+          continue;
+        }
         portalExitLocks.delete(actorId);
       }
-      for (const rect of portalRects) {
-        const { portal, parent } = rect;
-        if (actor.id === parent.id || !portal.targetRoomId) continue;
-        if (portal.transitionType && portal.transitionType !== 'portal') continue;
-        if (!overlaps(actorRect, rect)) continue;
+      const enteredRect = portalRects.find(rect =>
+        currentContacts.has(String(rect.portal.id)) && !previousContacts.has(String(rect.portal.id))
+      );
+      portalTouchState.set(actorId, currentContacts);
+      if (enteredRect) {
+        const { portal } = enteredRect;
+        if (!portal.targetRoomId || (portal.transitionType && portal.transitionType !== 'portal')) continue;
         const destinationId = String(portal.targetRoomId);
         const destinationRoom = getRoom(destinationId);
         if (!destinationRoom || (!destinationRoom.loaded && destinationRoom.loadingPolicy === 'manual')) continue;
@@ -262,6 +310,7 @@
           actor._touchingWallNames?.clear?.();
         }
         portalExitLocks.set(actorId, destinationId);
+        lastActorCenters.set(actorId, actorCenter(actor));
         switchRoom(destinationId, { reason: 'portal', actor });
         return true;
       }

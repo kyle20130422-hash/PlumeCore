@@ -87,7 +87,7 @@
               description: '由瀏覽器引擎自動存檔重建',
               createdAt: data.exportedAt || new Date().toISOString(),
               updatedAt: data.exportedAt || new Date().toISOString(),
-              engineVersion: '12.2.2',
+              engineVersion: '12.2.3',
               recoveredFromAutosave: true
             });
             recoveredCount++;
@@ -158,7 +158,7 @@
     $('#inspectorProjectName').textContent = p ? p.name : '尚未選取專案';
     $('#inspectorProjectDescription').textContent = p ? (p.description || '尚未填寫專案簡介。') : '從專案清單選取項目，查看資訊與快速操作。';
     $('#inspectorEngine').textContent = 'PlumeCore2D';
-    $('#inspectorVersion').textContent = p ? 'v' + (p.engineVersion || '12.2.2') : 'v12.2.2';
+    $('#inspectorVersion').textContent = p ? 'v' + (p.engineVersion || '12.2.3') : 'v12.2.3';
     $('#inspectorUpdated').textContent = p ? dateLabel(p.updatedAt) : '—';
     $('#inspectorSaveState').textContent = p ? (p.cloudAt ? '已同步雲端' : '本機 IndexedDB') : '—';
     $('#inspectorOpenBtn').disabled = !p;
@@ -178,7 +178,7 @@
     if (state.selectedProjectId && !state.projects.some(p => p.id === state.selectedProjectId)) state.selectedProjectId = state.projects[0]?.id || null;
     $('#projectList').innerHTML = list.map(p => {
       const selected = p.id === state.selectedProjectId ? ' selected' : '';
-      return '<article class="project-row'+selected+'" data-id="'+escapeHtml(p.id)+'" tabindex="0"><div class="project-name"><div class="project-icon">PC</div><div class="project-copy"><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.description || '尚未填寫專案簡介')+'</small></div></div><div class="project-engine">PlumeCore2D v'+escapeHtml(p.engineVersion||'12.2.2')+'</div><div class="project-date">'+escapeHtml(dateLabel(p.updatedAt))+'</div><div class="project-size">'+escapeHtml(p.cloudAt ? '已同步雲端' : '本機')+'</div><div class="row-actions"><button class="open" data-action="open">開啟</button><button data-action="more">···</button></div></article>';
+      return '<article class="project-row'+selected+'" data-id="'+escapeHtml(p.id)+'" tabindex="0"><div class="project-name"><div class="project-icon">PC</div><div class="project-copy"><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.description || '尚未填寫專案簡介')+'</small></div></div><div class="project-engine">PlumeCore2D v'+escapeHtml(p.engineVersion||'12.2.3')+'</div><div class="project-date">'+escapeHtml(dateLabel(p.updatedAt))+'</div><div class="project-size">'+escapeHtml(p.cloudAt ? '已同步雲端' : '本機')+'</div><div class="row-actions"><button class="open" data-action="open">開啟</button><button data-action="more">···</button></div></article>';
     }).join('');
     $('#emptyState').hidden = state.projects.length !== 0;
     $('#projectList').hidden = state.projects.length === 0;
@@ -202,13 +202,13 @@
   async function createProject() {
     const name=$('#newProjectName').value.trim(), description=$('#newProjectDescription').value.trim();
     if(!name){notify('請輸入專案名稱。','error');return;}
-    const project={id:id(),name,description,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'12.2.2'};
+    const project={id:id(),name,description,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'12.2.3'};
     state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」。`); openEditor(project.id);
   }
   function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
   async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'12.2.2'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」。`); }
+  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'12.2.3'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」。`); }
 
   function loadConfig() {
     state.config = DEFAULT_SUPABASE_CONFIG;
@@ -362,7 +362,7 @@
   }
   async function syncProject(projectId) {
     await needCloud();const p=state.projects.find(x=>x.id===projectId);if(!p)throw new Error('找不到本機專案。');const raw=await readProjectData(projectId);if(!raw)throw new Error('專案尚未產生編輯器存檔。請先開啟專案，儲存後再同步。');
-    const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'12.2.2',project_data:data,updated_at:new Date().toISOString()};
+    const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'12.2.3',project_data:data,updated_at:new Date().toISOString()};
     const {error}=await state.client.from('plumecore_projects').upsert(payload,{onConflict:'user_id,project_id'});if(error)throw error;p.cloudAt=payload.updated_at;p.updatedAt=payload.updated_at;await saveProjects();await refreshCloud();notify(`「${p.name}」已同步到雲端。`);setStatus('雲端同步完成');
   }
   async function downloadCloudProject(projectId) {
@@ -371,7 +371,7 @@
 
 下載將覆蓋此瀏覽器中的專案存檔，建議先匯出 JSON 備份。
 
-確定繼續？`))return;}if(!local){local={id:projectId,name:data.name,description:data.description||'',createdAt:new Date().toISOString(),updatedAt:data.updated_at,engineVersion:'12.2.2',cloudAt:data.updated_at};state.projects.unshift(local);}else{local.name=data.name;local.description=data.description||'';local.updatedAt=data.updated_at;local.cloudAt=data.updated_at;}
+確定繼續？`))return;}if(!local){local={id:projectId,name:data.name,description:data.description||'',createdAt:new Date().toISOString(),updatedAt:data.updated_at,engineVersion:'12.2.3',cloudAt:data.updated_at};state.projects.unshift(local);}else{local.name=data.name;local.description=data.description||'';local.updatedAt=data.updated_at;local.cloudAt=data.updated_at;}
     await writeProjectData(projectId,data.project_data);await saveProjects();notify(`「${data.name}」已下載到本機。`);setStatus('已從雲端還原專案');
   }
   async function exportAll() { const out=[];for(const p of state.projects){let data=null;const raw=await readProjectData(p.id);if(raw)try{data=JSON.parse(raw)}catch(_){}out.push({meta:p,data});}downloadJson({format:'PlumeCore.HubExport',version:1,projects:out},'PlumeCore-Projects-Backup.json'); }

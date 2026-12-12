@@ -42,8 +42,15 @@ context.RoomSystem.load(rooms, 'room-a');
 let scopedRoom = null;
 context.RoomSystem.withRoom('room-b', () => { scopedRoom = context.RoomSystem.effectiveRoomId(); });
 if (scopedRoom !== 'room-b' || context.RoomSystem.effectiveRoomId() !== 'room-a') throw new Error('Inactive room scope did not restore its effective room ID.');
+// Starting inside a portal must not trigger. The actor must leave and re-enter.
 context.RoomSystem.checkPortals();
-if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Player did not enter target room.');
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Portal fired without a fresh contact entry.');
+context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Portal repeatedly fired while actor remained inside.');
+actor.x = 100; actor.y = 100; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Leaving a portal activated it unexpectedly.');
+actor.x = 5; actor.y = 5; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Entering a portal after leaving did not teleport.');
 if (actor.roomId !== 'room-b' || rig.roomId !== 'room-b' || movement.roomId !== 'room-b') throw new Error('Nested actor hierarchy was not reassigned.');
 if (actor.x !== 10 || actor.y !== 10) throw new Error('Destination coordinates were not applied.');
 if (actor.vx !== 0 || actor.vy !== 0 || actor.isGrounded || actor._prevJumpPressed) throw new Error('Portal did not clear stale movement state.');
@@ -66,6 +73,27 @@ actor.x = 611; actor.y = 21; context.RoomSystem.checkPortals();
 if (context.RoomSystem.activeRoomId() !== 'room-c' || actor.roomId !== 'room-c') throw new Error('Seamless transition did not enter nested destination world.');
 if (actor.x !== 11 || actor.y !== 21) throw new Error('Seamless transition changed actor global position.');
 context.RoomSystem.load(rooms, 'room-b');
-actor.roomId = 'room-b'; actor.x = 15; actor.y = 15; context.RoomSystem.checkPortals();
-if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Project load retained stale portal exit lock.');
-console.log('PASS: paired portals, nested actor reassignment, velocity handling, camera sync, nested seamless bounds and reload cleanup.');
+actor.roomId = 'room-b'; rig.roomId = 'room-b'; movement.roomId = 'room-b'; actor.x = 15; actor.y = 15;
+context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-b') throw new Error('Project load triggered a portal from an initial overlap.');
+actor.x = 100; actor.y = 100; context.RoomSystem.checkPortals();
+actor.x = 15; actor.y = 15; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'room-a') throw new Error('Portal state after project load was not re-armed by exit and re-entry.');
+
+const overlapRooms = [
+  { id: 'overlap-a', name: 'Overlap A', offsetX: 0, offsetY: 0 },
+  { id: 'overlap-b', name: 'Overlap B', offsetX: 0, offsetY: 0 }
+];
+const overlapWorldA = { id: 'overlap-world-a', parentId: null, nodeType: 'rect', roomId: 'overlap-a', x: 0, y: 0, width: 100, height: 100 };
+const overlapBoundsA = { id: 'overlap-bounds-a', parentId: 'overlap-world-a', nodeType: 'world_bounds', roomId: 'overlap-a' };
+const overlapWorldB = { id: 'overlap-world-b', parentId: null, nodeType: 'rect', roomId: 'overlap-b', x: 50, y: 0, width: 100, height: 100 };
+const overlapBoundsB = { id: 'overlap-bounds-b', parentId: 'overlap-world-b', nodeType: 'world_bounds', roomId: 'overlap-b' };
+context.gameObjects = [actor, rig, movement, overlapWorldA, overlapBoundsA, overlapWorldB, overlapBoundsB];
+actor.roomId = 'overlap-a'; rig.roomId = 'overlap-a'; movement.roomId = 'overlap-a'; actor.x = 60; actor.y = 20;
+context.RoomSystem.load(overlapRooms, 'overlap-a');
+context.RoomSystem.checkPortals();
+context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'overlap-a') throw new Error('Overlapping world bounds caused a spontaneous room switch.');
+actor.x = 110; context.RoomSystem.checkPortals();
+if (context.RoomSystem.activeRoomId() !== 'overlap-b' || actor.roomId !== 'overlap-b') throw new Error('Actor did not transition after leaving the active room bounds.');
+console.log('PASS: portal edge-entry, anti-repeat/anti-bounce locks, overlapping seamless bounds, nested actor reassignment, velocity handling, camera sync and reload cleanup.');

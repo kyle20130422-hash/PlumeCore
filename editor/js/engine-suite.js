@@ -282,12 +282,12 @@
     const list = objects || [];
     let contacts = 0;
     for (const object of list) {
-      if (!object || object.nodeType === 'tilemap' || object.visible === false) continue;
+      if (!object || object.nodeType === 'tilemap' || object.visible === false || object.objectType === 'Trigger') continue;
       const children = (allObjects || []).filter(child => String(child.parentId) === String(object.id));
       const rigid = children.find(child => child.nodeType === 'rigid_body');
       const legacyDynamic = children.some(child => ['gravity', 'wasd', 'bounce'].includes(child.nodeType));
       const dynamic = legacyDynamic || (!!rigid && rigid.bodyType !== 'static' && rigid.enabled !== false);
-      const collider = children.find(child => ['wall_collider', 'char_collider'].includes(child.nodeType) || (child.nodeType === 'box_collider' && !child.isTrigger));
+      const collider = children.find(child => !child.isTrigger && ['wall_collider', 'char_collider', 'box_collider'].includes(child.nodeType));
       if (!dynamic || !collider) continue;
       for (const map of maps) {
         const data = normalizeTilemapObject(map);

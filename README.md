@@ -9,6 +9,8 @@ PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 Pl
 - `editor/index.html`：PlumeCore2D v12.2.15 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 
+- Hub Web 1.4.33：新增面向搜尋引擎的公開首頁、SoftwareApplication 結構化資料、robots.txt 與 sitemap.xml；Hub／編輯器工作區設定為 noindex，Windows Builder 指南可獨立收錄。
+
 ## PlumeCore3D（開發中）
 
 - 3D 0.3.0 已由 Canvas 假透視替換成真正的 Three.js r187 WebGLRenderer；Three.js 核心以本機 vendor 檔案隨專案供應，使用 PerspectiveCamera、GPU Mesh、深度緩衝與陰影。

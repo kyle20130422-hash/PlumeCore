@@ -1,0 +1,28 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = __dirname + '/..';
+const core = fs.readFileSync(root + '/js/core.js', 'utf8');
+const room = fs.readFileSync(root + '/js/room-system.js', 'utf8');
+const components = fs.readFileSync(root + '/js/component-system.js', 'utf8');
+const engineSuite = fs.readFileSync(root + '/js/engine-suite.js', 'utf8');
+const html = fs.readFileSync(root + '/index.html', 'utf8');
+
+for (const type of ['Object', 'Player', 'Trigger']) {
+  assert.ok(html.includes('value="' + type + '"'), 'Inspector must offer the ' + type + ' object definition.');
+}
+assert.ok(core.includes("objectType: nodeType === 'rect' ? (String(name).toLowerCase() === 'player' ? 'Player' : 'Object') : undefined"), 'Rectangle main objects must receive a persistent Object/Player definition.');
+assert.ok(core.includes('function updateObjectDefinition()'), 'The main-object definition selector must persist changes.');
+assert.ok(core.includes('function ensureTriggerDefinition(obj)'), 'Trigger objects must create and enable their trigger-range components.');
+assert.ok(core.includes("collider.isTrigger = true"), 'Trigger collision box must be marked as a sensor.');
+assert.ok(core.includes("area.enabled = true"), 'Trigger definition must enable area detection.');
+assert.ok(core.includes("if (obj.objectType === 'Trigger') return;"), 'Trigger objects must be excluded from solid object collision resolution.');
+assert.ok(core.includes('window.getCollisionPolygon = getCollisionPolygon'), 'Trigger system must be able to query editable collision geometry.');
+assert.ok(core.includes('getCollisionPolygon(A.obj, { solidOnly: true })'), 'Solid collision resolution must use only solid colliders.');
+assert.ok(components.includes("global.PlumeShapeGeometry.sat(areaPolygon, otherPolygon)"), 'Trigger area detection must use editable collision polygons.');
+assert.ok(components.includes("['isTrigger', '僅觸發、不阻擋', 'checkbox']"), 'Collider Inspector must expose sensor/pass-through mode.');
+assert.ok(engineSuite.includes("object.objectType === 'Trigger'"), 'Trigger objects must also pass through Tilemap solid collision.');
+assert.ok(room.includes('function setObjectGlobalRooms(obj, roomIds)'), 'Global objects must support a selected set of visible rooms.');
+assert.ok(room.includes('obj.globalRoomIds'), 'Room visibility must be filtered by each global object room list.');
+assert.ok(html.includes('id="globalRoomScopeOptions"'), 'Inspector must show room checkboxes beneath the global-object toggle.');
+assert.ok(core.includes('RoomSystem.setObjectGlobalRooms(current, [...next])'), 'Room checkboxes must persist selected room visibility.');
+console.log('PASS: Object/Player/Trigger definitions, pass-through collision range and global room restrictions.');

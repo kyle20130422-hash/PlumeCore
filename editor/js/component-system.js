@@ -160,7 +160,8 @@
   // 這個預掃描必須在底層代碼與一般指令執行之前完成，才能讓按鍵組件真正取得優先權。
   function prepareKeyClaims() {
     claimedKeys.clear();
-    const objects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+    const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+    const objects = global.PlumeWorldStreaming?.filterSimulationObjects?.(visibleObjects) || visibleObjects;
     for (const comp of objects) {
       if (comp.nodeType !== 'key_trigger' || comp.enabled === false) continue;
       const parent = parentOf(comp);
@@ -176,7 +177,8 @@
   function tick(delta) {
     events.clear();
     prepareKeyClaims();
-    const objects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+    const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+    const objects = global.PlumeWorldStreaming?.filterSimulationObjects?.(visibleObjects) || visibleObjects;
 
     // 按鍵組件先行取得按鍵所有權，因此同一按鍵不會再觸發父節點的低優先度按鍵效果。
     for (const comp of objects) {

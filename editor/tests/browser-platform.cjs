@@ -28,6 +28,10 @@ assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Nat
 assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, json)'), 'Autosave does not write to IndexedDB.');
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
+assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
+assert.match(core, /const ENGINE_VERSION = '12\.2\.4'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12\.2\.4'/, 'Standalone export metadata is stale.');
+assert.match(html, /v12\.2\.4/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');

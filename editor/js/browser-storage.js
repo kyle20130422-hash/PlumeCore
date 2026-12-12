@@ -4,21 +4,58 @@
   const DB_NAME = 'PlumeCoreBrowser';
   const DB_VERSION = 1;
   const STORE_NAME = 'projects';
-  let databasePromise;
+  let databasePromise = null;
 
   function openDatabase() {
     if (!('indexedDB' in window)) return Promise.reject(new Error('此瀏覽器不支援 IndexedDB。'));
     if (!databasePromise) {
-      databasePromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error || new Error('無法開啟 PlumeCore 資料庫。'));
-        request.onblocked = () => reject(new Error('PlumeCore 資料庫正在被其他分頁更新，請關閉重複的編輯器分頁。'));
+      let settled = false;
+      let resolveOpen, rejectOpen;
+      const pending = new Promise((resolve, reject) => {
+        resolveOpen = resolve;
+        rejectOpen = reject;
       });
+      databasePromise = pending;
+      let request;
+      try {
+        request = indexedDB.open(DB_NAME, DB_VERSION);
+      } catch (error) {
+        if (databasePromise === pending) databasePromise = null;
+        rejectOpen(error);
+        return pending;
+      }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        // A blocked/failed open may have been replaced by a later retry.
+        if (settled || databasePromise !== pending) {
+          db.close?.();
+          return;
+        }
+        settled = true;
+        db.onversionchange = () => {
+          db.close();
+          if (databasePromise === pending) databasePromise = null;
+        };
+        resolveOpen(db);
+      };
+      request.onerror = () => {
+        if (settled) return;
+        settled = true;
+        if (databasePromise === pending) databasePromise = null;
+        rejectOpen(request.error || new Error('無法開啟 PlumeCore 資料庫。'));
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true;
+        if (databasePromise === pending) databasePromise = null;
+        rejectOpen(new Error('PlumeCore 資料庫正在被其他分頁更新，請關閉重複的編輯器分頁後重試。'));
+      };
+      // Attach a rejection observer while preserving the original rejection for callers.
+      pending.catch(() => {});
     }
     return databasePromise;
   }

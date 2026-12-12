@@ -1,20 +1,22 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.3 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.4 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
 - `welcome.html`：專案介紹頁。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.2.3 編輯器。
+- `editor/index.html`：PlumeCore2D v12.2.4 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 
 ## 瀏覽器編輯器
 
-- v12.2.3 Tilemap 背景對齊：依背景物件的世界座標與顯示尺寸自動選擇格數與單格寬高；編輯預覽同步顯示背景圖片與圖塊，並保留既有繪製內容。
-- v12.2.3 低頻房間隔離：非活動房間使用自己的座標邊界，模擬結束後還原主房間攝影機縮放。
+- v12.2.4 最終穩定化：修正 IndexedDB 暫時開啟失敗後無法重試的問題，並在資料庫版本變更時釋放舊連線；同步修正執行階段與獨立遊戲匯出版本資訊。
 
-- v12.2.3 房間穩定化：各房間使用自己的預設世界座標；切房與傳送即時同步攝影機；傳送預設清除殘留速度，並保護重疊門口與巢狀角色階層。
+- v12.2.4 Tilemap 背景對齊：依背景物件的世界座標與顯示尺寸自動選擇格數與單格寬高；編輯預覽同步顯示背景圖片與圖塊，並保留既有繪製內容。
+- v12.2.4 低頻房間隔離：非活動房間使用自己的座標邊界，模擬結束後還原主房間攝影機縮放。
+
+- v12.2.4 房間穩定化：各房間使用自己的預設世界座標；切房與傳送即時同步攝影機；傳送預設清除殘留速度，並保護重疊門口與巢狀角色階層。
 - 場景層級、組件、房間、命令、低程式碼、材質、光照、後處理、細部幾何、PlumeCoreAI 與 v12 Engine Suite（資源、Tilemap、動畫、音訊、剛體、圖層、事件、尋路、Profiler、Prefab、Action Map、持久化存檔）。
 - 專案 JSON 匯入／下載與 IndexedDB 自動儲存。
 - 匯出單檔 HTML5 遊戲，或輸出 Windows Builder 使用的建置輸入檔。
@@ -32,13 +34,13 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.15：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.16：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；登入後 Hub 預設顯示匿名名稱，並可自訂跨裝置同步的匿名顯示名稱；不顯示 Google 個人名稱或電子郵件。雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。
 
 ## Google 登入與雲端同步設定
-Hub Web 1.4.15 已內建 Supabase Project URL 與 Publishable Key，啟用後不必再於每台瀏覽器貼上金鑰。雲端專案資料表已建立並啟用 RLS，每個 Google 帳號只能存取自己的資料。
+Hub Web 1.4.16 已內建 Supabase Project URL 與 Publishable Key，啟用後不必再於每台瀏覽器貼上金鑰。雲端專案資料表已建立並啟用 RLS，每個 Google 帳號只能存取自己的資料。
 
 首次啟用仍須在 Google Cloud 建立 OAuth Web Client，並將 Client ID / Client Secret 設定到 Supabase Auth → Google Provider。Google Client Secret 只能放在 Supabase Dashboard，不可提交 GitHub。完整操作步驟與必要網址請看 `hub/README.md`。
 

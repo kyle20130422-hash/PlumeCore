@@ -45,7 +45,7 @@ assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is 
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
 assert.ok(platform.includes('匯出瀏覽器版 ZIP') && platform.includes('data-export-browser-zip'), 'Multi-file browser ZIP export must be available in the export center.');
 assert.ok(platform.includes('buildBrowserZip') && platform.includes('data/project-data.js'), 'Browser ZIP must contain an independent project bootstrap and JS modules.');
-assert.ok(platform.includes("new CompressionStream('deflate-raw')") && platform.includes("new CompressionStream('deflate')"), 'Browser ZIP must use native DEFLATE compression with a compatible fallback.');
+assert.ok(platform.includes("run('deflate-raw')") && platform.includes("run('deflate')"), 'Browser ZIP must use native DEFLATE compression with a compatible fallback.');
 assert.ok(platform.includes('function nestBrowserZipEntries(entries, folderName)') && platform.includes('nestBrowserZipEntries(entries, projectName)'), 'Browser ZIP must wrap all game files inside one project-named folder.');
 assert.ok(platform.includes('dataset?.plumeLogicalWidth') && platform.includes('zipCanvas.setAttribute'), 'Exports must preserve logical camera dimensions after the canvas backing store becomes high resolution.');
 assert.ok(platform.includes('assets/plumecore.png') && platform.includes('css/editor.css'), 'Browser ZIP must include local image and CSS resources.');

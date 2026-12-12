@@ -11,11 +11,15 @@ for (const type of ['Object', 'Player', 'Trigger']) {
   assert.ok(html.includes('value="' + type + '"'), 'Inspector must offer the ' + type + ' object definition.');
 }
 assert.ok(html.includes('js/world-streaming-system.js'), 'Editor must load the large-world streaming manager.');
+assert.ok(html.includes('id="mouseCursorPanel"'), 'Mouse cursor settings must be accessible from the viewport toolbar.');
 assert.ok(core.includes('worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null'), 'World streaming settings must persist with the project.');
+assert.ok(core.includes('mouseCursorSettings: normalizeMouseCursorSettings(mouseCursorSettings)'), 'Mouse cursor settings must persist with the project.');
 assert.ok(core.includes('window.PlumeWorldStreaming?.update?.()'), 'The runtime loop must update the Player-centred loading region.');
 assert.ok(core.includes("objectType: nodeType === 'rect' ? (String(name).toLowerCase() === 'player' ? 'Player' : 'Object') : undefined"), 'Rectangle main objects must receive a persistent Object/Player definition.');
 assert.ok(core.includes('function updateObjectDefinition()'), 'The main-object definition selector must persist changes.');
 assert.ok(core.includes('function ensureTriggerDefinition(obj)'), 'Trigger objects must create and enable their trigger-range components.');
+assert.ok(components.includes('click_teleport:'), 'Click teleport must be registered as a component.');
+assert.ok(core.includes('executeClickTeleport(component, obj)'), 'Click teleport must be triggered by a left click on the parent object.');
 assert.ok(core.includes("if (obj.objectType === 'Trigger') ensureTriggerDefinition(obj)"), 'Existing saved Trigger objects must re-create their managed sensor components when selected.');
 assert.ok(core.includes("triggerHint.style.display = next === 'Trigger' ? 'block' : 'none'"), 'The Trigger collision-range hint must follow the selected item definition.');
 assert.ok(core.includes("options.solidOnly || obj.objectType !== 'Trigger'"), 'Trigger sensor geometry must not replace a Player/Object solid collider when both exist.');
@@ -29,6 +33,7 @@ assert.ok(components.includes("global.PlumeShapeGeometry.sat(areaPolygon, otherP
 assert.ok(components.includes("['isTrigger', '僅觸發、不阻擋', 'checkbox']"), 'Collider Inspector must expose sensor/pass-through mode.');
 assert.ok(engineSuite.includes("object.objectType === 'Trigger'"), 'Trigger objects must also pass through Tilemap solid collision.');
 assert.ok(room.includes('function setObjectGlobalRooms(obj, roomIds)'), 'Global objects must support a selected set of visible rooms.');
+assert.ok(room.includes('function teleportActor(actor, destination = {})'), 'RoomSystem must expose a reusable actor teleport API.');
 assert.ok(room.includes('obj.globalRoomIds'), 'Room visibility must be filtered by each global object room list.');
 assert.ok(html.includes('id="globalRoomScopeGroup" style="display:flex;"'), 'Room-scope settings must remain visible instead of being hidden until global mode is enabled.');
 assert.ok(html.includes('id="globalRoomScopeOptions"'), 'Inspector must provide a room checkbox list beneath the global-object toggle.');

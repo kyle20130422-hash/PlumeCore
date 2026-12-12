@@ -1086,8 +1086,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function getCollisionPolygon(obj, options = {}) {
       const colliders = getChildren(obj.id).filter(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
-      const collider = options.solidOnly
-        ? colliders.find(c => !c.isTrigger)
+      const collider = options.solidOnly || obj.objectType !== 'Trigger'
+        ? (colliders.find(c => !c.isTrigger) || colliders[0])
         : (colliders.find(c => c.isTrigger) || colliders[0]);
       let shape = collider?.customShape || null;
       if (!shape && Array.isArray(obj.detailShapes) && obj.detailShapes.length && window.PlumeShapeGeometry) {
@@ -2048,7 +2048,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
       }
       const editButton = document.getElementById('editTriggerColliderBtn');
+      const triggerHint = document.getElementById('triggerColliderHint');
       if (editButton) editButton.style.display = next === 'Trigger' ? 'block' : 'none';
+      if (triggerHint) triggerHint.style.display = next === 'Trigger' ? 'block' : 'none';
       markProjectDirty();
       refreshHierarchy();
       renderScene();

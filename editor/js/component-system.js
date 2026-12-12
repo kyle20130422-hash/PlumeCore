@@ -58,8 +58,8 @@
     object_pool: [['poolName', '物件池名稱', 'text'], ['capacity', '容量', 'number']],
     audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox'], ['assetId', '資源 ID', 'text']],
     rigid_body: [['bodyType', '剛體類型', 'select', ['dynamic', 'static', 'kinematic']], ['mass', '質量', 'number'], ['gravityScale', '重力倍率', 'number'], ['drag', '阻尼', 'number'], ['friction', '摩擦力', 'number'], ['restitution', '彈性', 'number'], ['enabled', '啟用', 'checkbox']],
-    wall_collider: [['friction', '表面摩擦力', 'number']],
-    char_collider: [['friction', '表面摩擦力', 'number']],
+    wall_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
+    char_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
     box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
     room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
@@ -215,14 +215,21 @@
       }
       if (comp.nodeType === 'trigger_area') {
         const area = parent;
-        const candidates = objects.filter(other => other.parentId == null && other.id !== area?.id && other.id !== comp.id);
+        const candidates = objects.filter(other => other.parentId == null && other.id !== area?.id && other.id !== comp.id && other.objectType !== 'Trigger');
         const nowInside = new Set();
         if (area && comp.enabled) {
-          const areaPos = typeof getGlobalPos === 'function' ? getGlobalPos(area) : area;
+          const areaPolygon = global.getCollisionPolygon?.(area);
           for (const other of candidates) {
-            const pos = typeof getGlobalPos === 'function' ? getGlobalPos(other) : other;
-            const overlap = pos.x < areaPos.x + area.width && pos.x + other.width > areaPos.x &&
-              pos.y < areaPos.y + area.height && pos.y + other.height > areaPos.y;
+            let overlap = false;
+            const otherPolygon = global.getCollisionPolygon?.(other);
+            if (areaPolygon?.length >= 3 && otherPolygon?.length >= 3 && global.PlumeShapeGeometry?.sat) {
+              overlap = !!global.PlumeShapeGeometry.sat(areaPolygon, otherPolygon);
+            } else {
+              const areaPos = typeof getGlobalPos === 'function' ? getGlobalPos(area) : area;
+              const pos = typeof getGlobalPos === 'function' ? getGlobalPos(other) : other;
+              overlap = pos.x < areaPos.x + area.width && pos.x + other.width > areaPos.x &&
+                pos.y < areaPos.y + area.height && pos.y + other.height > areaPos.y;
+            }
             if (overlap) nowInside.add(String(other.id));
           }
         }

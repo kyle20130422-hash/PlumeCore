@@ -96,4 +96,27 @@ context.RoomSystem.checkPortals();
 if (context.RoomSystem.activeRoomId() !== 'overlap-a') throw new Error('Overlapping world bounds caused a spontaneous room switch.');
 actor.x = 110; context.RoomSystem.checkPortals();
 if (context.RoomSystem.activeRoomId() !== 'overlap-b' || actor.roomId !== 'overlap-b') throw new Error('Actor did not transition after leaving the active room bounds.');
-console.log('PASS: portal edge-entry, anti-repeat/anti-bounce locks, overlapping seamless bounds, nested actor reassignment, velocity handling, camera sync and reload cleanup.');
+
+// Global objects may be limited to a checked subset of rooms; child objects inherit the same scope.
+const globalRoot = { id: 'global-root', parentId: null, nodeType: 'rect', roomId: 'room-a', isGlobal: false };
+const globalChild = { id: 'global-child', parentId: 'global-root', nodeType: 'wall_collider', roomId: 'room-a', isGlobal: false };
+context.gameObjects = [globalRoot, globalChild];
+context.RoomSystem.load(rooms, 'room-a');
+context.RoomSystem.setObjectGlobal(globalRoot, true);
+if (!globalRoot.isGlobal || !globalChild.isGlobal || globalRoot.globalRoomIds !== null) throw new Error('Enabling global state did not propagate to the object tree.');
+context.RoomSystem.setObjectGlobalRooms(globalRoot, ['room-a', 'room-c']);
+if (JSON.stringify(globalRoot.globalRoomIds) !== JSON.stringify(['room-a', 'room-c']) || JSON.stringify(globalChild.globalRoomIds) !== JSON.stringify(['room-a', 'room-c'])) throw new Error('Global room selection did not propagate to descendants.');
+if (!context.RoomSystem.visible(globalRoot)) throw new Error('Global object should be visible in an assigned active room.');
+context.RoomSystem.switchRoom('room-b');
+if (context.RoomSystem.visible(globalRoot)) throw new Error('Global object appeared in a room that was not selected.');
+context.RoomSystem.switchRoom('room-c');
+if (!context.RoomSystem.visible(globalRoot)) throw new Error('Global object was hidden from a selected room.');
+let scopedVisible = false;
+context.RoomSystem.withRoom('room-b', () => { scopedVisible = context.RoomSystem.visible(globalRoot); }, true);
+if (scopedVisible) throw new Error('Global object leaked into an inactive room outside its selected room list.');
+context.RoomSystem.withRoom('room-c', () => { scopedVisible = context.RoomSystem.visible(globalRoot); }, true);
+if (!scopedVisible) throw new Error('Global object was omitted from its assigned inactive room scope.');
+const inherited = { id: 'new-global-child', parentId: null };
+context.RoomSystem.applyNewObject(inherited, globalRoot.id);
+if (!inherited.isGlobal || JSON.stringify(inherited.globalRoomIds) !== JSON.stringify(['room-a', 'room-c'])) throw new Error('New children did not inherit global room visibility settings.');
+console.log('PASS: portals, seamless transitions, nested actor reassignment, velocity handling, camera sync and per-room global visibility.');

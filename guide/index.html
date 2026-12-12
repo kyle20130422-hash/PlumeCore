@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.3.0 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.3.1 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,9 +69,9 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.3.0</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.3.1</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
-<tr><td>PlumeCore Hub Web</td><td>1.4.35</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
+<tr><td>PlumeCore Hub Web</td><td>1.4.36</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
@@ -107,7 +107,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <tr><td>Player</td><td>玩家角色的語意定義；通常與移動、重力、跳躍、生命及碰撞組件搭配。</td></tr>
 <tr><td>Trigger</td><td>感應物件。主矩形物件指定為 Trigger 後，自動建立可編輯的感應碰撞範圍；感應只偵測、不阻擋。</td></tr>
 </table>
-<p>編輯器支援矩形主物件、子矩形、子文字、子圖片及父子階層。細部編輯器可加入方塊、圓形和三角形等幾何，為每個圖形分別指定尺寸、位置、顏色、圖片外觀及材質。</p>
+<p>編輯器支援矩形主物件、子矩形、子文字、子圖片及父子階層。子文字可在文字欄位直接按 Enter 換行，也可依文字框寬度自動折行；Inspector 可調整文字框寬高、字體大小及文字顏色。UI 文字同樣支援多行輸入、自動折行與顏色選擇。細部編輯器可加入方塊、圓形和三角形等幾何，為每個圖形分別指定尺寸、位置、顏色、圖片外觀及材質。</p>
 <h3>節點常見屬性</h3>
 <ul><li>名稱、X／Y 座標、寬度、高度與顏色。</li><li>父節點 ID、子節點、顯示狀態及場景階層。</li><li>外觀圖片／影片、圖片呈現方式、取色及顏色替換。</li><li>碰撞輪廓與外觀是不同資料；改變圖片或材質不會自動改寫既有碰撞輪廓。</li></ul>
 <h3>全域物件</h3>
@@ -238,7 +238,7 @@ PlumeSave.keys()</pre>
 <table><tr><th>UI 節點</th><th>功能</th></tr>
 <tr><td>UI Canvas</td><td>UI 設計寬高、顯示狀態、是否接收輸入。</td></tr>
 <tr><td>UI Panel</td><td>面板背景、邊框、圓角、不透明度、錨點與 Z Index。</td></tr>
-<tr><td>UI Text</td><td>文字內容、字體大小、顏色、對齊與錨點。</td></tr>
+<tr><td>UI Text</td><td>多行文字、寬度自動折行、字體大小、文字顏色、對齊與錨點。</td></tr>
 <tr><td>UI Button</td><td>可點擊按鈕，可發送事件或執行顯示切換、計時器控制與數值修改等動作。</td></tr>
 <tr><td>UI Timer</td><td>倒數／正向計時、啟動狀態與完成事件。</td></tr>
 <tr><td>UI Health Bar</td><td>顯示指定生命目標的目前生命與最大值。</td></tr>
@@ -339,7 +339,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.35 · 2D Engine 12.3.0 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.36 · 2D Engine 12.3.1 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

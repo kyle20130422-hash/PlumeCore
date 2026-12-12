@@ -205,9 +205,12 @@
           <label style="color:#a78bfa; font-weight:bold;">📝 子文字設定</label>
           <div class="prop-row"><label>Local X</label><input type="number" id="propSTX" oninput="updateCurrentObj()"></div>
           <div class="prop-row"><label>Local Y</label><input type="number" id="propSTY" oninput="updateCurrentObj()"></div>
-          <div class="prop-row"><label>文字內容</label><input type="text" id="propSTText" oninput="updateCurrentObj()"></div>
-          <div class="prop-row"><label>字體大小</label><input type="number" id="propSTSize" oninput="updateCurrentObj()"></div>
-          <div class="prop-row"><label>顏色</label><input type="color" id="propSTColor" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>文字框寬度</label><input type="number" id="propSTW" min="1" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>文字框高度</label><input type="number" id="propSTH" min="1" oninput="updateCurrentObj()"></div>
+          <div class="prop-row" style="display:block;"><label for="propSTText">文字內容（Enter 換行）</label><textarea id="propSTText" rows="3" spellcheck="false" oninput="updateCurrentObj()" style="width:100%;min-height:68px;resize:vertical;box-sizing:border-box;"></textarea></div>
+          <div class="prop-row"><label>自動換行</label><input type="checkbox" id="propSTTextWrap" checked onchange="updateCurrentObj()"></div>
+          <div class="prop-row"><label>字體大小</label><input type="number" id="propSTSize" min="1" oninput="updateCurrentObj()"></div>
+          <div class="prop-row"><label>文字顏色</label><input type="color" id="propSTColor" oninput="updateCurrentObj()"></div>
         </div>
 
         <div class="prop-group" id="props-shapesprite-group" style="display:none;">

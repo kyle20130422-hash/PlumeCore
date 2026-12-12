@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.3.0';
+    const ENGINE_VERSION = '12.3.1';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -160,6 +160,27 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     const ZOOM_MAX = 5.0;
 
     function markProjectDirty() { if (!isGameMode && !isPlaying) projectDirty = true; }
+    function wrapCanvasText(ctx, value, maxWidth, enabled = true) {
+      const paragraphs = String(value ?? '').replace(/\r\n?/g, '\n').split('\n');
+      const width = Math.max(1, Number(maxWidth) || 1);
+      const lines = [];
+      for (const paragraph of paragraphs) {
+        if (!enabled || !paragraph || typeof ctx.measureText !== 'function') {
+          lines.push(paragraph);
+          continue;
+        }
+        let line = '';
+        for (const character of Array.from(paragraph)) {
+          const candidate = line + character;
+          if (line && ctx.measureText(candidate).width > width) {
+            lines.push(line);
+            line = character;
+          } else line = candidate;
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
     window.markProjectDirty = markProjectDirty;
 
     function getProjectData() {
@@ -533,6 +554,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (nodeType === 'shape_text') {
           obj.text = typeof raw.text === 'string' ? raw.text : '新文字';
           obj.size = typeof raw.size === 'number' ? raw.size : 16;
+          obj.textWrap = raw.textWrap !== false;
         }
         if (nodeType === 'shape_sprite') {
           obj.srcData = typeof raw.srcData === 'string' ? raw.srcData : '';
@@ -1271,8 +1293,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (nodeType === 'shape_text') {
         obj.text = '新文字';
         obj.size = 16;
-        obj.width = 100;
-        obj.height = 20;
+        obj.width = 240;
+        obj.height = 80;
+        obj.textWrap = true;
         obj.color = '#ffffff';
       }
       if (nodeType === 'shape_sprite') {
@@ -1757,7 +1780,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         document.getElementById('props-shapetext-group').style.display = 'flex';
         document.getElementById('propSTX').value = obj.x;
         document.getElementById('propSTY').value = obj.y;
+        document.getElementById('propSTW').value = obj.width || 240;
+        document.getElementById('propSTH').value = obj.height || 80;
         document.getElementById('propSTText').value = obj.text || '';
+        document.getElementById('propSTTextWrap').checked = obj.textWrap !== false;
         document.getElementById('propSTSize').value = obj.size || 16;
         document.getElementById('propSTColor').value = obj.color || '#ffffff';
       } else if (obj.nodeType === 'shape_sprite') {
@@ -2164,7 +2190,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       } else if (obj.nodeType === 'shape_text') {
         obj.x = parseFloat(document.getElementById('propSTX').value) || 0;
         obj.y = parseFloat(document.getElementById('propSTY').value) || 0;
+        obj.width = parseFloat(document.getElementById('propSTW').value) || 240;
+        obj.height = parseFloat(document.getElementById('propSTH').value) || 80;
+        normalizeObjectDimensions(obj);
         obj.text = document.getElementById('propSTText').value;
+        obj.textWrap = document.getElementById('propSTTextWrap').checked;
         obj.size = parseFloat(document.getElementById('propSTSize').value) || 16;
         obj.color = document.getElementById('propSTColor').value;
       } else if (obj.nodeType === 'shape_sprite') {
@@ -3419,8 +3449,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
           if (!drewAppearance) { ctx.fillStyle = obj.color;ctx.fillRect(sx,sy,obj.width,obj.height); }
         } else if (obj.nodeType === 'shape_text') {
-          ctx.fillStyle = obj.color || '#ffffff';ctx.font = `${obj.size || 16}px sans-serif`;
-          ctx.textAlign = 'left';ctx.textBaseline = 'top';ctx.fillText(obj.text || '',sx,sy);
+          const fontSize = Math.max(1, Number(obj.size) || 16);
+          ctx.fillStyle = obj.color || '#ffffff';ctx.font = `${fontSize}px sans-serif`;
+          ctx.textAlign = 'left';ctx.textBaseline = 'top';
+          const lines = wrapCanvasText(ctx, obj.text || '', obj.width, obj.textWrap !== false);
+          const lineHeight = fontSize * 1.25;
+          lines.forEach((line, index) => ctx.fillText(line, sx, sy + index * lineHeight));
         } else if (obj.nodeType === 'shape_sprite') {
           if (!obj._imgEl && obj.srcData) { obj._imgEl = new Image();obj._imgEl.src = obj.srcData; }
           if (obj._imgEl && obj._imgEl.complete && obj._imgEl.naturalWidth > 0) {

@@ -17,6 +17,28 @@
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
   };
+  function wrapCanvasText(ctx, value, maxWidth, enabled = true) {
+    const paragraphs = String(value ?? '').replace(/\r\n?/g, '\n').split('\n');
+    const width = Math.max(1, Number(maxWidth) || 1);
+    const lines = [];
+    for (const paragraph of paragraphs) {
+      if (!enabled || !paragraph || typeof ctx.measureText !== 'function') {
+        lines.push(paragraph);
+        continue;
+      }
+      let line = '';
+      for (const character of Array.from(paragraph)) {
+        const candidate = line + character;
+        if (line && ctx.measureText(candidate).width > width) {
+          lines.push(line);
+          line = character;
+        } else line = candidate;
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
   const isUIObject = obj => !!obj && TYPES.has(obj.nodeType);
   const isUIElement = obj => isUIObject(obj) && obj.nodeType !== 'ui_canvas';
   const findById = (objects, id) => objects.find(o => String(o.id) === String(id));
@@ -26,7 +48,7 @@
     const defaults = {
       ui_canvas: { width: 520, height: 340, designWidth: 520, designHeight: 340, visible: true, inputEnabled: true, color: '#000000' },
       ui_panel: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 },
-      ui_text: { x: 20, y: 20, width: 180, height: 30, text: '文字標籤', fontSize: 18, color: '#ffffff', align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
+      ui_text: { x: 20, y: 20, width: 240, height: 60, text: '文字標籤', fontSize: 18, color: '#ffffff', wrapText: true, align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
       ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, zIndex: 20 },
       ui_timer: { x: 20, y: 105, width: 160, height: 30, label: '時間', mode: 'countdown', duration: 60, running: true, startOnPlay: true, fontSize: 18, color: '#ffffff', anchor: 'top-left', zIndex: 10 },
       ui_health_bar: { x: 20, y: 145, width: 190, height: 22, label: 'HP', targetName: 'Player', value: 100, maxValue: 100, showText: true, fillColor: '#39c46a', backgroundColor: '#3b444b', borderColor: '#aab5bd', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
@@ -167,10 +189,19 @@
       ctx.fillStyle = obj.backgroundColor || '#202a36'; ctx.fill();
       if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#63788a'; ctx.stroke(); }
     } else if (obj.nodeType === 'ui_text') {
-      ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 6, 160, 18)}px ${obj.fontFamily || 'sans-serif'}`;
-      ctx.textAlign = obj.align || 'left'; ctx.textBaseline = 'middle';
+      const fontSize = clamp(obj.fontSize, 6, 160, 18);
+      ctx.fillStyle = obj.color || '#fff'; ctx.font = fontSize + 'px ' + (obj.fontFamily || 'sans-serif');
+      ctx.textAlign = obj.align || 'left'; ctx.textBaseline = 'top';
       const tx = obj.align === 'center' ? x + w / 2 : obj.align === 'right' ? x + w : x;
-      String(obj.text || '').split('\n').forEach((line, index) => ctx.fillText(line, tx, y + Math.min(h, clamp(obj.fontSize, 6, 160, 18)) / 2 + index * clamp(obj.fontSize, 6, 160, 18), w));
+      const lines = wrapCanvasText(ctx, obj.text || '', w, obj.wrapText !== false);
+      const lineHeight = fontSize * 1.25;
+      const maxLines = Math.max(1, Math.floor(h / lineHeight));
+      const visibleLines = lines.slice(0, maxLines);
+      const blockHeight = visibleLines.length * lineHeight;
+      const startY = y + Math.max(0, (h - blockHeight) / 2);
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      visibleLines.forEach((line, index) => ctx.fillText(line, tx, startY + index * lineHeight, w));
+      ctx.restore();
     } else if (obj.nodeType === 'ui_button') {
       const fill = obj._uiHover ? (obj.hoverColor || '#2187bd') : (obj.backgroundColor || '#176b9d');
       roundRect(ctx, x, y, w, h, obj.radius); ctx.fillStyle = fill; ctx.fill();
@@ -360,7 +391,7 @@
     const schemas = {
       ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
       ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
-      ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','text'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
+      ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','textarea'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['wrapText','自動換行','checkbox'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value']],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_timer: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['mode','模式','select',['countdown','stopwatch']],['duration','秒數','number'],['running','執行中','checkbox'],['startOnPlay','開始遊戲時啟動','checkbox'],['eventName','結束事件','text'],['timeFormat','時間格式','select',['clock','seconds']],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
       ui_health_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['targetName','目標物件名稱','text'],['value','手動數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','血條顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
@@ -399,6 +430,9 @@
       if (type === 'select') {
         input = document.createElement('select');
         (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; input.appendChild(option); });
+      } else if (type === 'textarea') {
+        input = document.createElement('textarea'); input.rows = 3;
+        input.style.minHeight = '64px'; input.style.resize = 'vertical'; input.style.width = '100%';
       } else {
         input = document.createElement('input'); input.type = type === 'text' ? 'text' : type;
       }

@@ -1,13 +1,13 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.3.0 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.3.1 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.3.0 及 PlumeCore3D 0.3.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.3.1 及 PlumeCore3D 0.3.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -30,6 +30,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - v12.2.6 新增碰撞箱表面摩擦力：碰撞箱、角色碰撞箱與盒狀碰撞體可設定 0～2.5 摩擦係數；碰撞解算加入法線與切線衝量，支援斜面抓地與 WASD 上坡牽引。
 - v12.2.9 高解析度渲染：2D 畫布使用 1920px 寬高解析度緩衝區，保留原本 520×340 攝影機與 UI 邏輯座標。
 - v12.3.0 大世界效能管理：以 Player 為中心的移動正方形載入區，支援區域外靜止、低頻模擬、卸載後還原與低解析模糊快照；匯出與專案 JSON 同步支援。
+- v12.3.1 文字排版：場景子文字與 UI 文字支援多行輸入、手動換行、文字框寬度自動折行及文字顏色設定；可調整場景文字框尺寸。
 - v12.2.13 全格式 16:9：編輯器基準世界、單 HTML、瀏覽器 ZIP、Windows 桌面版皆使用 16:9 邏輯畫面及 1920×1080 Full HD 繪圖緩衝區。HTML 單檔置中保留黑邊；ZIP／Windows 在不同螢幕比例下擴展攝影機可視世界，不拉伸遊戲畫面。
 - v12.2.15 全域物件房間範圍：房間勾選清單常駐顯示；未啟用全域物件時以停用狀態呈現，啟用後即可選擇出現房間。
 - v12.2.15 物品定義與觸發區域：矩形主物件可指定 Object／Player／Trigger；Trigger 自動建立可編輯的感應碰撞範圍，碰撞只偵測、不阻擋；全域物件可勾選要出現的房間，設定會套用到整個子物件樹。

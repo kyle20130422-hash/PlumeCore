@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.35
-Engine: PlumeCore2D v12.3.0
+PlumeCore Web 1.4.36
+Engine: PlumeCore2D v12.3.1
 PlumeCore3D: 0.3.0 (Three.js r187 WebGL; real perspective meshes, PBR materials, shadows, first-person / third-person / fixed cameras)
 Hub: Web 1.4.34 (stable Hub without template library; public product homepage and full documentation)
 Builder: PlumeCore Builder 0.1.1 (Windows x64)

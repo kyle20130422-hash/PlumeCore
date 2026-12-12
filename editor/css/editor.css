@@ -474,5 +474,7 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 .global-room-scope-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 10px; max-height:150px; overflow:auto; }
 .global-room-option { display:flex; align-items:center; gap:6px; min-width:0; color:#d2dde4; font-size:11px; cursor:pointer; }
 .global-room-option input { flex:none; accent-color:#2c8cbb; }
+.global-room-option.is-disabled { opacity:.48; cursor:not-allowed; }
+.global-room-option input:disabled { cursor:not-allowed; }
 .global-room-option span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #editTriggerColliderBtn { border-color:#b37a34; color:#ffd28c; background:#392918; }

@@ -443,3 +443,10 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 #threeDInspectorContent .prop-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 #threeDInspectorContent .prop-row>label{width:100%;color:#9eafb9;font-size:9px}
 #threeDInspectorContent .comp-tip{font-size:9px;color:#82939d;line-height:1.45}
+
+/* PlumeCore3D WebGL canvas */
+#canvasStage #threeDCanvas{display:block;position:absolute;inset:0;z-index:5;width:100%;height:100%;background:#111923;touch-action:none;cursor:grab;outline:0}
+#canvasStage #threeDCanvas:active{cursor:grabbing}
+#canvasStage #threeDCanvas[hidden]{display:none!important}
+#canvasStage.three-d-active #gameCanvas,#canvasStage.three-d-active #postProcessCanvas,#canvasStage.three-d-active #uiCanvas{visibility:hidden}
+.three-d-renderer-error{position:absolute;z-index:8;inset:12px;display:grid;place-items:center;padding:20px;background:#241a1aee;border:1px solid #9c5050;color:#ffd2d2;font:12px/1.7 Consolas,'Microsoft JhengHei',sans-serif;text-align:center;white-space:pre-wrap}

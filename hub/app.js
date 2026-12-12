@@ -17,7 +17,7 @@
   function setStatus(message) { $('#statusText').textContent = message; }
   function dateLabel(value) { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未修改'; }
   function engineType(project) { return project?.engineType === '3d' ? '3d' : '2d'; }
-  function engineLabel(project) { return engineType(project) === '3d' ? 'PlumeCore3D · 0.2.0' : 'PlumeCore2D · 12.2.4'; }
+  function engineLabel(project) { return engineType(project) === '3d' ? 'PlumeCore3D · 0.3.0' : 'PlumeCore2D · 12.2.4'; }
   function id() { return crypto.randomUUID ? crypto.randomUUID() : `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
 
   function openDb(name, version, storeName) {
@@ -163,7 +163,7 @@
     $('#inspectorProjectName').textContent = p ? p.name : '尚未選取專案';
     $('#inspectorProjectDescription').textContent = p ? (p.description || '尚未填寫專案簡介。') : '從專案清單選取項目，查看資訊與快速操作。';
     $('#inspectorEngine').textContent = p && engineType(p) === '3d' ? 'PlumeCore3D' : 'PlumeCore2D';
-    $('#inspectorVersion').textContent = p ? (engineType(p) === '3d' ? '3D v0.2.0 · 編輯器 v12.2.4' : 'v' + (p.engineVersion || '12.2.4')) : 'v12.2.4';
+    $('#inspectorVersion').textContent = p ? (engineType(p) === '3d' ? '3D v0.3.0 · 編輯器 v12.2.4' : 'v' + (p.engineVersion || '12.2.4')) : 'v12.2.4';
     $('#inspectorUpdated').textContent = p ? dateLabel(p.updatedAt) : '—';
     $('#inspectorSaveState').textContent = p ? (p.cloudAt ? '已同步雲端' : '本機 IndexedDB') : '—';
     $('#inspectorOpenBtn').disabled = !p;

@@ -14,7 +14,7 @@ const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
   'js/browser-platform.js', 'js/browser-storage.js', 'js/core.js',
-  'js/authoring-system.js', 'js/plumecore-ai.js', 'js/three-d-system.js'
+  'js/authoring-system.js', 'js/plumecore-ai.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
   const result = vm.spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
@@ -53,7 +53,14 @@ assert.ok(html.includes('id="threeDInspectorContent"') && html.includes('id="thr
 assert.ok(core.includes('threeDScene: window.PlumeCore3D?.serialize?.() || null'), '3D scene is not included in project serialization.');
 assert.ok(core.includes('window.PlumeCore3D.load(data.threeDScene || null)'), '3D scene is not restored when loading a project.');
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
-assert.ok(platform.includes("threeDEngineVersion: '0.2.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(platform.includes("threeDEngineVersion: '0.3.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+const rendererSource = read('js/three-d-renderer.mjs');
+const threeSource = read('vendor/three.core.js');
+assert.ok(rendererSource.includes("from '../vendor/three.module.js'"), 'WebGL renderer must use the bundled local Three.js runtime.');
+for (const token of ['new THREE.WebGLRenderer', 'new THREE.PerspectiveCamera', 'new THREE.BoxGeometry', 'new THREE.MeshPhysicalMaterial', 'new THREE.Raycaster', 'THREE.PCFShadowMap']) assert.ok(rendererSource.includes(token), 'WebGL renderer missing real 3D feature: ' + token);
+assert.ok(threeSource.includes("const REVISION = '187'"), 'Bundled Three.js runtime must be pinned to r187.');
+assert.ok(worker.includes('"editor/vendor/three.module.js"') && worker.includes('"editor/vendor/three.core.js"') && worker.includes('"editor/js/three-d-renderer.mjs"'), 'Service worker must precache local Three.js and WebGL renderer.');
+assert.ok(html.includes('id="threeDRotX"') && html.includes('id="threeDRotY"') && html.includes('id="threeDRotZ"'), '3D Inspector must expose XYZ rotation.');
 console.log('PASS: PlumeCore browser platform integrity checks.');
 
 assert.ok(core.includes("HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d'"), 'Editor must read the Hub-selected engine type.');

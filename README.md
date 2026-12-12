@@ -11,9 +11,10 @@ PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 Pl
 
 ## PlumeCore3D（開發中）
 
-- 3D 0.2.0：沿用 PlumeCore Web 編輯器 viewport，新增獨立 3D 場景畫布與立方體測試場景；2D 工作區保留且可隨時切回。
-- 攝影機綁定分為第一人稱、第三人稱、非自由視角（固定攝影機）。第一／第三人稱跟隨綁定目標；非自由視角鎖定位置與觀察點，不接受滑鼠視角控制。
-- 目前為軟體投影與基礎幾何原型，尚非完整 3D 遊戲執行器；本版接入 3D 場景序列化、獨立階層、Transform Inspector、材質參數預覽與固定攝影機設定；正式 WebGL Mesh、PBR、3D 物理與執行期指令仍需後續實作。
+- 3D 0.3.0 已由 Canvas 假透視替換成真正的 Three.js r187 WebGLRenderer；Three.js 核心以本機 vendor 檔案隨專案供應，使用 PerspectiveCamera、GPU Mesh、深度緩衝與陰影。
+- 場景包含真實 Box／Sphere／Plane Geometry、地面、3D Grid、座標軸、方向光、半球環境光與程序化環境反射；支援標準、金屬、鏡面、玻璃、磨砂及自發光 PBR 材質。
+- 可點選場景 Mesh、在 Inspector 編輯 XYZ 位置／旋轉／縮放，並保存 3D 場景；攝影機保留第一人稱、第三人稱與非自由視角三模式。
+- 尚未接入 3D 剛體物理、碰撞解算、GLTF 模型匯入、Transform Gizmo 與 3D 腳本執行期；這些不會以「已完成」標示。
 
 ## 瀏覽器編輯器
 
@@ -40,7 +41,7 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.18：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.20：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；登入後 Hub 預設顯示匿名名稱，並可自訂跨裝置同步的匿名顯示名稱；不顯示 Google 個人名稱或電子郵件。雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。

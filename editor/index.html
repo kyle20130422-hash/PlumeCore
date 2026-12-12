@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#11131b">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D／3D 混合原型 v12.2.4 + 3D 0.1.0</title>
+  <title>PlumeCore Web｜2D v12.2.4 + PlumeCore3D 0.3.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -103,19 +103,20 @@
         <div class="prop-group"><label>3D 物件屬性</label><div id="threeDObjectProperties">
           <div class="prop-row"><label>名稱</label><input id="threeDName" type="text"></div>
           <div class="three-d-field-grid"><label>位置 X<input id="threeDPosX" type="number" step="0.1"></label><label>位置 Y<input id="threeDPosY" type="number" step="0.1"></label><label>位置 Z<input id="threeDPosZ" type="number" step="0.1"></label></div>
+          <div class="three-d-field-grid"><label>旋轉 X°<input id="threeDRotX" type="number" step="1"></label><label>旋轉 Y°<input id="threeDRotY" type="number" step="1"></label><label>旋轉 Z°<input id="threeDRotZ" type="number" step="1"></label></div>
           <div class="three-d-field-grid"><label>縮放 X<input id="threeDScaleX" type="number" min="0.01" step="0.1"></label><label>縮放 Y<input id="threeDScaleY" type="number" min="0.01" step="0.1"></label><label>縮放 Z<input id="threeDScaleZ" type="number" min="0.01" step="0.1"></label></div>
           <div class="prop-row"><label>顏色</label><input id="threeDColor" type="color"></div>
-          <div class="prop-row"><label>材質模型</label><select id="threeDMaterial"><option value="standard">標準</option><option value="mirror">鏡面預覽</option><option value="emissive">自發光</option><option value="glass">玻璃（透明預覽）</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></div>
+          <div class="prop-row"><label>材質模型</label><select id="threeDMaterial"><option value="standard">標準</option><option value="mirror">鏡面</option><option value="emissive">自發光</option><option value="glass">玻璃</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></div>
           <div class="three-d-field-grid"><label>不透明度<input id="threeDOpacity" type="range" min="0" max="1" step="0.01"></label><label>粗糙度<input id="threeDRoughness" type="range" min="0" max="1" step="0.01"></label><label>金屬度<input id="threeDMetalness" type="range" min="0" max="1" step="0.01"></label></div>
           <div class="prop-row"><label>自發光強度</label><input id="threeDEmissive" type="range" min="0" max="2" step="0.01"></div>
-          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 剛體（資料）</option><option>3D 碰撞體（資料）</option><option>3D 音訊來源（資料）</option><option>3D 腳本</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><span class="comp-tip" id="threeDComponentList">尚未新增元件</span></div>
+          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 剛體（實驗）</option><option>3D 碰撞體（實驗）</option><option>3D 音訊來源（預留）</option><option>3D 腳本（預留）</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><span class="comp-tip" id="threeDComponentList">尚未新增元件</span></div>
           <div class="prop-row"><label>JS 腳本（資料欄位）</label><textarea id="threeDScript" rows="4" placeholder="3D 執行階段接入後執行"></textarea></div>
           <div class="prop-row"><label>單行指令（資料欄位）</label><input id="threeDCommand" type="text" placeholder="3D 指令執行器接入後執行"></div>
         </div></div>
         <div class="prop-group"><label>3D 攝影機</label><div class="comp-tip">目前綁定：<span id="threeDCameraTargetLabel">玩家</span></div><div id="threeDFixedCameraFields" hidden>
           <div class="three-d-field-grid"><label>位置 X<input id="threeDCameraX" type="number" step="0.1"></label><label>位置 Y<input id="threeDCameraY" type="number" step="0.1"></label><label>位置 Z<input id="threeDCameraZ" type="number" step="0.1"></label></div>
           <div class="three-d-field-grid"><label>看向 X<input id="threeDLookX" type="number" step="0.1"></label><label>看向 Y<input id="threeDLookY" type="number" step="0.1"></label><label>看向 Z<input id="threeDLookZ" type="number" step="0.1"></label></div>
-        </div><div class="three-d-field-grid"><label>環境光<input id="threeDLightingAmbient" type="range" min="0" max="2" step="0.01"></label><label>方向光強度<input id="threeDLightingIntensity" type="range" min="0" max="2" step="0.01"></label></div></div>
+        </div><div class="three-d-field-grid"><label>環境光<input id="threeDLightingAmbient" type="range" min="0" max="4" step="0.01"></label><label>方向光強度<input id="threeDLightingIntensity" type="range" min="0" max="4" step="0.01"></label></div></div>
       </div>
       <div id="inspector-content" style="display:none; flex-direction:column; gap:10px; height:100%;">
 
@@ -653,6 +654,7 @@
     <script src="js/hub-project-bridge.js"></script>
   <script src="js/browser-storage.js"></script>
   <script src="js/engine-suite.js"></script><script src="js/three-d-system.js"></script>
+  <script type="module" src="js/three-d-renderer.mjs"></script>
   <script src="js/core.js"></script>
   <script src="js/authoring-system.js"></script>
   <script src="js/plumecore-ai.js"></script>

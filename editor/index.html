@@ -123,10 +123,12 @@
         <div class="prop-group">
           <div class="prop-row"><label>名稱</label><input type="text" id="propName" oninput="updateCommonProps()"></div>
           <div class="prop-row"><label>全域物件</label><input type="checkbox" id="propIsGlobal" onchange="updateCommonProps()" title="全域物件可以跨房間出現，並可指定顯示房間"></div>
-          <div class="prop-group global-room-scope" id="globalRoomScopeGroup" style="display:none;">
+          <div class="prop-group global-room-scope" id="globalRoomScopeGroup" style="display:flex;">
             <label>出現於房間</label>
-            <div id="globalRoomScopeOptions" class="global-room-scope-options"></div>
-            <div class="hint">勾選此全域物件要出現的房間；未勾選的房間不會顯示此物件。</div>
+            <div id="globalRoomScopeOptions" class="global-room-scope-options">
+              <span class="hint">選取物件後載入房間清單。</span>
+            </div>
+            <div class="hint" id="globalRoomScopeHint">先勾選上方「全域物件」以啟用房間範圍；房間選項會先以停用狀態顯示。</div>
           </div>
           <div class="comp-tip" id="propNodeTypeTip">類型：Node</div>
         </div>

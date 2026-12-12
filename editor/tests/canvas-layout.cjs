@@ -29,7 +29,7 @@ assert.match(core, /PlumeLighting\.renderLightPass\(ctx, canvas,[^;]*cameraZoom 
 assert.match(core, /cameraZoom \* renderScaleX\)/, 'Material effects must use the output pixel scale.');
 assert.match(core, /GAME_LOGICAL_WIDTH \/ rect\.width/, 'Editor pointer coordinates must remain in logical camera units.');
 
-function fitLogicalViewport(viewWidth, viewHeight, logicalWidth = 520, logicalHeight = 340) {
+function fitLogicalViewport(viewWidth, viewHeight, logicalWidth = 16, logicalHeight = 9) {
   const scale = Math.min(viewWidth / logicalWidth, viewHeight / logicalHeight);
   return { width: logicalWidth * scale, height: logicalHeight * scale };
 }

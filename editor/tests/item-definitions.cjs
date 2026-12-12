@@ -27,6 +27,10 @@ assert.ok(components.includes("['isTrigger', '僅觸發、不阻擋', 'checkbox'
 assert.ok(engineSuite.includes("object.objectType === 'Trigger'"), 'Trigger objects must also pass through Tilemap solid collision.');
 assert.ok(room.includes('function setObjectGlobalRooms(obj, roomIds)'), 'Global objects must support a selected set of visible rooms.');
 assert.ok(room.includes('obj.globalRoomIds'), 'Room visibility must be filtered by each global object room list.');
-assert.ok(html.includes('id="globalRoomScopeOptions"'), 'Inspector must show room checkboxes beneath the global-object toggle.');
+assert.ok(html.includes('id="globalRoomScopeGroup" style="display:flex;"'), 'Room-scope settings must remain visible instead of being hidden until global mode is enabled.');
+assert.ok(html.includes('id="globalRoomScopeOptions"'), 'Inspector must provide a room checkbox list beneath the global-object toggle.');
+assert.ok(html.includes('id="globalRoomScopeHint"'), 'Inspector must explain how to enable room-scope controls.');
+assert.ok(core.includes("group.style.display = 'flex';"), 'Room-scope settings must remain visible for selected objects.');
+assert.ok(core.includes('checkbox.disabled = !isGlobal;'), 'Room checkboxes must be visible but disabled until the object is global.');
 assert.ok(core.includes('RoomSystem.setObjectGlobalRooms(current, [...next])'), 'Room checkboxes must persist selected room visibility.');
 console.log('PASS: Object/Player/Trigger definitions, pass-through collision range and global room restrictions.');

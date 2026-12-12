@@ -34,13 +34,13 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.16：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.17：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；登入後 Hub 預設顯示匿名名稱，並可自訂跨裝置同步的匿名顯示名稱；不顯示 Google 個人名稱或電子郵件。雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。
 
 ## Google 登入與雲端同步設定
-Hub Web 1.4.16 已內建 Supabase Project URL 與 Publishable Key，啟用後不必再於每台瀏覽器貼上金鑰。雲端專案資料表已建立並啟用 RLS，每個 Google 帳號只能存取自己的資料。
+Hub Web 1.4.17 已內建 Supabase Project URL 與 Publishable Key，啟用後不必再於每台瀏覽器貼上金鑰。雲端專案資料表已建立並啟用 RLS，每個 Google 帳號只能存取自己的資料。
 
 首次啟用仍須在 Google Cloud 建立 OAuth Web Client，並將 Client ID / Client Secret 設定到 Supabase Auth → Google Provider。Google Client Secret 只能放在 Supabase Dashboard，不可提交 GitHub。完整操作步驟與必要網址請看 `hub/README.md`。
 

@@ -34,10 +34,10 @@ for (const [viewWidth, viewHeight] of [[1920,1080],[390,844],[844,390],[1366,768
   assert.ok(Math.abs(fit.width / fit.height - 520 / 340) < 0.000001, 'Export viewport must preserve the editor camera aspect ratio.');
 }
 const helperStart = core.indexOf('function plumeExpandedViewportSize(');
-const helperEnd = core.indexOf('\\n\\nconst HUB_URL_PARAMS', helperStart);
+const helperEnd = core.indexOf('\n\nconst HUB_URL_PARAMS', helperStart);
 assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Expanded viewport helper source must be isolated.');
 const sandbox = {};
-require('node:vm').runInNewContext(core.slice(helperStart, helperEnd) + '\\nthis.calculate = plumeExpandedViewportSize;', sandbox);
+require('node:vm').runInNewContext(core.slice(helperStart, helperEnd) + '\nthis.calculate = plumeExpandedViewportSize;', sandbox);
 const wide = sandbox.calculate(520, 340, 1920, 1080);
 const tall = sandbox.calculate(520, 340, 1080, 1920);
 assert.equal(wide.height, 340, 'Wider displays must keep the original camera height.');

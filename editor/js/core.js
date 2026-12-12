@@ -1,11 +1,18 @@
 function plumeExpandedViewportSize(baseWidth, baseHeight, screenWidth, screenHeight) {
-  const width = Math.max(1, Math.round(Number(baseWidth) || 520));
-  const height = Math.max(1, Math.round(Number(baseHeight) || 340));
+  const width = Math.max(1, Number(baseWidth) || 540);
+  const height = Math.max(1, Number(baseHeight) || 960);
   const viewWidth = Math.max(1, Number(screenWidth) || width);
   const viewHeight = Math.max(1, Number(screenHeight) || height);
   const aspect = viewWidth / viewHeight;
-  if (aspect > width / height) return { width: Math.max(width, Math.ceil(height * aspect)), height };
-  return { width, height: Math.max(height, Math.ceil(width / aspect)) };
+  if (aspect > width / height) return { width: Math.max(width, height * aspect), height };
+  return { width, height: Math.max(height, width / aspect) };
+}
+
+function plumeRenderBufferSize(logicalWidth, logicalHeight, longEdge = 1920) {
+  const width = Math.max(1, Number(logicalWidth) || 540);
+  const height = Math.max(1, Number(logicalHeight) || 960);
+  const scale = Math.max(1, Number(longEdge) || 1920) / Math.max(width, height);
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
 const HUB_URL_PARAMS = new URLSearchParams(window.location.search);
@@ -87,16 +94,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     const canvas = document.getElementById('gameCanvas');
     // Preserve the original camera size as a baseline. Windows/ZIP exports expand the
     // logical viewport to the screen aspect ratio instead of stretching or letterboxing it.
-    const GAME_BASE_LOGICAL_WIDTH = Math.max(1, Number(canvas.getAttribute('width')) || 520);
-    const GAME_BASE_LOGICAL_HEIGHT = Math.max(1, Number(canvas.getAttribute('height')) || 340);
+    const GAME_BASE_LOGICAL_WIDTH = Math.max(1, Number(canvas.getAttribute('width')) || 540);
+    const GAME_BASE_LOGICAL_HEIGHT = Math.max(1, Number(canvas.getAttribute('height')) || 960);
     const GAME_EXPORT_VIEWPORT = window.__PC_BROWSER_GAME_META__?.viewport || null;
     const GAME_INITIAL_LOGICAL_SIZE = GAME_EXPORT_VIEWPORT?.mode === 'expand'
       ? plumeExpandedViewportSize(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, window.innerWidth, window.innerHeight)
       : { width: GAME_BASE_LOGICAL_WIDTH, height: GAME_BASE_LOGICAL_HEIGHT };
     let GAME_LOGICAL_WIDTH = GAME_INITIAL_LOGICAL_SIZE.width;
     let GAME_LOGICAL_HEIGHT = GAME_INITIAL_LOGICAL_SIZE.height;
-    const GAME_RENDER_WIDTH = 1920;
-    let GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+    const GAME_INITIAL_RENDER_SIZE = plumeRenderBufferSize(GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT);
+    let GAME_RENDER_WIDTH = GAME_INITIAL_RENDER_SIZE.width;
+    let GAME_RENDER_HEIGHT = GAME_INITIAL_RENDER_SIZE.height;
     canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
     canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
     canvas.width = GAME_RENDER_WIDTH;
@@ -1182,10 +1190,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const wall = createNewObject(null, 'rect', 'Wall', 280, 220, 120, 30, '#ff9800');
       createNewObject(wall.id, 'wall_collider', '碰撞箱');
 
-      const floor = createNewObject(null, 'rect', 'Floor', 0, 310, 520, 30, '#555555');
+      const floor = createNewObject(null, 'rect', 'Floor', 0, 900, 540, 60, '#555555');
       createNewObject(floor.id, 'wall_collider', '碰撞箱');
 
-      const worldNode = createNewObject(null, 'rect', 'World', 0, 0, 520, 340, '#2a2a3a');
+      const worldNode = createNewObject(null, 'rect', 'World', 0, 0, 540, 960, '#2a2a3a');
       worldNode.visible = false;
       createNewObject(worldNode.id, 'world_bounds', '世界邊界');
 
@@ -3649,7 +3657,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const centerY = cameraY + GAME_LOGICAL_HEIGHT / (2 * zoom);
       GAME_LOGICAL_WIDTH = next.width;
       GAME_LOGICAL_HEIGHT = next.height;
-      GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+      const renderSize = plumeRenderBufferSize(GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT);
+      GAME_RENDER_WIDTH = renderSize.width;
+      GAME_RENDER_HEIGHT = renderSize.height;
       canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
       canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
       canvas.width = GAME_RENDER_WIDTH;
@@ -3796,7 +3806,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (!data || !Array.isArray(data.objects)) throw new Error('找不到有效的 PlumeCore 遊戲資料。');
         const exportViewport = window.__PC_BROWSER_GAME_META__?.viewport;
         const useFixedExportViewport = !!(exportViewport && exportViewport.mode === 'fit');
-        // Output uses a 1920px-wide render target, but camera/world coordinates stay at their original logical size.
+        // Output keeps the longer render-buffer edge at 1920px (portrait 1080×1920, landscape 1920×1080).
         const requestedRenderWidth = useFixedExportViewport
           ? Math.max(GAME_RENDER_WIDTH, Math.min(8192, Math.round(Number(exportViewport.renderWidth || exportViewport.width) || GAME_RENDER_WIDTH)))
           : GAME_RENDER_WIDTH;

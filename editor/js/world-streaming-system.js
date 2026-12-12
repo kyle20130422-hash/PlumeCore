@@ -255,16 +255,25 @@
   function tickLowFrequency(delta, callback) {
     if (!settings.enabled || !['low', 'blur'].includes(settings.mode) || typeof callback !== 'function') return;
     const step = 1 / settings.lowFrequencyHz;
-    for (const [key, state] of groupStates) {
-      if (state.status !== 'low' && state.status !== 'blurred') continue;
-      state.accumulator = (state.accumulator || 0) + Math.max(0, Number(delta) || 0);
-      let safety = 0;
-      while (state.accumulator >= step && safety++ < 2) {
-        state.accumulator -= step;
-        withSimulationScope([key], () => callback(step, key));
-        if (state.status === 'blurred') {
-          const group = currentGroups.get(key);
-          if (group) { const bounds = boundsFor(group); ensureSnapshot(key, group, bounds, true); state.bounds = bounds; }
+    for (const state of groupStates.values()) {
+      if (state.status === 'low' || state.status === 'blurred') state.accumulator = (state.accumulator || 0) + Math.max(0, Number(delta) || 0);
+    }
+    let safety = 0;
+    while (safety++ < 2) {
+      const due = [...groupStates.entries()].filter(([, state]) =>
+        (state.status === 'low' || state.status === 'blurred') && state.accumulator >= step
+      );
+      if (!due.length) break;
+      const ids = due.map(([key]) => key);
+      due.forEach(([, state]) => { state.accumulator -= step; });
+      withSimulationScope(ids, () => callback(step, ids));
+      for (const [key, state] of due) {
+        if (state.status !== 'blurred') continue;
+        const group = currentGroups.get(key);
+        if (group) {
+          const bounds = boundsFor(group);
+          ensureSnapshot(key, group, bounds, true);
+          state.bounds = bounds;
         }
       }
     }
@@ -355,7 +364,10 @@
 
   function prepareBlurredSnapshots() {
     if (!settings.enabled || settings.mode !== 'blur') return;
-    for (const [key, group] of currentGroups) if (groupStates.get(key)?.status === 'blurred' && !snapshots.has(key)) ensureSnapshot(key, group, boundsFor(group));
+    for (const [key, group] of currentGroups) {
+      const snapshot = snapshots.get(key);
+      if (groupStates.get(key)?.status === 'blurred' && (!snapshot || snapshot.dirty)) ensureSnapshot(key, group, boundsFor(group), true);
+    }
   }
 
   function renderBlurred(context, cameraX, cameraY) {
@@ -397,6 +409,7 @@
     filterSimulationObjects, withSimulationScope, tickLowFrequency, isBlurredObject,
     prepareBlurredSnapshots, renderBlurred, drawRegionOverlay, getPlayerOptions,
     getStatistics, getRegion: () => region ? { ...region } : null,
+    isInSimulationScope: () => simulationScope !== null,
     getStatus: object => groupStates.get(rootIdOf(object))?.status || (unloadedGroups.has(rootIdOf(object)) ? 'unloaded' : 'active')
   };
 })(window);

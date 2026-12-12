@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101722">
+<meta name="description" content="PlumeCore 完整使用手冊：2D 與 3D 工作區、場景、組件、命令、房間、物理、Tilemap、UI、材質、光照、AI、Hub、儲存與遊戲匯出說明。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/guide/">
+<link rel="icon" type="image/svg+xml" href="../editor/assets/plumecore.svg">
+<title>PlumeCore 使用手冊｜完整功能、操作流程與 AI 參考</title>
+<style>
+:root{color-scheme:dark;--bg:#0e131b;--panel:#151e2a;--line:#2c3b4e;--text:#edf3fb;--muted:#a6b4c6;--mint:#78e3d4;--blue:#a9b9ff;--gold:#e9c783;--green:#91d9a6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 "Segoe UI",system-ui,"Microsoft JhengHei",sans-serif}
+a{color:var(--mint)}code,pre{font-family:Consolas,"Cascadia Code",monospace}code{color:#c9e8ff;background:#0b1118;padding:2px 5px;border-radius:4px}
+header{position:sticky;top:0;z-index:5;background:#0e131bee;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff18}
+.nav{width:min(1180px,calc(100% - 34px));height:62px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{color:var(--text);text-decoration:none;font-weight:850;letter-spacing:.05em}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.15em}
+.nav a:not(.brand){font-size:12px;text-decoration:none;color:#bac8d9}
+.layout{width:min(1180px,calc(100% - 34px));margin:30px auto 70px;display:grid;grid-template-columns:245px minmax(0,1fr);gap:24px;align-items:start}
+aside{position:sticky;top:82px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:16px;max-height:calc(100vh - 104px);overflow:auto}
+aside strong{display:block;font-size:12px;margin-bottom:10px;color:#d7e2f2}
+aside a{display:block;color:#abb9cc;text-decoration:none;font-size:11.5px;padding:4px 0}
+aside a:hover{color:var(--mint)}
+main{min-width:0}
+.hero{padding:28px 30px;border:1px solid #384962;border-radius:15px;background:radial-gradient(ellipse at 90% 0,#31436a80,transparent 45%),linear-gradient(140deg,#1b293b,#141b26)}
+.kicker{font-size:10px;letter-spacing:.15em;color:#9cb4d6;font-weight:800}
+h1{font-size:35px;line-height:1.2;margin:9px 0 10px;letter-spacing:-.03em}
+.hero p{color:#b8c6d7;font-size:13px;margin:0}
+.statuses{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.status{font-size:10px;padding:4px 8px;border:1px solid #43556b;border-radius:5px;color:#cbd8e8}.status.experimental{border-color:#6c5733;color:var(--gold)}
+section.doc{padding:28px 0 8px;scroll-margin-top:78px}
+h2{font-size:23px;line-height:1.3;margin:0 0 12px;letter-spacing:-.02em}
+h3{font-size:15px;margin:19px 0 7px}
+p{color:#c3cfdd;margin:7px 0 12px}
+ul,ol{padding-left:22px;color:#c3cfdd;margin:7px 0 14px}li{margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:15px;min-width:0}
+.card h3{margin:0 0 6px;font-size:14px}.card p{font-size:12px;margin:0;color:var(--muted)}
+.note{border:1px solid #516346;background:#19261d;color:#d1e6d3;padding:13px 15px;border-radius:9px;font-size:12px;margin:13px 0}
+.warn{border-color:#6c5834;background:#282316;color:#eddbb5}
+table{border-collapse:collapse;width:100%;font-size:12px;margin:12px 0 18px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1a2635;color:#dce7f4}td{color:#c2cedd}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #304052;background:#0a1017;color:#c6e9dc;border-radius:8px;padding:13px;font-size:12px;line-height:1.65}
+a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding:7px 11px;border-radius:7px;text-decoration:none;font-size:11px;font-weight:700;margin:7px 5px 3px 0}
+.footer{border-top:1px solid #ffffff19;margin-top:40px;padding:20px 0;color:#8190a5;font-size:11px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}aside strong{grid-column:1/-1}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.layout{width:calc(100% - 24px);margin-top:13px}.nav{width:calc(100% - 24px)}.hero{padding:22px}h1{font-size:29px}aside{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><nav class="nav"><a class="brand" href="../">PlumeCore<small>DOCUMENTATION · 使用手冊</small></a><div><a href="../">首頁</a>　<a href="../hub/">Hub</a>　<a href="../editor/">編輯器</a>　<a href="../llms.txt">AI 文字索引</a></div></nav></header>
+<div class="layout">
+<aside aria-label="手冊目錄">
+<strong>使用手冊目錄</strong>
+<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
+</aside>
+<main>
+<div class="hero">
+<div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
+<h1>PlumeCore 完整使用手冊</h1>
+<p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
+<div class="statuses"><span class="status">PlumeCore2D v12.2.15 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
+</div>
+
+<section class="doc" id="overview">
+<h2>1. 平台與版本定位</h2>
+<p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
+<table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
+<tr><td>PlumeCore2D</td><td>12.2.15</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
+<tr><td>PlumeCore Hub Web</td><td>1.4.34</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
+<tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
+<div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
+</section>
+
+<section class="doc" id="quickstart">
+<h2>2. 快速開始</h2>
+<ol>
+<li>開啟 <a href="../hub/">PlumeCore Hub</a>，按「建立專案」。</li>
+<li>輸入名稱，選擇 2D 或 3D 引擎類型。一般遊戲製作建議先選 2D；3D 選項目前會開啟原型工作區。</li>
+<li>進入編輯器後，按左側「新增組件」建立場景主物件、文字或圖片節點。</li>
+<li>選取節點，在右側 Inspector 調整名稱、位置、尺寸、外觀、材質或加入邏輯組件。</li>
+<li>按 Play 測試遊戲；瀏覽器專案會自動存檔。需要備份或搬移時，下載專案 JSON。</li>
+<li>完成後使用「匯出遊戲」產生單檔 HTML、ZIP，或 Windows Builder 使用的建置檔。</li>
+</ol>
+<p>快速入口：<a href="../hub/">Hub</a> · <a href="../editor/">2D 編輯器</a> · <a href="../editor/?engine=3d">3D 原型</a> · <a href="../builder/">Windows Builder 說明</a></p>
+</section>
+
+<section class="doc" id="editor">
+<h2>3. 編輯器介面</h2>
+<div class="grid">
+<div class="card"><h3>左側：場景層級 Hierarchy</h3><p>列出場景主物件、子節點、組件階層及 PlumeCoreAI 入口。選取節點後可編輯屬性與程式邏輯。</p></div>
+<div class="card"><h3>中央：遊戲視窗 Viewport</h3><p>預覽世界、網格、攝影機縮放、光照及畫面特效。Play 用來執行專案，檢查實際遊戲行為。</p></div>
+<div class="card"><h3>右側：屬性檢查器 Inspector</h3><p>編輯名稱、全域物件、房間範圍、材質、光源、組件參數、外觀與節點資料。</p></div>
+<div class="card"><h3>上方與工作區工具</h3><p>管理房間、按鍵映射、專案 JSON、匯出、Play、UI 編輯、攝影機、光照與畫面特效。</p></div>
+</div>
+</section>
+
+<section class="doc" id="scene">
+<h2>4. 場景、物件與幾何</h2>
+<h3>主要節點類型</h3>
+<table><tr><th>類型</th><th>用途</th></tr>
+<tr><td>Object</td><td>一般場景物件，可作為裝飾、機關、背景或邏輯宿主。</td></tr>
+<tr><td>Player</td><td>玩家角色的語意定義；通常與移動、重力、跳躍、生命及碰撞組件搭配。</td></tr>
+<tr><td>Trigger</td><td>感應物件。主矩形物件指定為 Trigger 後，自動建立可編輯的感應碰撞範圍；感應只偵測、不阻擋。</td></tr>
+</table>
+<p>編輯器支援矩形主物件、子矩形、子文字、子圖片及父子階層。細部編輯器可加入方塊、圓形和三角形等幾何，為每個圖形分別指定尺寸、位置、顏色、圖片外觀及材質。</p>
+<h3>節點常見屬性</h3>
+<ul><li>名稱、X／Y 座標、寬度、高度與顏色。</li><li>父節點 ID、子節點、顯示狀態及場景階層。</li><li>外觀圖片／影片、圖片呈現方式、取色及顏色替換。</li><li>碰撞輪廓與外觀是不同資料；改變圖片或材質不會自動改寫既有碰撞輪廓。</li></ul>
+<h3>全域物件</h3>
+<p>啟用「全域物件」後，可在 Inspector 的「出現於房間」清單指定此物件在哪些房間出現。未啟用全域物件時，房間清單會顯示但呈停用狀態。全域物件的顯示範圍會沿用至子物件樹。</p>
+</section>
+
+<section class="doc" id="components">
+<h2>5. 組件清單與用途</h2>
+<p>組件是掛在場景物件下的行為或資料節點。可由「新增組件」視窗建立；選取組件後在 Inspector 修改支援的欄位。以下是目前已登錄的主要組件類別。</p>
+<table><tr><th>類別</th><th>組件</th><th>用途</th></tr>
+<tr><td>控制</td><td>按鍵組件、移動組件</td><td>按鍵互動、WASD 或自訂按鍵移動。</td></tr>
+<tr><td>物理</td><td>重力、跳躍、重力反轉、2D 剛體、碰撞箱、角色碰撞箱、盒狀碰撞體、邊界彈跳</td><td>重力、跳躍、物理參數、碰撞輪廓、彈跳及觸發。</td></tr>
+<tr><td>戰鬥</td><td>生命、傷害、投射物</td><td>生命值、受傷／治療、傷害值、攻擊間隔與投射物方向／速度／存活時間。</td></tr>
+<tr><td>技能</td><td>技能組件</td><td>技能名稱、Action Map 動作、按鍵、冷卻、施放與持續時間、充能。</td></tr>
+<tr><td>事件</td><td>計時器、隨機、觸發區域、按鍵觸發</td><td>時間事件、範圍隨機、進入／離開／停留觸發與互動按鍵。</td></tr>
+<tr><td>效果與邏輯</td><td>狀態效果、狀態機</td><td>中毒、燃燒、冰凍、暈眩、減速、加速、護盾、回復等狀態，以及狀態切換。</td></tr>
+<tr><td>管理</td><td>物件池</td><td>管理可重複使用的物件池名稱與容量資料。</td></tr>
+<tr><td>音訊</td><td>音效組件</td><td>音量、循環、自動播放與資源 ID。</td></tr>
+<tr><td>房間</td><td>房間傳送組件</td><td>指定目標房間、傳送方式、抵達座標與是否保留速度。</td></tr>
+<tr><td>UI</td><td>UI 畫布、面板、文字、按鈕、計時器、血條、隨機數字、進度條、勾選框、滑桿</td><td>建立 HUD、互動控制、數值顯示與事件。</td></tr>
+<tr><td>外觀／世界</td><td>外觀組件、粒子系統、世界邊界、攝影機跟隨、2D 點光源</td><td>圖片／影片、粒子、世界限制、鏡頭跟隨與局部光照。</td></tr>
+</table>
+<p>部分組件需要掛在合適的父物件下；例如移動、重力或生命組件通常屬於一個角色主物件。碰撞組件與 UI 元件亦有各自的宿主限制，建立時應參考 Inspector 提示。</p>
+</section>
+
+<section class="doc" id="rooms">
+<h2>6. 房間、傳送與攝影機</h2>
+<ul>
+<li>可以新增多個房間並切換目前編輯／執行房間。</li>
+<li>房間可設定非活動房間模擬方式：完全暫停，或依低頻率繼續模擬。</li>
+<li>房間載入策略支援自動或手動管理；可載入及卸載非目前房間。</li>
+<li>房間傳送組件可指定目標房間、傳送座標和是否保留速度；無縫房間模式利用世界邊界相鄰轉換。</li>
+<li>全域物件可跨房間顯示，並由每個物件的房間範圍清單限制。</li>
+<li>攝影機跟隨組件可將鏡頭綁定到目標物件。編輯器縮放和遊戲攝影機縮放分開管理。</li>
+</ul>
+<p>2D 世界使用 16:9 邏輯基準與 1920×1080 繪圖緩衝區。單檔 HTML 以置中等比例方式顯示；ZIP／Windows 桌面建置在不同螢幕比例下調整可視世界，不拉伸遊戲畫面。</p>
+</section>
+
+<section class="doc" id="physics">
+<h2>7. 物理、碰撞與觸發區域</h2>
+<ul>
+<li>2D 剛體類型包含 Dynamic、Static、Kinematic，並可設定質量、重力倍率、阻尼、摩擦及彈性。</li>
+<li>碰撞箱、角色碰撞箱與盒狀碰撞體可用於場景接觸；可編輯碰撞輪廓的角點、直線與弧線。</li>
+<li>碰撞表面摩擦力可設定 0～2.5，解算會使用接觸法線與切線衝量，幫助斜坡抓地與維持移動牽引。</li>
+<li>Trigger 或「僅觸發、不阻擋」碰撞體偵測進入、離開或停留事件，不以實體阻擋方式處理接觸。</li>
+<li>Tilemap 圖塊可設定是否具有碰撞；世界邊界限制遊戲世界範圍。</li>
+</ul>
+<div class="note warn">物理界線：目前 2D 剛體使用引擎原生離散碰撞流程，並非 Box2D。它沒有完整連續碰撞偵測、關節求解或成熟商用物理引擎的全部堆疊行為；高速物件需控制每幀位移或使用較小時間步長。</div>
+</section>
+
+<section class="doc" id="visuals">
+<h2>8. 外觀、材質、光照與畫面特效</h2>
+<h3>圖片、影片與顏色替換</h3>
+<p>外觀組件支援圖片／影片來源。顏色替換可先從來源預覽取樣原色，再設定相似色檢測強度、目標顏色與目標透明度。影片逐幀快取並以較低解析度處理。圖片呈現可依 UI／細部圖形設定裁切填滿、完整顯示或拉伸。</p>
+<h3>2D 材質模型</h3>
+<table><tr><th>模型</th><th>用途與主要參數</th></tr>
+<tr><td>Standard 標準</td><td>預設外觀與透明度。</td></tr><tr><td>Mirror 鏡面</td><td>螢幕空間場景反射近似，可設定反射率、粗糙度、鏡面模糊與透明塗層。</td></tr>
+<tr><td>Emissive 強光</td><td>自發光顏色、強度、光暈半徑。</td></tr><tr><td>Glass 玻璃</td><td>折射率 IOR、折射強度、透射率、厚度、色調及 X／Y 偏移。</td></tr>
+<tr><td>Metal 金屬</td><td>金屬度、反射率、粗糙度與透明塗層。</td></tr><tr><td>Matte 霧面</td><td>高粗糙度、低反射。</td></tr><tr><td>Frosted 磨砂玻璃</td><td>半透明、模糊與折射近似。</td></tr></table>
+<p>細部編輯中的每個方塊、圓形或三角形都可獨立設定材質。材質參數會儲存在專案 JSON。2D 材質核心以 C++17／WASM 做參數正規化與數值運算，JavaScript Canvas 2D 管線負責視覺合成；WASM 不可用時有 JavaScript 備援。</p>
+<div class="note warn">2D 的鏡面／玻璃是畫面擷取與偏移、模糊、色調合成的近似效果，不是 WebGL 3D PBR、光線追蹤或真實光學模擬。跨物件共用的獨立 Material Asset 資源庫尚未建立。</div>
+<h3>光照</h3>
+<p>全域光照可調環境光強度、環境色與陰影；2D 點光源可設定局部 X／Y、顏色、照射半徑、強度與啟用狀態。物件材質可控制是否投射陰影，半透明物件可透出部分光線。</p>
+<h3>後處理</h3>
+<p>畫面特效在獨立遊戲畫面輸出層處理，UI Canvas 位於其上方，不會被遊戲後處理濾鏡覆蓋。支援 CRT、掃描線、線條空缺、暗角、雜訊、灰階、復古色調、色差、模糊與訊號故障等效果；可設定強度及部分效果參數，並匯入／匯出特效 JSON。</p>
+</section>
+
+<section class="doc" id="suite">
+<h2>9. Engine Suite：資源、Tilemap、動畫、音訊與工具</h2>
+<div class="grid">
+<div class="card"><h3>專案資源庫</h3><p>匯入圖片、音訊、字型及其他資源，將 Data URL 資料保存至專案並套用到場景節點。限制：最多 100 個資源、單一 20 MB、總量 80 MB。</p></div>
+<div class="card"><h3>Tilemap 地圖</h3><p>格狀地圖、圖塊調色盤、碰撞開關、網格顯示、地圖尺寸調整、擦除與清空。Tilemap 可保存並參與 Play 及匯出；支援依背景物件自動對齊格數與尺寸。</p></div>
+<div class="card"><h3>動畫時間軸</h3><p>對物件 X、Y、寬度、高度建立關鍵影格；可設定線性、緩入、緩出、緩入緩出、循環與 Play 時自動播放。</p></div>
+<div class="card"><h3>音訊混音器</h3><p>Master、Music、SFX 三個音量 Bus。可控制背景音樂、音效音量、播放與停止。</p></div>
+<div class="card"><h3>Prefab 預製物件</h3><p>把選定場景節點與完整子階層保存為 Prefab，之後在場景中生成副本，並重新指派新節點 ID。</p></div>
+<div class="card"><h3>Action Map</h3><p>定義自訂遊戲動作及按鍵，例如 Skill1、Interact、Dash，並在專案中保存動作映射。</p></div>
+<div class="card"><h3>事件與尋路</h3><p>事件匯流排支援 on／once／off／emit；提供四方向格狀 A* 尋路函式。</p></div>
+<div class="card"><h3>除錯與 Profiler</h3><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子、碰撞接觸、資源與動畫片段；可顯示即時效能 HUD、碰撞輔助及除錯網格。</p></div>
+<div class="card"><h3>遊戲持久化資料</h3><p>PlumeSave 提供 set／get／has／remove／clear／keys，依遊戲名稱區隔的瀏覽器本機存檔命名空間。</p></div>
+</div>
+<h3>常用腳本 API</h3>
+<pre>PlumeAudio.play(assetId, options)
+PlumeAudio.playMusic(assetId, options)
+PlumeAudio.stop(audioId)
+PlumeAudio.stopMusic()
+PlumeAudio.stopAll()
+PlumeAudio.setBusVolume('master' | 'music' | 'sfx', volume)
+
+PlumeEvents.on(eventName, callback)
+PlumeEvents.once(eventName, callback)
+PlumeEvents.off(eventName, callback)
+PlumeEvents.emit(eventName, payload)
+PlumeEngineSuite.emit(eventName, payload)
+
+PlumeFindGridPath(tilemap, start, goal)
+
+PlumeSave.set(key, value)
+PlumeSave.get(key, fallback)
+PlumeSave.has(key)
+PlumeSave.remove(key)
+PlumeSave.clear()
+PlumeSave.keys()</pre>
+<div class="note warn">PlumeSave 是瀏覽器本機存檔，不等同跨裝置雲端存檔。跨裝置專案同步是 Hub 的另一套手動上傳／下載流程。</div>
+</section>
+
+<section class="doc" id="ui">
+<h2>10. UI 介面系統</h2>
+<p>UI Canvas 使用獨立的介面座標，不隨世界攝影機縮放；可建立 UI Panel 作為容器，並為元件設定位置、大小、錨點、層級及顯示狀態。</p>
+<table><tr><th>UI 節點</th><th>功能</th></tr>
+<tr><td>UI Canvas</td><td>UI 設計寬高、顯示狀態、是否接收輸入。</td></tr>
+<tr><td>UI Panel</td><td>面板背景、邊框、圓角、不透明度、錨點與 Z Index。</td></tr>
+<tr><td>UI Text</td><td>文字內容、字體大小、顏色、對齊與錨點。</td></tr>
+<tr><td>UI Button</td><td>可點擊按鈕，可發送事件或執行顯示切換、計時器控制與數值修改等動作。</td></tr>
+<tr><td>UI Timer</td><td>倒數／正向計時、啟動狀態與完成事件。</td></tr>
+<tr><td>UI Health Bar</td><td>顯示指定生命目標的目前生命與最大值。</td></tr>
+<tr><td>UI Random Number</td><td>指定範圍隨機數字、開始抽取、自動重抽與間隔。</td></tr>
+<tr><td>UI Progress Bar</td><td>數值進度、最大值、文字顯示與顏色。</td></tr>
+<tr><td>UI Checkbox</td><td>勾選狀態、標籤與變更事件。</td></tr>
+<tr><td>UI Slider</td><td>最小／最大值、目前值、步進、軌道與滑塊顏色。</td></tr></table>
+<p>新增 UI 子節點時，編輯器會尋找或建立 UI Canvas，並將元件放在合適的 Canvas／Panel 父階層下。UI 細部編輯器可調整版面。</p>
+</section>
+
+<section class="doc" id="commands">
+<h2>11. PlumeCore 命令與程式碼</h2>
+<p>PlumeCore Command System v0.3 以一行文字描述輸入來源和動作。命令名稱必須使用支援的動詞，輸入映射以大括號包住。</p>
+<h3>命令骨架</h3>
+<pre>[/可選持續前綴] /move @玩家 {W1=y+5} {A1=x-5}</pre>
+<p>實際格式為 <code>:/move @玩家 {W1=y+5}</code>。可選前綴冒號代表持續型命令；不加冒號則按一次型命令處理。`@名稱`指向場景中既有命名目標；`#名稱`指向執行期間產生的目標。</p>
+<h3>支援命令名稱</h3>
+<table><tr><th>命令</th><th>用途</th></tr>
+<tr><td><code>/move</code></td><td>移動或變更位置。</td></tr><tr><td><code>/resize</code></td><td>變更寬高或尺寸。</td></tr>
+<tr><td><code>/button</code></td><td>執行按鍵映射動作、生成執行期物件。</td></tr><tr><td><code>/stop</code></td><td>暫停指定目標的執行行為。</td></tr>
+<tr><td><code>/damage</code>、<code>/heal</code></td><td>變更生命組件的目前生命值。</td></tr>
+<tr><td><code>/spawn</code></td><td>命令名稱已列入解析器；具體產生行為需依目前命令執行路徑確認。</td></tr>
+<tr><td><code>/play</code></td><td>送出 Play 事件。</td></tr><tr><td><code>/wait</code></td><td>等待／空動作佔位。</td></tr></table>
+<h3>輸入與動作語法提示</h3>
+<ul><li><code>W</code> 表示按住狀態來源，<code>W1</code> 表示離散觸發來源。</li><li><code>=</code> 表示相對數值動作；<code>==</code> 用於絕對指定，例如 <code>x==120</code>。</li><li><code>@物件</code> 指向場景物件，<code>#執行期物件</code> 指向執行期間生成的物件。</li><li><code>*名稱*</code> 表示執行期生成物件的命名；<code>-*名稱*</code> 可清除生成物件。</li><li><code>$</code> 表示重複執行；<code>~</code> 可用於隨機數值或候選項目。</li><li><code>&amp;</code> 與 <code>|</code> 可組合條件／輸入來源；模式區塊以 <code>[(模式名{參數})@目標]</code> 表示，模式必須已註冊。</li></ul>
+<pre>:/move @玩家 {W1=y+5}
+:/move @玩家 {W1=y+5} {A1=x-5}
+:/button {W=*特效*}
+:/resize @門 {W=(a,b)=(120,80)}
+:/button {@生命組件&lt;10 &amp; @狀態=中毒=1*爆炸*}</pre>
+<p>複雜邏輯也可放在節點 JavaScript 或全域底層代碼區。全域程式碼支援多行及巢狀區塊；命令驗證失敗時應先讀取錯誤訊息及解析器建議，不要任意推測語法。</p>
+</section>
+
+<section class="doc" id="plumecore-ai">
+<h2>12. PlumeCoreAI：設定、權限與工具</h2>
+<p>PlumeCoreAI 是編輯器內的 AI 協作助手。可設定雲端模型或本機 Ollama，並在使用者授權後透過工具讀取目前場景與操作編輯器。</p>
+<h3>支援的連線類型</h3>
+<table><tr><th>Provider</th><th>連線方式</th></tr>
+<tr><td>OpenAI</td><td>Responses API，需要使用者自己的 API Key。</td></tr>
+<tr><td>Google Gemini</td><td>OpenAI 相容 Chat Completions 端點，需要 Gemini API Key。</td></tr>
+<tr><td>OpenRouter</td><td>多模型雲端端點，需要 OpenRouter API Key。</td></tr>
+<tr><td>Ollama</td><td>本機 OpenAI 相容 Chat Completions，預設範例模型 qwen3:8b；不需要雲端 Key。</td></tr>
+<tr><td>Custom</td><td>自訂 OpenAI 相容端點、模型 ID 與選用 API Key。</td></tr></table>
+<h3>設定步驟</h3>
+<ol><li>在編輯器左側選取 PlumeCoreAI。</li><li>選擇 Provider，輸入端點、模型 ID 及需要的 API Key。</li><li>調整資料讀取權限及編輯器操作權限；只開啟目前任務需要的權限。</li><li>按連線測試，成功後即可對話並要求 AI 檢查場景。</li></ol>
+<h3>AI 工具</h3>
+<ul><li>讀取：<code>inspect_scene</code>、<code>find_nodes</code>、<code>inspect_node</code>。</li><li>編輯器操作：<code>select_node</code>、<code>set_play_mode</code>、<code>save_project</code>。</li><li>需使用者確認的修改提案：<code>set_node_property</code>、<code>create_node</code>、<code>delete_node</code>、<code>reparent_node</code>、<code>set_node_script</code>、<code>set_node_command</code>、<code>set_material</code>、<code>set_project_name</code>、<code>set_low_level_code</code>、<code>set_render_settings</code>。</li></ul>
+<div class="note">安全模型：AI 寫入操作先建立待確認修改清單，不會直接靜默寫入專案。使用者必須檢查並確認提案後才套用。修改節點程式碼時，完整程式碼會顯示供檢查。AI 可用範圍由權限設定限制。</div>
+<h3>API Key 與本機 Ollama</h3>
+<ul><li>雲端 API Key 僅保存在目前頁面工作階段，不寫入專案或持久化設定。不要把長期服務金鑰放在公開前端程式碼。</li><li>從 HTTPS GitHub Pages 連線本機 Ollama 時，Chrome 可能要求授予網站「回送網路」權限，且 Ollama 的 <code>OLLAMA_ORIGINS</code> 必須允許網站來源。</li><li>修改環境變數後，須完全結束再重新啟動 Ollama 服務。確認 Ollama 正在執行且指定模型已下載。</li></ul>
+</section>
+
+<section class="doc" id="hub">
+<h2>13. PlumeCore Hub、專案儲存與雲端同步</h2>
+<h3>Hub 工作區</h3>
+<ul><li>專案管理：建立、開啟、搜尋、排序、重新命名及匯入／匯出 JSON。</li><li>引擎庫：選擇 2D 或 3D 工作區入口。</li><li>JSON 存放區：查看瀏覽器本機專案儲存資訊，匯出備份。</li><li>匯出中心：查看 HTML、ZIP 與 Windows Builder 發佈方式。</li><li>雲端專案：透過 Google OAuth 登入 Supabase Auth，手動上傳或下載專案。</li></ul>
+<h3>本機資料</h3>
+<p>Hub 使用 IndexedDB 管理專案索引，編輯器使用獨立 IndexedDB 專案資料。資料依瀏覽器與網站來源隔離；清除瀏覽器網站資料可能刪除本機專案，因此建議定期下載 JSON 備份。</p>
+<h3>Google 登入與雲端同步</h3>
+<ul><li>Hub 使用 Google OAuth；登入後可設定匿名顯示名稱。</li><li>雲端專案使用 Supabase Postgres 與 Row Level Security；使用者只能存取自己的資料列。</li><li>上傳及下載是明確手動動作，不會在背景默默覆蓋另一台裝置的專案。</li><li>首次啟用 OAuth 的管理員設定流程見 <a href="../hub/README.md">Hub README</a>。Google Client Secret 只能放在 Supabase 控制台，不能提交 GitHub。</li></ul>
+</section>
+
+<section class="doc" id="export">
+<h2>14. 遊戲匯出與 Windows Builder</h2>
+<table><tr><th>格式</th><th>說明</th></tr>
+<tr><td>單檔 HTML</td><td>將遊戲打包成單一 HTML 檔，適合網頁分享與託管。</td></tr>
+<tr><td>瀏覽器 ZIP</td><td>建立以遊戲名稱命名的根資料夾，包含 index.html、專案資料、CSS、JS 模組與資源，文字／程式碼以 DEFLATE 壓縮。</td></tr>
+<tr><td>Windows Builder 建置輸入</td><td>匯出給本機 Builder 使用的 HTML 檔，再由 Builder 封裝 Windows 桌面程式。</td></tr></table>
+<h3>Windows EXE 建置流程</h3>
+<ol><li>在 2D 編輯器選「匯出遊戲」→「匯出 Windows 建置檔」。</li><li>下載並開啟 <a href="../builder/">PlumeCore Builder</a>。</li><li>使用「選擇遊戲 HTML」或拖放匯出的 HTML。</li><li>設定遊戲名稱、版本、視窗寬高與選用的 .ico 圖示。</li><li>選擇單檔可攜 EXE、Setup.exe 安裝程式或未封裝資料夾。</li><li>指定輸出位置並開始建置。</li></ol>
+<p>建置工具支援 Windows x64。建置者本機需要 Node.js 22 或更新版本，首次建置需要網路下載封裝依賴；玩家執行完成的 EXE 不需要 Node.js。</p>
+<div class="note warn">EXE 封裝不是原始碼加密或防逆向。遊戲 HTML、JavaScript 與素材仍可被檢視。此 Builder 版本不支援 macOS、Linux 或 Android。</div>
+</section>
+
+<section class="doc" id="3d">
+<h2>15. PlumeCore3D v0.3.0：3D 原型使用與限制</h2>
+<p>在 Hub 建立 3D 專案，或透過 <code>../editor/?engine=3d</code> 開啟 3D 工作區。此原型以 Three.js r187、WebGLRenderer、真實透視攝影機與 GPU Mesh 渲染。</p>
+<h3>目前可操作內容</h3>
+<ul><li>建立立方體、球體、平面。</li><li>點選場景 Mesh，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ 與顏色。</li><li>設定標準、鏡面、自發光、玻璃、金屬、霧面、磨砂玻璃材質。</li><li>調整材質不透明度、粗糙度、金屬度、自發光強度。</li><li>使用第一人稱、第三人稱或非自由視角；可綁定相機目標。</li><li>具備方向光、半球環境光、環境反射、陰影、地面、網格與座標軸。</li></ul>
+<h3>目前未完成</h3>
+<ul><li>3D 剛體物理及完整 3D 碰撞解算。</li><li>GLTF／GLB 等外部模型匯入工作流程。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期及 3D 命令系統。</li><li>完整 3D 遊戲 Play、場景物理與正式發佈流程。</li></ul>
+<div class="note warn">Inspector 中出現「3D 剛體（實驗）」「3D 碰撞體（實驗）」或「3D 腳本（預留）」等欄位，代表資料／介面預留或實驗階段，不代表已存在可用的物理求解或腳本執行功能。</div>
+</section>
+
+<section class="doc" id="troubleshooting">
+<h2>16. 常見問題排除</h2>
+<h3>專案沒有自動儲存或讀取失敗</h3><p>確認瀏覽器允許網站儲存資料，避免使用無痕模式；關閉重複開啟且阻塞 IndexedDB 的分頁後重新載入。重要專案要下載 JSON 備份。</p>
+<h3>本機直接用 file:// 開啟時 WASM 或資源載入異常</h3><p>使用 GitHub Pages HTTPS 或本機靜態 HTTP Server，不建議以 file:// 直接啟動整個開發工作區。</p>
+<h3>PlumeCoreAI 連線 Ollama 失敗</h3><p>檢查 Ollama 服務、模型名稱、Chrome 回送網路權限、<code>OLLAMA_ORIGINS</code> 來源允許設定與重啟狀態。先以 API 端點確認服務正常，再回到 PlumeCoreAI 執行測試。</p>
+<h3>Windows Builder 首次啟動或建置失敗</h3><p>確認 Windows x64、Node.js 22+、可用網路及寫入使用者工具鏈目錄的權限。首次建置需要下載 Electron／electron-builder 等套件。</p>
+<h3>3D 視窗空白或無法啟動</h3><p>確認瀏覽器支援 WebGL 且 GPU／硬體加速可用；檢查編輯器顯示的 WebGL 初始化錯誤。3D 為原型階段，不應視為完整的正式 3D 執行期。</p>
+<h3>材質效果與預期不同</h3><p>2D 材質為 Canvas 2D 畫面合成效果，會受到目前場景畫面及渲染順序影響；它不等同真實光線追蹤或 3D PBR。</p>
+</section>
+
+<section class="doc" id="reference">
+<h2>17. 技術參考與 AI 閱讀規則</h2>
+<ul><li>公開首頁：<a href="../">PlumeCore 首頁</a>。</li><li>AI 專用索引：<a href="../llms.txt">llms.txt</a>。</li><li>專案總覽與版本說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/README.md">README.md</a>。</li><li>2D 引擎深層文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/editor/ENGINE_README.md">editor/ENGINE_README.md</a>。</li><li>Builder 文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/builder/README.md">builder/README.md</a>。</li></ul>
+<p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
+</section>
+
+<div class="footer">PlumeCore Documentation · Web 1.4.34 · 2D Engine 12.2.15 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+</main>
+</div>
+</body>
+</html>

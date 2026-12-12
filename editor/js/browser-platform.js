@@ -11,6 +11,7 @@
     'js/ui-system.js',
     'js/post-process-system.js',
     'js/shape-geometry.js',
+    'js/contact-physics.js',
     'js/material-core.js',
     'js/color-replace.js',
     'js/material-renderer.js',
@@ -125,7 +126,7 @@
       const gameCanvas = document.getElementById('gameCanvas');
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.2.5', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.2.6', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: 'fit',

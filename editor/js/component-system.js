@@ -20,7 +20,9 @@
     object_pool: { label: '物件池組件', category: '管理', defaults: { poolName: 'DefaultPool', capacity: 20 } },
     audio: { label: '音效組件', category: '音訊', defaults: { volume: 1, loop: false, autoplay: false, srcData: '', assetId: '' } },
     rigid_body: { label: '2D 剛體', category: '物理', defaults: { bodyType: 'dynamic', mass: 1, gravityScale: 1, drag: 0.02, friction: 0.12, restitution: 0, velocityX: 0, velocityY: 0, enabled: true } },
-    box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false } },
+    wall_collider: { label: '碰撞箱', category: '物理', defaults: { friction: 0.6 } },
+    char_collider: { label: '角色碰撞箱', category: '物理', defaults: { friction: 0.6 } },
+    box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false, friction: 0.6 } },
     room_portal: { label: '房間傳送組件', category: '房間', defaults: { targetRoomId: '', transitionType: 'portal', destinationX: 0, destinationY: 0, preserveVelocity: false } },
     ui_canvas: { label: 'UI 畫布', category: 'UI', defaults: { width: 520, height: 340, designWidth: 520, designHeight: 340, inputEnabled: true, visible: true } },
     ui_panel: { label: 'UI 面板', category: 'UI', defaults: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 } },
@@ -56,7 +58,9 @@
     object_pool: [['poolName', '物件池名稱', 'text'], ['capacity', '容量', 'number']],
     audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox'], ['assetId', '資源 ID', 'text']],
     rigid_body: [['bodyType', '剛體類型', 'select', ['dynamic', 'static', 'kinematic']], ['mass', '質量', 'number'], ['gravityScale', '重力倍率', 'number'], ['drag', '阻尼', 'number'], ['friction', '摩擦力', 'number'], ['restitution', '彈性', 'number'], ['enabled', '啟用', 'checkbox']],
-    box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox']],
+    wall_collider: [['friction', '表面摩擦力', 'number']],
+    char_collider: [['friction', '表面摩擦力', 'number']],
+    box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
     room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
     ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']]],
@@ -113,11 +117,20 @@
         input = document.createElement('input'); input.type = type;
       }
       input.value = obj[key] ?? (type === 'checkbox' ? '' : '');
+      if (type === 'number' && key === 'friction') {
+        input.min = '0'; input.max = '2.5'; input.step = '0.05';
+        input.title = '0 = 光滑易滑動；數值越高，接觸抓地力越強（0～2.5）。';
+      }
       if (type === 'checkbox') input.checked = !!obj[key];
       input.dataset.componentField = key;
       input.onchange = () => updateField(obj, key, type, input.value, input.checked);
       input.oninput = type === 'text' || type === 'number' ? input.onchange : null;
       row.append(labelEl, input); fields.appendChild(row);
+    }
+    if (['wall_collider', 'char_collider', 'box_collider'].includes(obj.nodeType)) {
+      const note = document.createElement('div'); note.className = 'hint';
+      note.textContent = '摩擦係數 0～2.5；數值越高越不易打滑。接觸時會與另一側碰撞箱合併計算，坡面會依摩擦力保持貼合，並保留角色輸入的移動方向。';
+      fields.appendChild(note);
     }
     if (obj.nodeType === 'room_portal') {
       const note = document.createElement('div'); note.className = 'hint';

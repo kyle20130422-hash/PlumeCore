@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.2.5",
+  "version": "12.2.6",
   "window": {
-    "title": "PlumeCore2D v12.2.5｜顏色替換版",
+    "title": "PlumeCore2D v12.2.6｜碰撞摩擦力版",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

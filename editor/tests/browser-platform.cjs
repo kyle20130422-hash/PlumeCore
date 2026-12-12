@@ -14,7 +14,7 @@ const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
   'js/browser-platform.js', 'js/browser-storage.js', 'js/core.js',
-  'js/authoring-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
+  'js/authoring-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
   const result = vm.spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
@@ -26,6 +26,8 @@ for (const file of engineFiles) assert.ok(fs.existsSync(path.join(root, file)), 
 assert.ok(core.includes("let startupProjectData = (window.__PC_BROWSER_GAME_DATA__"), 'Standalone browser game data is not detected before engine boot.');
 assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Native file access must remain guarded by NW.js detection.');
 assert.ok(platform.includes("'js/color-replace.js'"), 'Color replacement module is missing from standalone exports.');
+assert.ok(platform.includes("'js/contact-physics.js'"), 'Contact friction module is missing from standalone exports.');
+assert.ok(worker.includes('"editor/js/contact-physics.js"'), 'Service worker does not cache the contact friction module.');
 assert.ok(worker.includes('"editor/js/color-replace.js"'), 'Service worker does not cache the color replacement module.');
 assert.ok(core.includes('PlumeColorReplace.getProcessedSource(media, app.colorReplace)'), 'Appearance component rendering does not apply color replacement.');
 assert.ok(core.includes("sourceColor: document.getElementById('propAppSourceColor').value"), 'Appearance Inspector does not persist the selected source color.');
@@ -35,9 +37,9 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12\.2\.5'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12\.2\.5'/, 'Standalone export metadata is stale.');
-assert.match(html, /v12\.2\.5/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12\.2\.6'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12\.2\.6'/, 'Standalone export metadata is stale.');
+assert.match(html, /v12\.2\.6/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');

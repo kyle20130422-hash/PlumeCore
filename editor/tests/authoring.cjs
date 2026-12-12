@@ -77,4 +77,8 @@ if (!core.includes('obj.colorReplace = PlumeColorReplace.normalize(raw.colorRepl
 if (!authoring.includes('detailColorReplaceControlIds') || !authoring.includes("document.addEventListener('input', handleDetailColorReplaceInput)")) throw new Error('細部編輯器顏色替換滑桿沒有直接事件綁定。');
 if (!core.includes('appearanceColorReplaceControlIds') || !core.includes('window.updateAppearanceColorReplace = updateAppearanceColorReplace')) throw new Error('外觀組件顏色替換滑桿沒有專用更新事件。');
 
-console.log('PASS: 細部圖形、弧線取樣、碰撞凸包、SAT、Key Component、顏色替換控制與組件 JSON 匯入／匯出連接。');
+const components = fs.readFileSync(path.join(__dirname,'..','js','component-system.js'),'utf8');
+if (!components.includes("wall_collider: { label: '碰撞箱'") || !components.includes("['friction', '表面摩擦力', 'number']")) throw new Error('碰撞箱組件缺少可保存的表面摩擦力欄位。');
+if (!core.includes('PlumeContactPhysics.resolveContactVelocity') || !core.includes('_contactMoveIntent')) throw new Error('碰撞摩擦力尚未接入實際碰撞解算與平台移動意圖。');
+
+console.log('PASS: 細部圖形、碰撞凸包、SAT、Key Component、顏色替換控制、碰撞箱摩擦力與組件 JSON 匯入／匯出連接。');

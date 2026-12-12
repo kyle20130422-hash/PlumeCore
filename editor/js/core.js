@@ -2870,6 +2870,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       worldHeight = boundRect.height;
 
       scopedObjects.forEach(obj => {
+        obj._contactMoveIntent = { x: 0, y: 0 };
         obj._touchingWorld = false;
         obj._touchingWall = false;
         if (!obj._touchingWallNames) obj._touchingWallNames = new Set();
@@ -2903,12 +2904,16 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             const platformMode = hasGravity || hasJump;
             const rightPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveRight || 'D') && Input.isAnyPressed(wasdComp.moveRight || 'D');
             const leftPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveLeft || 'A') && Input.isAnyPressed(wasdComp.moveLeft || 'A');
+            const moveX = rightPressed ? 1 : leftPressed ? -1 : 0;
+            obj._contactMoveIntent = { x: moveX * speed, y: 0 };
             if (rightPressed) obj.vx = speed;
             else if (leftPressed) obj.vx = -speed;
             else obj.vx = 0;
             if (!platformMode) {
               const downPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveDown || 'S') && Input.isAnyPressed(wasdComp.moveDown || 'S');
               const upPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveUp || 'W') && Input.isAnyPressed(wasdComp.moveUp || 'W');
+              const moveY = downPressed ? 1 : upPressed ? -1 : 0;
+              obj._contactMoveIntent.y = moveY * speed;
               if (downPressed) obj.vy = speed;
               else if (upPressed) obj.vy = -speed;
               else obj.vy = 0;
@@ -2985,9 +2990,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const hasCollider = children.some(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
         if (!hasCollider) return;
         const rigidBody = children.find(c => c.nodeType === 'rigid_body');
+        const collider = children.find(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
         const isDynamic = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd' || c.nodeType === 'bounce') || (!!rigidBody && rigidBody.bodyType !== 'static' && rigidBody.enabled !== false);
         const hasWallCollider = children.some(c => c.nodeType === 'wall_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
-        collidables.push({ obj, isDynamic, hasWallCollider });
+        const gravityComponent = children.find(c => c.nodeType === 'gravity');
+        const physicsSettings = window.PlumeEngineSuite?.settings?.physics || { gravityX: 0, gravityY: 700 };
+        const gravity = gravityComponent
+          ? { x: 0, y: PlumeComponentSystem.gravityFor(obj, gravityComponent) }
+          : (rigidBody && rigidBody.bodyType !== 'static' && rigidBody.enabled !== false
+            ? { x: (Number(physicsSettings.gravityX) || 0) * (Number(rigidBody.gravityScale) || 0), y: (Number(physicsSettings.gravityY) || 0) * (Number(rigidBody.gravityScale) || 0) }
+            : { x: 0, y: 0 });
+        collidables.push({ obj, isDynamic, hasWallCollider, collider, rigidBody, mass: Math.max(0.01, Number(rigidBody?.mass) || 1), gravity });
       });
 
       collidables.forEach(c => { c.obj.isGrounded = false; });
@@ -3024,16 +3037,28 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             A.obj.x -= dx * moveA; A.obj.y -= dy * moveA;
             B.obj.x += dx * moveB; B.obj.y += dy * moveB;
 
-            if (Math.abs(hit.axis.x) > Math.abs(hit.axis.y)) {
-              if (moveA > 0) A.obj.vx = 0;
-              if (moveB > 0) B.obj.vx = 0;
-            } else if (hit.axis.y > 0) {
-              // A 位於 B 上方，A 被向上推出時視為落地。
-              if (moveA > 0) { A.obj.vy = Math.min(0, A.obj.vy); A.obj.isGrounded = true; }
-              if (moveB > 0) B.obj.vy = Math.max(0, B.obj.vy);
+            // A 位於 B 上方（含斜面）時視為落地；斜面法線不再被粗略當成純 X/Y 軸。
+            if (hit.axis.y > 0.32 && moveA > 0) A.obj.isGrounded = true;
+            if (hit.axis.y < -0.32 && moveB > 0) B.obj.isGrounded = true;
+            if (window.PlumeContactPhysics) {
+              window.PlumeContactPhysics.resolveContactVelocity(A.obj, B.obj, hit.axis, {
+                dynamicA: A.isDynamic, dynamicB: B.isDynamic, massA: A.mass, massB: B.mass,
+                frictionA: A.collider?.friction, frictionB: B.collider?.friction,
+                restitution: Math.max(Number(A.rigidBody?.restitution) || 0, Number(B.rigidBody?.restitution) || 0),
+                gravityA: A.gravity, gravityB: B.gravity, delta,
+                intentA: A.obj._contactMoveIntent, intentB: B.obj._contactMoveIntent
+              });
             } else {
-              if (moveA > 0) A.obj.vy = Math.max(0, A.obj.vy);
-              if (moveB > 0) { B.obj.vy = Math.min(0, B.obj.vy); B.obj.isGrounded = true; }
+              if (Math.abs(hit.axis.x) > Math.abs(hit.axis.y)) {
+                if (moveA > 0) A.obj.vx = 0;
+                if (moveB > 0) B.obj.vx = 0;
+              } else if (hit.axis.y > 0) {
+                if (moveA > 0) { A.obj.vy = Math.min(0, A.obj.vy); A.obj.isGrounded = true; }
+                if (moveB > 0) B.obj.vy = Math.max(0, B.obj.vy);
+              } else {
+                if (moveA > 0) A.obj.vy = Math.max(0, A.obj.vy);
+                if (moveB > 0) { B.obj.vy = Math.min(0, B.obj.vy); B.obj.isGrounded = true; }
+              }
             }
           }
         }

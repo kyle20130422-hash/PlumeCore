@@ -1,12 +1,12 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.5 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.6 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
 - `welcome.html`：專案介紹頁。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.2.5 編輯器。
+- `editor/index.html`：PlumeCore2D v12.2.6 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 
 ## PlumeCore3D（開發中）
@@ -18,7 +18,8 @@ PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 Pl
 
 ## 瀏覽器編輯器
 
-- v12.2.5 顏色替換：外觀組件及細部編輯可從圖片／影片取樣原色，調整檢測強度擴大相近色範圍、設定目標顏色與目標透明度；影片採逐幀快取處理。
+- v12.2.6 新增碰撞箱表面摩擦力：碰撞箱、角色碰撞箱與盒狀碰撞體可設定 0～2.5 摩擦係數；碰撞解算加入法線與切線衝量，支援斜面抓地與 WASD 上坡牽引。
+- 同版保留圖片／影片指定顏色替換、檢測強度及目標透明度功能。
 - v12.2.4 最終穩定化：修正 IndexedDB 暫時開啟失敗後無法重試的問題，並在資料庫版本變更時釋放舊連線；同步修正執行階段與獨立遊戲匯出版本資訊。
 
 - v12.2.4 Tilemap 背景對齊：依背景物件的世界座標與顯示尺寸自動選擇格數與單格寬高；編輯預覽同步顯示背景圖片與圖塊，並保留既有繪製內容。
@@ -42,7 +43,7 @@ Builder 需要 Windows x64、Node.js 22+ 及首次建置時的網路連線。玩
 
 ## Hub Web
 - 深色緊湊工作區：專案清單、引擎庫、JSON 存放區與匯出中心。
-- Hub Web 1.4.21：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
+- Hub Web 1.4.23：回復至範本庫加入前的穩定介面，並加入專案自動存檔索引重建。
 - 建立、搜尋、排序、開啟、匯入與匯出專案。
 - Google OAuth 使用 Supabase Auth；登入後 Hub 預設顯示匿名名稱，並可自訂跨裝置同步的匿名顯示名稱；不顯示 Google 個人名稱或電子郵件。雲端資料採 Supabase Postgres + RLS。
 - 雲端上傳／下載是明確手動操作，避免兩台裝置默默互相覆蓋。

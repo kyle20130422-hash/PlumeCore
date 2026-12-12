@@ -7,7 +7,7 @@ assert.equal(api.setCameraMode('firstPerson'),true);assert.equal(api.setCameraMo
 api.resetScene();assert.equal(api.state.objects.length,4);assert.equal(api.state.targetId,'3d-player');assert.ok(api.getObject('3d-player'));
 api.setCameraMode('firstPerson');assert.ok(api.camera().position.y>1.4&&api.camera().position.y<1.7);api.setCameraMode('thirdPerson');assert.notEqual(api.camera().position.z,api.camera().look.z);
 api.setCameraMode('fixed');const fixed=api.camera().position;assert.equal(fixed.x,7);assert.equal(fixed.y,7);assert.equal(fixed.z,8);
-api.bindTarget('3d-main-cube');assert.equal(api.camera().look.z,-3);api.getObject('3d-main-cube').position.z=-9;assert.equal(api.camera().look.z,-9);
+api.bindTarget('3d-main-cube');api.setCameraMode('thirdPerson');assert.equal(api.camera().look.z,-3);api.getObject('3d-main-cube').position.z=-9;assert.equal(api.camera().look.z,-9);
 const sphere=api.addObject('sphere','測試球體');api.selectObject(sphere.id);api.updateObjectField('position.x',12);assert.equal(sphere.position.x,12);api.updateObjectField('material','glass');assert.equal(sphere.material.model,'glass');api.attachComponent('Mesh Renderer');assert.ok(sphere.components.includes('Mesh Renderer'));
 const saved=api.serialize();assert.equal(saved.objects.length,5);assert.equal(saved.version,'0.2.0');api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,5);assert.equal(api.getObject(sphere.id).position.x,12);assert.equal(api.state.targetId,'3d-main-cube');
 console.log('PASS: PlumeCore3D camera binding, 3D hierarchy/Inspector data, material settings and project serialization.');

@@ -14,7 +14,7 @@ const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
   'js/browser-platform.js', 'js/browser-storage.js', 'js/core.js',
-  'js/authoring-system.js', 'js/plumecore-ai.js'
+  'js/authoring-system.js', 'js/plumecore-ai.js', 'js/three-d-system.js'
 ];
 for (const file of syntaxFiles) {
   const result = vm.spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
@@ -49,4 +49,9 @@ assert.equal(new Set(precache).size, precache.length, 'Service worker precache l
 assert.ok(platform.includes('body.game-mode #bottomCodeDrawer'), 'Standalone game mode does not hide the editor code drawer.');
 assert.ok(worker.includes('"editor/js/browser-platform.js"'), 'Service worker does not precache browser adapter.');
 assert.ok(worker.includes('"builder/index.html"'), 'Service worker does not precache Builder landing page.');
+assert.ok(html.includes('id="threeDInspectorContent"') && html.includes('id="threeDHierarchyPanel"'), 'PlumeCore3D hierarchy and Inspector UI are missing.');
+assert.ok(core.includes('threeDScene: window.PlumeCore3D?.serialize?.() || null'), '3D scene is not included in project serialization.');
+assert.ok(core.includes('window.PlumeCore3D.load(data.threeDScene || null)'), '3D scene is not restored when loading a project.');
+assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
+assert.ok(platform.includes("threeDEngineVersion: '0.2.0'"), 'Browser platform metadata has the wrong 3D engine version.');
 console.log('PASS: PlumeCore browser platform integrity checks.');

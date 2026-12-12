@@ -1,11 +1,13 @@
 function plumeExpandedViewportSize(baseWidth, baseHeight, screenWidth, screenHeight) {
-  const width = Math.max(1, Math.round(Number(baseWidth) || 520));
-  const height = Math.max(1, Math.round(Number(baseHeight) || 340));
+  const width = Math.max(1, Number(baseWidth) || 520);
+  const height = Math.max(1, Number(baseHeight) || 340);
   const viewWidth = Math.max(1, Number(screenWidth) || width);
   const viewHeight = Math.max(1, Number(screenHeight) || height);
   const aspect = viewWidth / viewHeight;
-  if (aspect > width / height) return { width: Math.max(width, Math.ceil(height * aspect)), height };
-  return { width, height: Math.max(height, Math.ceil(width / aspect)) };
+  // Keep the base logical camera exact (16:9); non-matching displays expand the
+  // visible world rather than stretching objects or introducing letterbox bars.
+  if (aspect > width / height) return { width: Math.max(width, height * aspect), height };
+  return { width, height: Math.max(height, width / aspect) };
 }
 
 const HUB_URL_PARAMS = new URLSearchParams(window.location.search);

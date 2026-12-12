@@ -85,6 +85,61 @@
     return String(text).replace(/<\/script/gi, '<\\/script');
   }
 
+  function zipCrc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  async function zipEntryBytes(value) {
+    if (value instanceof Uint8Array) return value;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    if (value instanceof Blob) return new Uint8Array(await value.arrayBuffer());
+    return new TextEncoder().encode(String(value ?? ''));
+  }
+  function concatZipBytes(chunks, totalLength) {
+    const output = new Uint8Array(totalLength); let offset = 0;
+    for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
+    return output;
+  }
+  // ZIP STORE writer: no CDN or external library is required to package browser games.
+  async function buildBrowserZip(entries) {
+    const encoder = new TextEncoder(), localChunks = [], centralChunks = [];
+    let localOffset = 0, centralSize = 0;
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | (Math.floor(now.getSeconds() / 2) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    for (const entry of entries) {
+      const name = encoder.encode(String(entry.name).replace(/\\/g, '/'));
+      const data = await zipEntryBytes(entry.data);
+      if (data.length > 0xffffffff || name.length > 0xffff) throw new Error('ZIP 項目超出格式限制：' + entry.name);
+      const crc = zipCrc32(data);
+      const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30);
+      localChunks.push(local, data);
+      const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, localOffset, true);
+      central.set(name, 46); centralChunks.push(central);
+      localOffset += local.length + data.length; centralSize += central.length;
+    }
+    if (entries.length > 0xffff || centralSize > 0xffffffff || localOffset > 0xffffffff) throw new Error('ZIP 封裝超出標準 ZIP32 容量。');
+    const centralDirectory = concatZipBytes(centralChunks, centralSize);
+    const end = new Uint8Array(22), ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true); ev.setUint32(16, localOffset, true); ev.setUint16(20, 0, true);
+    return new Blob([concatZipBytes(localChunks, localOffset), centralDirectory, end], { type: 'application/zip' });
+  }
+
   async function exportStandaloneHtml(options = {}) {
     const host = window.PlumeCoreAIHost;
     if (!host || typeof host.getProjectData !== 'function') {
@@ -115,6 +170,11 @@
       }
 
       const body = document.body.cloneNode(true);
+      const logicalCanvas = body.querySelector('#gameCanvas');
+      if (logicalCanvas) {
+        logicalCanvas.setAttribute('width', String(Math.max(1, Number(document.getElementById('gameCanvas')?.dataset?.plumeLogicalWidth) || 520)));
+        logicalCanvas.setAttribute('height', String(Math.max(1, Number(document.getElementById('gameCanvas')?.dataset?.plumeLogicalHeight) || 340)));
+      }
       body.querySelector('#plume-engine-suite')?.remove();
       body.querySelector('#openEngineSuiteBtn')?.remove();
       body.querySelectorAll('script').forEach(node => node.remove());
@@ -126,12 +186,15 @@
       const gameCanvas = document.getElementById('gameCanvas');
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.2.8', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.2.9', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: 'fit',
-          width: Math.max(1, Math.round(Number(gameCanvas?.getAttribute('width')) || 520)),
-          height: Math.max(1, Math.round(Number(gameCanvas?.getAttribute('height')) || 340))
+          width: 1920,
+          height: Math.round(1920 * (Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalHeight || gameCanvas?.getAttribute('height')) || 340) / Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalWidth || gameCanvas?.getAttribute('width')) || 520))),
+          renderWidth: 1920,
+          logicalWidth: Math.max(1, Math.round(Number(gameCanvas?.dataset?.plumeLogicalWidth || gameCanvas?.getAttribute('width')) || 520)),
+          logicalHeight: Math.max(1, Math.round(Number(gameCanvas?.dataset?.plumeLogicalHeight || gameCanvas?.getAttribute('height')) || 340))
         }
       }).replace(/</g, '\\u003c');
       const dataBootstrap = `window.__PC_BROWSER_GAME_DATA__=${projectLiteral};window.__PC_BROWSER_GAME_META__=${gameMeta};`;
@@ -184,19 +247,101 @@ ${embeddedScripts}
     }
   }
 
+
+  async function exportBrowserZip() {
+    const host = window.PlumeCoreAIHost;
+    if (!host || typeof host.getProjectData !== 'function') { alert('引擎尚未完成初始化，請稍後再匯出。'); return; }
+    const button = document.querySelector('#pcExportCenter [data-export-browser-zip]');
+    if (button) { button.disabled = true; button.textContent = '正在建立 ZIP…'; }
+    try {
+      const project = host.getProjectData();
+      const projectName = safeFileName(project.name);
+      project.isExportedGame = true;
+      const [css, logoBlob, logoSvgBlob, ...sources] = await Promise.all([
+        readText('css/editor.css'),
+        fetch('assets/plumecore.png').then(response => response.ok ? response.blob() : null),
+        fetch('assets/plumecore.svg').then(response => response.ok ? response.blob() : null).catch(() => null),
+        ...ENGINE_FILES.map(readText)
+      ]);
+      const body = document.body.cloneNode(true);
+      body.querySelector('#plume-engine-suite')?.remove();
+      body.querySelector('#openEngineSuiteBtn')?.remove();
+      body.querySelectorAll('script').forEach(node => node.remove());
+      body.querySelector('#projectIconPreview')?.remove();
+      const liveCanvas = document.getElementById('gameCanvas');
+      const logicalWidth = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalWidth || liveCanvas?.getAttribute('width')) || 520));
+      const logicalHeight = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalHeight || liveCanvas?.getAttribute('height')) || 340));
+      const zipCanvas = body.querySelector('#gameCanvas');
+      if (zipCanvas) { zipCanvas.setAttribute('width', String(logicalWidth)); zipCanvas.setAttribute('height', String(logicalHeight)); }
+      const logo = body.querySelector('#plumeLogo');
+      if (logo && logoBlob) logo.setAttribute('src', 'assets/plumecore.png');
+      const renderWidth = 1920;
+      const renderHeight = Math.round(renderWidth * logicalHeight / logicalWidth);
+      const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
+      const gameMeta = JSON.stringify({
+        name: projectName, engineVersion: '12.2.9', threeDEngineVersion: '0.3.0', target: 'web',
+        viewport: { mode: 'fit', width: renderWidth, height: renderHeight, renderWidth, logicalWidth, logicalHeight }
+      }).replace(/</g, '\\u003c');
+      const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';
+      const scriptTags = ENGINE_FILES.map(path => '<script src="' + path + '"></script>').join('\n');
+      const gameName = projectName.replace(/[&<>"]/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[char]));
+      const html = [
+        '<!doctype html>', '<html lang="zh-Hant">', '<head>',
+        '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+        '<meta name="theme-color" content="#11131b">',
+        '<meta name="pc-export-target" content="web"><meta name="pc-game-name" content="' + gameName + '">',
+        '<link rel="icon" type="image/png" href="assets/plumecore.png">',
+        '<link rel="stylesheet" href="css/editor.css">',
+        '<title>' + gameName + '</title>',
+        '<style id="pc-export-viewport-style">',
+        'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}',
+        'body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh}',
+        'body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}',
+        'body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}',
+        'body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}',
+        'body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}',
+        'body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}',
+        '</style>', '</head>', '<body>', body.innerHTML,
+        '<script src="data/project-data.js"></script>', scriptTags, '</body>', '</html>'
+      ].join('\\n');
+      const entries = [
+        { name: 'index.html', data: html },
+        { name: 'data/project-data.js', data: projectBootstrap },
+        { name: 'css/editor.css', data: css },
+        ...ENGINE_FILES.map((path, index) => ({ name: path, data: sources[index] })),
+        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮整個資料夾後，開啟 index.html。\n請勿只搬動 index.html；css、js、data 與 assets 資料夾都必須保留。\n此版本使用 1920px 寬的高解析度渲染緩衝區，並保留原始攝影機與 UI 邏輯座標。' }
+      ];
+      if (logoBlob) entries.push({ name: 'assets/plumecore.png', data: logoBlob });
+      if (logoSvgBlob) entries.push({ name: 'assets/plumecore.svg', data: logoSvgBlob });
+      const wasm = await fetch('native/plume_material_core.wasm').then(response => response.ok ? response.blob() : null).catch(() => null);
+      if (wasm) entries.push({ name: 'native/plume_material_core.wasm', data: wasm });
+      const zipBlob = await buildBrowserZip(entries);
+      const url = URL.createObjectURL(zipBlob);
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = projectName + '-Browser.zip'; anchor.style.display = 'none';
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const message = '已匯出瀏覽器版 ZIP：' + projectName + '-Browser.zip（' + entries.length + ' 個檔案）。解壓縮後開啟 index.html 即可啟動。';
+      if (typeof window.log === 'function') window.log(message, 'sys'); else alert(message);
+    } catch (error) {
+      console.error(error); alert('瀏覽器版 ZIP 匯出失敗：' + error.message);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '匯出瀏覽器版 ZIP'; }
+    }
+  }
+
   function installExportCenter() {
     if (document.getElementById('pcExportCenter')) return;
     const style = document.createElement('style');
     style.textContent =
       '#pcExportCenter[hidden]{display:none!important}' +
       '#pcExportCenter{position:fixed;inset:0;z-index:100000;background:#070a0edb;display:grid;place-items:center;padding:20px;font-family:Segoe UI,"Microsoft JhengHei",sans-serif}' +
-      '#pcExportCenter .pc-export-window{width:min(720px,96vw);background:#151c23;border:1px solid #34434e;box-shadow:0 24px 90px #000a;border-radius:7px;color:#dce6ec;overflow:hidden}' +
+      '#pcExportCenter .pc-export-window{width:min(920px,96vw);background:#151c23;border:1px solid #34434e;box-shadow:0 24px 90px #000a;border-radius:7px;color:#dce6ec;overflow:hidden}' +
       '#pcExportCenter .pc-export-head{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #2b3741;background:#19222a}' +
       '#pcExportCenter .pc-export-head strong{font-size:14px;letter-spacing:.3px}' +
       '#pcExportCenter .pc-export-close{width:30px;height:30px;background:#202c35;border:1px solid #3b4a55;color:#aab8c0;border-radius:4px;cursor:pointer}' +
       '#pcExportCenter .pc-export-body{padding:20px}' +
       '#pcExportCenter .pc-export-intro{font-size:11px;line-height:1.7;color:#91a1aa;margin:0 0 16px}' +
-      '#pcExportCenter .pc-export-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
+      '#pcExportCenter .pc-export-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' +
       '#pcExportCenter .pc-export-card{min-width:0;background:#10171d;border:1px solid #34434d;border-radius:5px;padding:16px;display:flex;flex-direction:column;gap:10px}' +
       '#pcExportCenter .pc-export-card h3{font-size:13px;margin:0;color:#e2edf2}' +
       '#pcExportCenter .pc-export-card p{font-size:10px;line-height:1.7;color:#8698a3;margin:0;flex:1}' +
@@ -206,7 +351,7 @@ ${embeddedScripts}
       '#pcExportCenter .pc-export-card.windows button{background:#17685c;border-color:#2b9b89}' +
       '#pcExportCenter .pc-export-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #2b3741;font-size:10px;color:#83949e}' +
       '#pcExportCenter a{color:#82d9dc;text-decoration:none}' +
-      '@media(max-width:620px){#pcExportCenter .pc-export-options{grid-template-columns:1fr}#pcExportCenter .pc-export-body{padding:14px}}';
+      '@media(max-width:760px){#pcExportCenter .pc-export-options{grid-template-columns:1fr}#pcExportCenter .pc-export-body{padding:14px}}';
     document.head.appendChild(style);
     const modal = document.createElement('div');
     modal.id = 'pcExportCenter';
@@ -215,9 +360,10 @@ ${embeddedScripts}
       '<section class="pc-export-window" role="dialog" aria-modal="true" aria-labelledby="pcExportTitle">' +
       '<header class="pc-export-head"><strong id="pcExportTitle">PlumeCore 匯出中心</strong><button type="button" class="pc-export-close" aria-label="關閉">×</button></header>' +
       '<div class="pc-export-body">' +
-      '<p class="pc-export-intro">選擇遊戲輸出平台。HTML 可直接在瀏覽器執行；Windows EXE 會先匯出建置輸入檔，再交由本機 PlumeCore Builder 打包。兩種輸出都保留編輯器 520×340 攝影機視野，依螢幕等比例縮放置中，不會因畫面比例改變可視世界範圍。</p>' +
+      '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會保留 index、CSS、JS 元件與場景資料；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
       '<div class="pc-export-options">' +
-      '<article class="pc-export-card"><h3>HTML5 網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
+      '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
+      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>輸出 index.html、CSS、各個 JavaScript 引擎元件、場景資料與圖示。解壓縮後開啟 index.html，遊戲行為與單檔 HTML 相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
       '</div><div class="pc-export-foot"><span>Windows 打包需要在本機執行 PlumeCore Builder。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';
@@ -226,6 +372,7 @@ ${embeddedScripts}
     modal.querySelector('.pc-export-close').addEventListener('click', close);
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     modal.querySelector('[data-export-web]').addEventListener('click', () => { close(); exportStandaloneHtml({ windows: false }); });
+    modal.querySelector('[data-export-browser-zip]').addEventListener('click', () => { close(); exportBrowserZip(); });
     modal.querySelector('[data-export-windows]').addEventListener('click', () => { close(); exportStandaloneHtml({ windows: true }); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
   }
@@ -239,6 +386,7 @@ ${embeddedScripts}
   }
 
   window.exportGame = () => openExportCenter(false);
+  window.exportBrowserZip = exportBrowserZip;
   window.exportProjectExe = () => openExportCenter(true);
   applyBrowserUI();
   installExportCenter();

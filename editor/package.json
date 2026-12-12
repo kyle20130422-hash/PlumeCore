@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.2.8",
+  "version": "12.2.9",
   "window": {
-    "title": "PlumeCore2D v12.2.8｜雲端 AI 工具操作版",
+    "title": "PlumeCore2D v12.2.9｜雲端 AI 工具操作版",
     "width": 1440,
     "height": 900,
     "min_width": 1000,
@@ -12,7 +12,7 @@
     "icon": "assets/plumecore.ico"
   },
   "scripts": {
-    "test": "node tests/color-replace.cjs && node tests/three-d-system.cjs && node tests/browser-storage.cjs && node tests/parser.cjs && node tests/runtime.cjs && node tests/priority.cjs && node tests/authoring.cjs && node tests/lighting.cjs && node tests/material-core.cjs && node tests/material-renderer.cjs && node tests/material-integration.cjs && node tests/lighting-integration.cjs && node tests/ai.cjs && node tests/ai-inspector.cjs && node tests/engine-source-access.cjs && node tests/package-zip.cjs && node tests/ui-system.cjs && node tests/ui-access.cjs && node tests/ui-inspector.cjs && node tests/post-process.cjs && node tests/canvas-layout.cjs && node tests/browser-platform.cjs && node tests/engine-suite.cjs && node tests/room-system.cjs && node tests/hub-web.cjs",
+    "test": "node tests/color-replace.cjs && node tests/three-d-system.cjs && node tests/browser-storage.cjs && node tests/parser.cjs && node tests/runtime.cjs && node tests/priority.cjs && node tests/authoring.cjs && node tests/lighting.cjs && node tests/material-core.cjs && node tests/material-renderer.cjs && node tests/material-integration.cjs && node tests/lighting-integration.cjs && node tests/ai.cjs && node tests/ai-inspector.cjs && node tests/engine-source-access.cjs && node tests/package-zip.cjs && node tests/ui-system.cjs && node tests/ui-access.cjs && node tests/ui-inspector.cjs && node tests/post-process.cjs && node tests/canvas-layout.cjs && node tests/browser-platform.cjs && node tests/browser-zip.cjs && node tests/engine-suite.cjs && node tests/room-system.cjs && node tests/hub-web.cjs",
     "build:material-wasm": "sh native/build-wasm.sh",
     "build:material-wasm:win": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build-wasm.ps1"
   }

@@ -1,6 +1,6 @@
 /* PlumeCore offline application shell. */
 const CACHE_PREFIX = 'plumecore-web-';
-const CACHE_VERSION = '1.4.25';
+const CACHE_VERSION = '1.4.26';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const PRECACHE = ["index.html","welcome.html","manifest.webmanifest","hub/index.html","hub/styles.css","hub/app.js","builder/index.html","editor/index.html","editor/css/editor.css","editor/assets/plumecore.svg","editor/native/plume_material_core.wasm","editor/js/app-archive.js","editor/js/priority-system.js","editor/js/command-system.js","editor/js/low-level-code.js","editor/js/room-system.js","editor/js/component-system.js","editor/js/ui-system.js","editor/js/post-process-system.js","editor/js/shape-geometry.js","editor/js/contact-physics.js","editor/js/material-core.js","editor/js/color-replace.js","editor/js/material-renderer.js","editor/js/lighting-system.js","editor/js/engine-source-access.js","editor/js/editor-panels.js","editor/js/electron-fs-adapter.js","editor/js/hub-project-bridge.js","editor/js/browser-storage.js","editor/js/engine-suite.js","editor/js/three-d-system.js","editor/vendor/three.module.js","editor/vendor/three.core.js","editor/vendor/three.LICENSE","editor/js/three-d-renderer.mjs","editor/js/core.js","editor/js/authoring-system.js","editor/js/plumecore-ai.js","editor/js/browser-platform.js"];
 const scopeUrl = new URL(self.registration.scope);

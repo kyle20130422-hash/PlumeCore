@@ -4,7 +4,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.2.8';
+    const ENGINE_VERSION = '12.2.9';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -75,6 +75,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
 
     const canvas = document.getElementById('gameCanvas');
+    // Preserve the engine's logical 520×340 camera view while rendering to a high-resolution backing store.
+    const GAME_LOGICAL_WIDTH = Math.max(1, Number(canvas.getAttribute('width')) || 520);
+    const GAME_LOGICAL_HEIGHT = Math.max(1, Number(canvas.getAttribute('height')) || 340);
+    const GAME_RENDER_WIDTH = 1920;
+    const GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+    canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
+    canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
+    canvas.width = GAME_RENDER_WIDTH;
+    canvas.height = GAME_RENDER_HEIGHT;
     const ctx = canvas.getContext('2d');
     const consoleBox = document.getElementById('console-box');
     const consoleWrapper = document.getElementById('console-wrapper');
@@ -376,7 +385,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const offset = typeof RoomSystem !== 'undefined'
           ? RoomSystem.getOffset(RoomSystem.effectiveRoomId())
           : { x: 0, y: 0 };
-        return { x: Number(offset.x) || 0, y: Number(offset.y) || 0, width: canvas.width, height: canvas.height };
+        return { x: Number(offset.x) || 0, y: Number(offset.y) || 0, width: GAME_LOGICAL_WIDTH, height: GAME_LOGICAL_HEIGHT };
       }
       if (worlds.length === 1) return worlds[0];
       return getWorldsBoundingBox();
@@ -394,8 +403,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function clampCamera() {
       const rect = getBoundRect();
-      const viewW = canvas.width / cameraZoom;
-      const viewH = canvas.height / cameraZoom;
+      const viewW = GAME_LOGICAL_WIDTH / cameraZoom;
+      const viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
       if (rect.width <= viewW) cameraX = rect.x - (viewW - rect.width) / 2;
       else cameraX = Math.max(rect.x, Math.min(cameraX, rect.x + rect.width - viewW));
       if (rect.height <= viewH) cameraY = rect.y - (viewH - rect.height) / 2;
@@ -1109,7 +1118,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const pos = getGlobalPos(target);
       const multiplier = Number(component?.cameraZoomMultiplier) || 1;
       cameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, gameCameraZoom * multiplier));
-      const viewW = canvas.width / cameraZoom, viewH = canvas.height / cameraZoom;
+      const viewW = GAME_LOGICAL_WIDTH / cameraZoom, viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
       cameraX = pos.x + (Number(target.width) || 0) / 2 - viewW / 2 + (parseFloat(component?.cameraOffsetX) || 0);
       cameraY = pos.y + (Number(target.height) || 0) / 2 - viewH / 2 + (parseFloat(component?.cameraOffsetY) || 0);
       clampCamera();
@@ -1133,8 +1142,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         // 編輯模式切換房間時，直接將新房間置中。
         cameraZoom = editorCameraZoom;
         const bounds = getBoundRect();
-        cameraX = bounds.x + (bounds.width - canvas.width / cameraZoom) / 2;
-        cameraY = bounds.y + (bounds.height - canvas.height / cameraZoom) / 2;
+        cameraX = bounds.x + (bounds.width - GAME_LOGICAL_WIDTH / cameraZoom) / 2;
+        cameraY = bounds.y + (bounds.height - GAME_LOGICAL_HEIGHT / cameraZoom) / 2;
         clampCamera();
       }
     };
@@ -2277,8 +2286,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function getCanvasMouse(e) {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      const scaleX = GAME_LOGICAL_WIDTH / rect.width;
+      const scaleY = GAME_LOGICAL_HEIGHT / rect.height;
       return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
     }
 
@@ -2513,11 +2522,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         syncCameraZoomUI();
         return;
       }
-      const centerX = cameraX + (canvas.width / 2) / oldZoom;
-      const centerY = cameraY + (canvas.height / 2) / oldZoom;
+      const centerX = cameraX + (GAME_LOGICAL_WIDTH / 2) / oldZoom;
+      const centerY = cameraY + (GAME_LOGICAL_HEIGHT / 2) / oldZoom;
       cameraZoom = newZoom;
-      cameraX = centerX - (canvas.width / 2) / newZoom;
-      cameraY = centerY - (canvas.height / 2) / newZoom;
+      cameraX = centerX - (GAME_LOGICAL_WIDTH / 2) / newZoom;
+      cameraY = centerY - (GAME_LOGICAL_HEIGHT / 2) / newZoom;
       if (persist && !isPlaying) { editorCameraZoom = newZoom; markProjectDirty(); }
       else if (isPlaying) { gameCameraZoom = newZoom; markProjectDirty(); }
       clampCamera(); syncCameraZoomUI(); renderScene();
@@ -2883,8 +2892,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const offX = parseFloat(cam.comp.cameraOffsetX) || 0;
         const offY = parseFloat(cam.comp.cameraOffsetY) || 0;
         cameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, gameCameraZoom * (Number(cam.comp.cameraZoomMultiplier) || 1)));
-        const viewW = canvas.width / cameraZoom;
-        const viewH = canvas.height / cameraZoom;
+        const viewW = GAME_LOGICAL_WIDTH / cameraZoom;
+        const viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
         cameraX = pos.x + cam.target.width / 2 - viewW / 2 + offX;
         cameraY = pos.y + cam.target.height / 2 - viewH / 2 + offY;
         clampCamera();
@@ -3119,14 +3128,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
       const worldObjects = visibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj))
         .sort((a, b) => (Number(a.renderLayer) || 0) - (Number(b.renderLayer) || 0));
+      const renderScaleX = canvas.width / GAME_LOGICAL_WIDTH;
+      const renderScaleY = canvas.height / GAME_LOGICAL_HEIGHT;
+      ctx.setTransform(renderScaleX, 0, 0, renderScaleY, 0, 0);
       ctx.fillStyle = '#121212';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT);
 
       ctx.save();
       ctx.scale(cameraZoom, cameraZoom);
 
-      const viewW = canvas.width / cameraZoom;
-      const viewH = canvas.height / cameraZoom;
+      const viewW = GAME_LOGICAL_WIDTH / cameraZoom;
+      const viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
 
       if (showGrid && !isPlaying && !isGameMode) {
         ctx.strokeStyle = 'rgba(255,255,255,0.05)';
@@ -3174,7 +3186,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
               PlumeMaterialRenderer.pathFor(ctx,shapeType,x,y,w,h);ctx.fill();
             }
             ctx.restore();
-            if (snapshot) PlumeMaterialRenderer.renderEffect(ctx,snapshot,material,{x,y,width:w,height:h},shapeType,cameraZoom);
+            if (snapshot) PlumeMaterialRenderer.renderEffect(ctx,snapshot,material,{x,y,width:w,height:h},shapeType,cameraZoom * renderScaleX);
           });
           ctx.restore();
           return;
@@ -3212,7 +3224,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
         }
         ctx.restore();
-        if (snapshot) PlumeMaterialRenderer.renderEffect(ctx,snapshot,material,{x:sx,y:sy,width:obj.width,height:obj.height},'rect',cameraZoom);
+        if (snapshot) PlumeMaterialRenderer.renderEffect(ctx,snapshot,material,{x:sx,y:sy,width:obj.width,height:obj.height},'rect',cameraZoom * renderScaleX);
       });
 
       visibleObjects.forEach(obj => {
@@ -3252,7 +3264,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
 
       // 光照獨立合成；未開啟時完全跳過，舊場景維持原本外觀。
-      PlumeLighting.renderLightPass(ctx, canvas, worldObjects, getGlobalPos, cameraX, cameraY, cameraZoom, renderSettings);
+      PlumeLighting.renderLightPass(ctx, canvas, worldObjects, getGlobalPos, cameraX, cameraY, cameraZoom * renderScaleX, renderSettings);
 
       if (!isPlaying && !isGameMode) {
         const worlds = findAllWorlds();
@@ -3746,15 +3758,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (!data || !Array.isArray(data.objects)) throw new Error('找不到有效的 PlumeCore 遊戲資料。');
         const exportViewport = window.__PC_BROWSER_GAME_META__?.viewport;
         const useFixedExportViewport = !!(exportViewport && exportViewport.mode === 'fit');
-        const logicalWidth = useFixedExportViewport
-          ? Math.max(1, Math.min(8192, Math.round(Number(exportViewport.width) || Number(canvas.getAttribute('width')) || 520)))
-          : window.innerWidth;
-        const logicalHeight = useFixedExportViewport
-          ? Math.max(1, Math.min(8192, Math.round(Number(exportViewport.height) || Number(canvas.getAttribute('height')) || 340)))
-          : window.innerHeight;
+        // Output uses a 1920px-wide render target, but camera/world coordinates stay at their original logical size.
+        const requestedRenderWidth = useFixedExportViewport
+          ? Math.max(GAME_RENDER_WIDTH, Math.min(8192, Math.round(Number(exportViewport.renderWidth || exportViewport.width) || GAME_RENDER_WIDTH)))
+          : GAME_RENDER_WIDTH;
         loadProject(data);
-        canvas.width = logicalWidth;
-        canvas.height = logicalHeight;
+        canvas.width = requestedRenderWidth;
+        canvas.height = Math.max(1, Math.round(requestedRenderWidth * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
         if (typeof syncCanvasLayers === 'function') syncCanvasLayers();
         setTimeout(() => {
           togglePlay();
@@ -3763,10 +3773,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.addEventListener('resize', () => {
           // 瀏覽器匯出版本保留固定的遊戲邏輯解析度；CSS 只等比例縮放畫布，
           // 避免螢幕比例改變後攝影機看到的世界範圍與編輯器預覽不一致。
-          if (!useFixedExportViewport) {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-          }
+          // Keep the logical camera view and high-resolution backing store stable on every screen size.
           syncCanvasLayers();
           renderScene();
         });

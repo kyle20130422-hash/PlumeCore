@@ -14,6 +14,15 @@ assert.match(css, /#canvasStage #gameCanvas\s*\{[^}]*border:0/s, 'source canvas 
 assert.match(css, /#canvasStage \.canvas-overlay\s*\{[^}]*inset:0/s, 'overlay canvases must share the source canvas stage bounds');
 assert.match(css, /body\.game-mode #canvasStage\s*\{[^}]*width:100vw; height:100vh/s, 'game mode must own the full viewport stage dimensions through CSS');
 assert.match(html, /id="gameCanvas"[^>]*width="520"[^>]*height="340"/);
+assert.match(core, /const GAME_LOGICAL_WIDTH = Math.max\(1, Number\(canvas.getAttribute\('width'\)\) \|\| 520\)/);
+assert.match(core, /canvas\.dataset\.plumeLogicalWidth = String\(GAME_LOGICAL_WIDTH\)/);
+assert.match(core, /canvas\.dataset\.plumeLogicalHeight = String\(GAME_LOGICAL_HEIGHT\)/);
+assert.match(core, /const GAME_RENDER_WIDTH = 1920/);
+assert.match(core, /const GAME_RENDER_HEIGHT = Math\.max\(1, Math\.round\(GAME_RENDER_WIDTH \* GAME_LOGICAL_HEIGHT \/ GAME_LOGICAL_WIDTH\)\)/);
+assert.match(core, /ctx\.setTransform\(renderScaleX, 0, 0, renderScaleY, 0, 0\)/, '2D renderer must draw into the high-resolution backing store while retaining logical coordinates.');
+assert.match(core, /PlumeLighting\.renderLightPass\(ctx, canvas,[^;]*cameraZoom \* renderScaleX/, 'Lighting render pass must use the output pixel scale.');
+assert.match(core, /cameraZoom \* renderScaleX\)/, 'Material effects must use the output pixel scale.');
+assert.match(core, /GAME_LOGICAL_WIDTH \/ rect\.width/, 'Editor pointer coordinates must remain in logical camera units.');
 
 function fitLogicalViewport(viewWidth, viewHeight, logicalWidth = 520, logicalHeight = 340) {
   const scale = Math.min(viewWidth / logicalWidth, viewHeight / logicalHeight);

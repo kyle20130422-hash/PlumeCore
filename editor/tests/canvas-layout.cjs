@@ -10,6 +10,7 @@ const syncBody = core.slice(fnStart, fnEnd + 6);
 assert.ok(!/stage\.style\.(width|height)\s*=/.test(syncBody), 'canvas syncing must never write a child client size back to the stage (prevents per-frame shrink)');
 assert.match(syncBody, /layer\.width\s*=\s*width/, 'post process/UI backing width must follow the camera canvas');
 assert.match(syncBody, /layer\.height\s*=\s*height/, 'post process/UI backing height must follow the camera canvas');
+assert.match(css, /#canvasStage\s*\{[^}]*aspect-ratio:16 \/ 9/s, 'Editor preview stage must use a 16:9 frame and grow beyond the old 520px width.');
 assert.match(css, /#canvasStage #gameCanvas\s*\{[^}]*border:0/s, 'source canvas must not have a private border that offsets overlay layers');
 assert.match(css, /#canvasStage \.canvas-overlay\s*\{[^}]*inset:0/s, 'overlay canvases must share the source canvas stage bounds');
 assert.match(css, /body\.game-mode #canvasStage\s*\{[^}]*width:100vw; height:100vh/s, 'game mode must own the full viewport stage dimensions through CSS');
@@ -21,7 +22,8 @@ assert.match(core, /let GAME_LOGICAL_HEIGHT = GAME_INITIAL_LOGICAL_SIZE\.height/
 assert.match(core, /canvas\.dataset\.plumeLogicalWidth = String\(GAME_LOGICAL_WIDTH\)/);
 assert.match(core, /canvas\.dataset\.plumeLogicalHeight = String\(GAME_LOGICAL_HEIGHT\)/);
 assert.match(core, /const GAME_RENDER_WIDTH = 1920/);
-assert.match(core, /let GAME_RENDER_HEIGHT = Math\.max\(1, Math\.round\(GAME_RENDER_WIDTH \* GAME_LOGICAL_HEIGHT \/ GAME_LOGICAL_WIDTH\)\)/);
+assert.match(core, /const GAME_RENDER_HEIGHT = 1080/);
+assert.match(core, /plumeExpandedViewportSize\(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, 16, 9\)/, 'Editor logical viewport must expand to 16:9 without changing existing object coordinates.');
 assert.match(core, /ctx\.setTransform\(renderScaleX, 0, 0, renderScaleY, 0, 0\)/, '2D renderer must draw into the high-resolution backing store while retaining logical coordinates.');
 assert.match(core, /PlumeLighting\.renderLightPass\(ctx, canvas,[^;]*cameraZoom \* renderScaleX/, 'Lighting render pass must use the output pixel scale.');
 assert.match(core, /cameraZoom \* renderScaleX\)/, 'Material effects must use the output pixel scale.');

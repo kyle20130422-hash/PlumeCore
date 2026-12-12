@@ -14,11 +14,11 @@ assert.match(css, /#canvasStage #gameCanvas\s*\{[^}]*border:0/s, 'source canvas 
 assert.match(css, /#canvasStage \.canvas-overlay\s*\{[^}]*inset:0/s, 'overlay canvases must share the source canvas stage bounds');
 assert.match(css, /body\.game-mode #canvasStage\s*\{[^}]*width:100vw; height:100vh/s, 'game mode must own the full viewport stage dimensions through CSS');
 assert.match(html, /id="gameCanvas"[^>]*width="520"[^>]*height="340"/);
-assert.match(core, /const GAME_LOGICAL_WIDTH = Math.max\(1, Number\(canvas.getAttribute\('width'\)\) \|\| 520\)/);
+assert.match(core, /let GAME_LOGICAL_WIDTH = Math.max\(1, Number\(canvas.getAttribute\('width'\)\) \|\| 520\)/);
 assert.match(core, /canvas\.dataset\.plumeLogicalWidth = String\(GAME_LOGICAL_WIDTH\)/);
 assert.match(core, /canvas\.dataset\.plumeLogicalHeight = String\(GAME_LOGICAL_HEIGHT\)/);
 assert.match(core, /const GAME_RENDER_WIDTH = 1920/);
-assert.match(core, /const GAME_RENDER_HEIGHT = Math\.max\(1, Math\.round\(GAME_RENDER_WIDTH \* GAME_LOGICAL_HEIGHT \/ GAME_LOGICAL_WIDTH\)\)/);
+assert.match(core, /let GAME_RENDER_HEIGHT = Math\.max\(1, Math\.round\(GAME_RENDER_WIDTH \* GAME_LOGICAL_HEIGHT \/ GAME_LOGICAL_WIDTH\)\)/);
 assert.match(core, /ctx\.setTransform\(renderScaleX, 0, 0, renderScaleY, 0, 0\)/, '2D renderer must draw into the high-resolution backing store while retaining logical coordinates.');
 assert.match(core, /PlumeLighting\.renderLightPass\(ctx, canvas,[^;]*cameraZoom \* renderScaleX/, 'Lighting render pass must use the output pixel scale.');
 assert.match(core, /cameraZoom \* renderScaleX\)/, 'Material effects must use the output pixel scale.');
@@ -33,4 +33,18 @@ for (const [viewWidth, viewHeight] of [[1920,1080],[390,844],[844,390],[1366,768
   assert.ok(fit.width <= viewWidth + 0.001 && fit.height <= viewHeight + 0.001, 'Export viewport must never crop the logical camera view.');
   assert.ok(Math.abs(fit.width / fit.height - 520 / 340) < 0.000001, 'Export viewport must preserve the editor camera aspect ratio.');
 }
+const helperStart = core.indexOf('function plumeExpandedViewportSize(');
+const helperEnd = core.indexOf('\\n\\nconst HUB_URL_PARAMS', helperStart);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Expanded viewport helper source must be isolated.');
+const sandbox = {};
+require('node:vm').runInNewContext(core.slice(helperStart, helperEnd) + '\\nthis.calculate = plumeExpandedViewportSize;', sandbox);
+const wide = sandbox.calculate(520, 340, 1920, 1080);
+const tall = sandbox.calculate(520, 340, 1080, 1920);
+assert.equal(wide.height, 340, 'Wider displays must keep the original camera height.');
+assert.ok(wide.width > 520, 'Wider displays must reveal more horizontal world space.');
+assert.equal(tall.width, 520, 'Taller displays must keep the original camera width.');
+assert.ok(tall.height > 340, 'Taller displays must reveal more vertical world space.');
+assert.ok(Math.abs(wide.width / wide.height - 1920 / 1080) < 0.01, 'Wide viewport should closely match the display ratio.');
+assert.ok(Math.abs(tall.width / tall.height - 1080 / 1920) < 0.01, 'Tall viewport should closely match the display ratio.');
+
 console.log('PASS: Canvas stage 尺寸不再逐幀自我縮小，來源／後處理／UI 畫布共用同一顯示矩形。');

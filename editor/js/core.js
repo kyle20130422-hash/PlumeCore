@@ -92,11 +92,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     const GAME_EXPORT_VIEWPORT = window.__PC_BROWSER_GAME_META__?.viewport || null;
     const GAME_INITIAL_LOGICAL_SIZE = GAME_EXPORT_VIEWPORT?.mode === 'expand'
       ? plumeExpandedViewportSize(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, window.innerWidth, window.innerHeight)
-      : { width: GAME_BASE_LOGICAL_WIDTH, height: GAME_BASE_LOGICAL_HEIGHT };
+      : (!GAME_EXPORT_VIEWPORT ? plumeExpandedViewportSize(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, 16, 9) : { width: GAME_BASE_LOGICAL_WIDTH, height: GAME_BASE_LOGICAL_HEIGHT });
     let GAME_LOGICAL_WIDTH = GAME_INITIAL_LOGICAL_SIZE.width;
     let GAME_LOGICAL_HEIGHT = GAME_INITIAL_LOGICAL_SIZE.height;
+    // 固定 Full HD backing store；邏輯視野依 16:9 或匯出視窗比例擴展，避免非等比拉伸。
     const GAME_RENDER_WIDTH = 1920;
-    let GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+    const GAME_RENDER_HEIGHT = 1080;
     canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
     canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
     canvas.width = GAME_RENDER_WIDTH;
@@ -3649,7 +3650,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const centerY = cameraY + GAME_LOGICAL_HEIGHT / (2 * zoom);
       GAME_LOGICAL_WIDTH = next.width;
       GAME_LOGICAL_HEIGHT = next.height;
-      GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
       canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
       canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
       canvas.width = GAME_RENDER_WIDTH;

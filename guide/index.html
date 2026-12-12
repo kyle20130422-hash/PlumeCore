@@ -54,14 +54,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="layout">
 <aside aria-label="手冊目錄">
 <strong>使用手冊目錄</strong>
-<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
+<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
 </aside>
 <main>
 <div class="hero">
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.2.15 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.3.0 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.35</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,9 +69,9 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.2.15</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.3.0</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
-<tr><td>PlumeCore Hub Web</td><td>1.4.34</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
+<tr><td>PlumeCore Hub Web</td><td>1.4.35</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
@@ -185,9 +185,27 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="card"><h3>Prefab 預製物件</h3><p>把選定場景節點與完整子階層保存為 Prefab，之後在場景中生成副本，並重新指派新節點 ID。</p></div>
 <div class="card"><h3>Action Map</h3><p>定義自訂遊戲動作及按鍵，例如 Skill1、Interact、Dash，並在專案中保存動作映射。</p></div>
 <div class="card"><h3>事件與尋路</h3><p>事件匯流排支援 on／once／off／emit；提供四方向格狀 A* 尋路函式。</p></div>
-<div class="card"><h3>除錯與 Profiler</h3><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子、碰撞接觸、資源與動畫片段；可顯示即時效能 HUD、碰撞輔助及除錯網格。</p></div>
+<div class="card"><h3>除錯與 Profiler</h3><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子、碰撞接觸、資源與動畫片段；可顯示即時效能 HUD、碰撞輔助及除錯網格。</p></div>\n<div class="card"><h3>大世界效能管理</h3><p>以 Player 為中心移動正方形載入區域；範圍外可完全靜止、低頻模擬、卸載後進入範圍再生成，或以低解析模糊快照取代原始 2D 物件繪製。</p></div>
 <div class="card"><h3>遊戲持久化資料</h3><p>PlumeSave 提供 set／get／has／remove／clear／keys，依遊戲名稱區隔的瀏覽器本機存檔命名空間。</p></div>
 </div>
+<section class="doc" id="world-streaming">
+<h2>9A. 大世界效能管理</h2>
+<p>開啟「引擎工作區」→「大世界效能管理」。此功能以一個矩形主物件且物件定義為 <strong>Player</strong> 的角色為中心，建立正方形載入區；載入區會隨 Player 的世界座標移動，方框中心對準 Player 主物件的中心。載入邊長以世界單位計算。</p>
+<ol>
+<li>先在 Hierarchy 選取玩家主物件，在 Inspector 將「物件定義」設為 Player。沒有 Player 時，管理器不會卸載或降低任何物件的模擬。</li>
+<li>打開「引擎工作區」並選擇「大世界效能管理」，啟用管理功能。可選擇要追蹤的 Player；選擇「自動選擇」會使用目前房間中第一個 Player。</li>
+<li>設定正方形載入範圍的邊長，再選擇範圍外處理模式。可開啟「顯示載入方框」檢查玩家周圍的區域。</li>
+</ol>
+<div class="grid">
+<div class="card"><h3>完全靜止</h3><p>範圍外物件群停止組件、命令、JS、物理、動畫與粒子更新，但仍以正常畫質繪製。適合不需要持續模擬、但仍要保持清晰可見的遠方場景。</p></div>
+<div class="card"><h3>低頻模擬</h3><p>範圍外物件按指定頻率更新，預設 2 Hz。相同更新批次的遠方物件會一起模擬；但與載入區內物件的碰撞、攝影機與房間傳送不在遠方低頻步驟中執行。</p></div>
+<div class="card"><h3>完全卸載</h3><p>範圍外的物件群（根物件與所有子節點）會序列化到執行期間的記憶體快取，並從活動場景清單移除。接近已卸載物件群的位置時，引擎會自動還原其物件及子節點。停止 Play 會還原原始場景；快取不是磁碟或雲端存檔。</p></div>
+<div class="card"><h3>低解析模糊快照</h3><p>把範圍外物件群簡化繪製到低解析 Canvas 快照，再以模糊效果繪出，並可選擇低頻率更新其狀態。這是簡化的 2D 點陣近似，並不會完整重現原始材質折射、鏡面、光照、粒子、影片與後處理。</p></div>
+</div>
+<p>根物件與其子節點會被當成同一個管理單位，避免只停用某個組件卻讓宿主繼續移動。Player 所在的物件群永遠保持活動。載入範圍之外的低頻模擬採用設定 Hz；範圍邊界可隨 Player 移動，物件碰觸載入區即會恢復一般更新。</p>
+<div class="note warn">大世界管理是 2D 執行階段功能，預設關閉。完全卸載模式不適合依賴全域物件即時存在的程式；被卸載物件不能被外部腳本直接取得。建議在專案備份後先用簡單場景測試。低解析快照的記憶體用量仍取決於物件群尺寸與快照解析倍率。</div>
+</section>
+
 <h3>常用腳本 API</h3>
 <pre>PlumeAudio.play(assetId, options)
 PlumeAudio.playMusic(assetId, options)
@@ -320,7 +338,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.34 · 2D Engine 12.2.15 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.35 · 2D Engine 12.3.0 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

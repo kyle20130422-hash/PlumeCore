@@ -103,6 +103,13 @@ let blurredTicks = 0;
 world.tickLowFrequency(0.5, () => blurredTicks++);
 assert.equal(blurredTicks, 1, 'Blurred groups should support low-frequency simulation.');
 
+const playerIndex = objects.findIndex(object => object.id === 'player');
+objects.splice(playerIndex, 1);
+stats = world.update();
+assert.equal(stats.playerMissing, true, 'Manager should detect when the selected Player is missing.');
+assert.equal(world.getRegion(), null, 'Loading region should be cleared without a Player.');
+assert.equal(world.filterSimulationObjects(objects).length, objects.length, 'Missing Player should not leave groups frozen.');
+
 world.setSettings({ enabled: false });
 assert.equal(world.getSettings().enabled, false);
 assert.equal(world.getRegion(), null);

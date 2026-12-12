@@ -191,6 +191,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         postProcessSettings: PlumePostProcess.normalizeSettings(postProcessSettings),
         actionMap: typeof PlumeComponentSystem !== 'undefined' ? PlumeComponentSystem.actionMap : {},
         engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
+        worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null,
         threeDScene: window.PlumeCore3D?.serialize?.() || null,
         objects
       };
@@ -592,6 +593,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       gameObjects = loaded;
       window.PlumeEngineSuite?.load?.(data.engineSuite || {});
+      window.PlumeWorldStreaming?.load?.(data.worldStreaming || {});
       renderSettings = PlumeLighting.normalizeSettings(data.renderSettings);
       postProcessSettings = PlumePostProcess.normalizeSettings(data.postProcessSettings);
       editorCameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(data.cameraSettings?.editorZoom) || 1));
@@ -1083,6 +1085,44 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { x: gx + roomOffset.x, y: gy + roomOffset.y };
     }
     window.getGlobalPos = getGlobalPos;
+
+    // 大世界卸載／還原使用的內部橋接；不暴露給遊戲腳本。
+    window.__plumeWorldRuntime = {
+      getObjects: () => gameObjects,
+      getGlobalPos,
+      removeObjects(ids) {
+        const remove = new Set((ids || []).map(id => String(id)));
+        gameObjects = gameObjects.filter(obj => !remove.has(String(obj.id)));
+        rebuildObjectIndex();
+      },
+      restoreObjects(rawObjects) {
+        const existing = new Set(gameObjects.map(obj => String(obj.id)));
+        for (const raw of rawObjects || []) {
+          if (!raw || raw.id == null || existing.has(String(raw.id))) continue;
+          const obj = { ...raw };
+          obj.runtime = { onUpdate: null, error: null };
+          obj.vx = Number(obj.vx) || 0;
+          obj.vy = Number(obj.vy) || 0;
+          obj.isGrounded = !!obj.isGrounded;
+          obj._touchingWall = false;
+          obj._touchingWorld = false;
+          obj._touchingWallNames = new Set();
+          if (obj.nodeType === 'shape_sprite') obj._imgEl = null;
+          if (obj.nodeType === 'appearance') {
+            obj._imgEl = null; obj._videoEl = null;
+            obj._wasPressed = false; obj._activeUntil = 0; obj._lastTriggerTime = 0;
+          }
+          if (obj.nodeType === 'particle') {
+            obj._particles = []; obj._wasTriggered = false; obj._lastEmitTime = 0;
+            obj._emitStartTime = undefined;
+          }
+          gameObjects.push(obj);
+          existing.add(String(obj.id));
+          if (typeof compileScript === 'function') compileScript(obj);
+        }
+        rebuildObjectIndex();
+      }
+    };
 
     function getCollisionPolygon(obj, options = {}) {
       const colliders = getChildren(obj.id).filter(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
@@ -2959,8 +2999,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
     }
 
-    function updateParticles(delta) {
-      const activeObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+    function updateParticles(delta, objectList = null) {
+      const activeObjects = Array.isArray(objectList) ? objectList :
+        (typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects);
       activeObjects.forEach(obj => {
         if (obj.nodeType !== 'particle') return;
         const parent = findObject(obj.parentId);
@@ -3016,12 +3057,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function processNodeBehaviors(delta, simulationRoomId = null) {
       const boundRect = getBoundRect();
       const allVisibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+      const worldSimulationScope = !!window.PlumeWorldStreaming?.isInSimulationScope?.();
       if (window.PlumeUISystem) PlumeUISystem.tick(allVisibleObjects, delta, !!(isPlaying || isGameMode));
-      const scopedObjects = allVisibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj));
+      const sceneObjects = allVisibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj));
+      const scopedObjects = window.PlumeWorldStreaming?.filterSimulationObjects?.(sceneObjects) || sceneObjects;
       const priorityScope = simulationRoomId || (typeof RoomSystem !== 'undefined' ? RoomSystem.activeRoomId() : 'project');
       if (typeof PlumePriority !== 'undefined') PlumePriority.beginFrame(gameObjects, priorityScope);
       if (typeof PlumeComponentSystem !== 'undefined') PlumeComponentSystem.prepareKeyClaims?.();
-      if (typeof PlumeLowCode !== 'undefined' && !(typeof RoomSystem !== 'undefined' && RoomSystem.isInactiveTick())) {
+      if (typeof PlumeLowCode !== 'undefined' && !worldSimulationScope && !(typeof RoomSystem !== 'undefined' && RoomSystem.isInactiveTick())) {
         if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('底層代碼', () => PlumeLowCode.tick());
         else PlumeLowCode.tick();
       }
@@ -3040,18 +3083,20 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         else obj._touchingWallNames.clear();
       });
 
-      const cam = findCameraFollow();
-      if (cam) {
-        const pos = getGlobalPos(cam.target);
-        const offX = parseFloat(cam.comp.cameraOffsetX) || 0;
-        const offY = parseFloat(cam.comp.cameraOffsetY) || 0;
-        cameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, gameCameraZoom * (Number(cam.comp.cameraZoomMultiplier) || 1)));
-        const viewW = GAME_LOGICAL_WIDTH / cameraZoom;
-        const viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
-        cameraX = pos.x + cam.target.width / 2 - viewW / 2 + offX;
-        cameraY = pos.y + cam.target.height / 2 - viewH / 2 + offY;
-        clampCamera();
-      } else { cameraZoom = gameCameraZoom; cameraX = 0; cameraY = 0; }
+      if (!worldSimulationScope) {
+        const cam = findCameraFollow();
+        if (cam) {
+          const pos = getGlobalPos(cam.target);
+          const offX = parseFloat(cam.comp.cameraOffsetX) || 0;
+          const offY = parseFloat(cam.comp.cameraOffsetY) || 0;
+          cameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, gameCameraZoom * (Number(cam.comp.cameraZoomMultiplier) || 1)));
+          const viewW = GAME_LOGICAL_WIDTH / cameraZoom;
+          const viewH = GAME_LOGICAL_HEIGHT / cameraZoom;
+          cameraX = pos.x + cam.target.width / 2 - viewW / 2 + offX;
+          cameraY = pos.y + cam.target.height / 2 - viewH / 2 + offY;
+          clampCamera();
+        } else { cameraZoom = gameCameraZoom; cameraX = 0; cameraY = 0; }
+      }
 
       if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('組件', updateAppearances);
       else updateAppearances();
@@ -3145,7 +3190,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('指令', () => PlumeCommands.tick(delta));
         else PlumeCommands.tick(delta);
       }
-      if (!simulationRoomId && window.PlumeEngineSuite) window.PlumeEngineSuite.tick(delta, scopedObjects, !!(isPlaying || isGameMode));
+      if ((!simulationRoomId || worldSimulationScope) && window.PlumeEngineSuite) window.PlumeEngineSuite.tick(delta, scopedObjects, !!(isPlaying || isGameMode));
       const runCollisionLayer = () => {
       const collidables = [];
       scopedObjects.forEach(obj => {
@@ -3229,6 +3274,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         }
       }
 
+      if (!worldSimulationScope) {
       const bx1 = boundRect.x;
       const by1 = boundRect.y;
       const bx2 = boundRect.x + boundRect.width;
@@ -3265,25 +3311,30 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           obj.y += (gy - gpos.y);
         }
       });
+      }
 
       };
       if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('組件', runCollisionLayer);
       else runCollisionLayer();
       if (typeof PlumePriority !== 'undefined') PlumePriority.commitFrame();
-      if (!simulationRoomId && window.PlumeEngineSuite) {
-        window.PlumeEngineSuite.resolveTilemapCollisions(scopedObjects, allVisibleObjects);
-        window.PlumeEngineSuite.afterPhysics(allVisibleObjects);
+      if ((!simulationRoomId || worldSimulationScope) && window.PlumeEngineSuite) {
+        const collisionObjects = worldSimulationScope ? scopedObjects : allVisibleObjects;
+        window.PlumeEngineSuite.resolveTilemapCollisions(scopedObjects, collisionObjects);
+        window.PlumeEngineSuite.afterPhysics(collisionObjects);
       }
 
-      if (typeof RoomSystem !== 'undefined') RoomSystem.checkPortals();
-      updateParticles(delta);
+      if (!worldSimulationScope && typeof RoomSystem !== 'undefined') RoomSystem.checkPortals();
+      updateParticles(delta, scopedObjects);
     }
 
     function renderScene() {
       syncCanvasLayers();
       const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
-      const worldObjects = visibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj))
-        .sort((a, b) => (Number(a.renderLayer) || 0) - (Number(b.renderLayer) || 0));
+      window.PlumeWorldStreaming?.prepareBlurredSnapshots?.();
+      const drawableObjects = visibleObjects.filter(obj =>
+        !window.PlumeUISystem?.isUIObject(obj) && !window.PlumeWorldStreaming?.isBlurredObject?.(obj)
+      );
+      const worldObjects = drawableObjects.sort((a, b) => (Number(a.renderLayer) || 0) - (Number(b.renderLayer) || 0));
       const renderScaleX = canvas.width / GAME_LOGICAL_WIDTH;
       const renderScaleY = canvas.height / GAME_LOGICAL_HEIGHT;
       ctx.setTransform(renderScaleX, 0, 0, renderScaleY, 0, 0);
@@ -3312,7 +3363,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(viewW, sy); ctx.stroke();
         }
       }
-      if (window.PlumeEngineSuite) window.PlumeEngineSuite.renderTilemaps(ctx, visibleObjects, cameraX, cameraY, !isPlaying && !isGameMode);
+      if (window.PlumeEngineSuite) window.PlumeEngineSuite.renderTilemaps(ctx, drawableObjects, cameraX, cameraY, !isPlaying && !isGameMode);
 
       worldObjects.forEach(obj => {
         if (!obj.visible || obj.nodeType === 'light_point') return;
@@ -3383,7 +3434,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (snapshot) PlumeMaterialRenderer.renderEffect(ctx,snapshot,material,{x:sx,y:sy,width:obj.width,height:obj.height},'rect',cameraZoom * renderScaleX);
       });
 
-      visibleObjects.forEach(obj => {
+      drawableObjects.forEach(obj => {
         if (obj.nodeType !== 'particle') return;
         if (!obj._particles || obj._particles.length === 0) return;
         const shape = obj.particleShape || 'square';
@@ -3421,6 +3472,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       // 光照獨立合成；未開啟時完全跳過，舊場景維持原本外觀。
       PlumeLighting.renderLightPass(ctx, canvas, worldObjects, getGlobalPos, cameraX, cameraY, cameraZoom * renderScaleX, renderSettings);
+      window.PlumeWorldStreaming?.renderBlurred?.(ctx, cameraX, cameraY);
+      window.PlumeWorldStreaming?.drawRegionOverlay?.(ctx, cameraX, cameraY);
 
       if (!isPlaying && !isGameMode) {
         const worlds = findAllWorlds();
@@ -3650,6 +3703,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.__plumePostDraw = null;
 
         saveSnapshot();
+        window.PlumeWorldStreaming?.resetRuntime?.();
         window.PlumeEngineSuite?.onPlayStart?.(gameObjects);
         cameraZoom = gameCameraZoom;
         if (window.PlumeUISystem) PlumeUISystem.resetForPlay(gameObjects);
@@ -3680,7 +3734,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           const delta = Math.min((now - lastTime) / 1000, 0.05);
           lastTime = now;
           processNodeBehaviors(delta);
+          window.PlumeWorldStreaming?.update?.();
           const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
+          window.PlumeWorldStreaming?.tickLowFrequency?.(delta, step => processNodeBehaviors(step));
           RoomSystem.tickInactiveRooms(delta, (roomId, step) => processNodeBehaviors(step, roomId));
           cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
           renderScene();
@@ -3702,6 +3758,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
         window.__plumePostDraw = null;
         window.PlumeEngineSuite?.onPlayStop?.();
+        window.PlumeWorldStreaming?.resetRuntime?.();
         restoreSnapshot();
         cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
         renderScene();

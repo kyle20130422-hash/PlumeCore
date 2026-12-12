@@ -126,7 +126,8 @@
     const archiveRoot = safeFileName(folderName);
     const nested = [{ name: archiveRoot + '/', data: '' }];
     for (const entry of entries) {
-      const relative = String(entry.name || '').replace(/\\/g, '/').replace(/^\\/+/, '');
+      let relative = String(entry.name || '').replace(/\\/g, '/');
+      while (relative.startsWith('/')) relative = relative.slice(1);
       const parts = relative.split('/').filter(part => part && part !== '.' && part !== '..');
       if (!parts.length) throw new Error('ZIP 內含無效檔案路徑：' + entry.name);
       nested.push({ ...entry, name: archiveRoot + '/' + parts.join('/') });

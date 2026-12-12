@@ -1,0 +1,148 @@
+# PlumeCore
+
+> PlumeCore is a game-creation platform combining a browser-based 2D editor, an experimental 3D WebGL workspace, AI-assisted workflows, project management, and game publishing tools.
+
+Preferred language: Traditional Chinese (zh-TW). Product documentation and UI labels are primarily Traditional Chinese.
+
+## Canonical public pages
+
+- Homepage: https://kyle20130422-hash.github.io/PlumeCore/
+- Full user guide: https://kyle20130422-hash.github.io/PlumeCore/guide/
+- PlumeCore Hub: https://kyle20130422-hash.github.io/PlumeCore/hub/
+- PlumeCore2D editor: https://kyle20130422-hash.github.io/PlumeCore/editor/
+- PlumeCore3D prototype: https://kyle20130422-hash.github.io/PlumeCore/editor/?engine=3d
+- Windows Builder guide: https://kyle20130422-hash.github.io/PlumeCore/builder/
+- GitHub repository: https://github.com/kyle20130422-hash/PlumeCore
+- Repository overview: https://github.com/kyle20130422-hash/PlumeCore/blob/main/README.md
+- 2D engine technical notes: https://github.com/kyle20130422-hash/PlumeCore/blob/main/editor/ENGINE_README.md
+- Hub and cloud sync instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/hub/README.md
+- Builder instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/builder/README.md
+
+## Current product versions and maturity
+
+- PlumeCore Web / Hub: 1.4.34.
+- PlumeCore2D: 12.2.15. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
+- PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
+
+Always distinguish available 2D features from experimental or planned 3D features. Do not describe 3D rigid-body physics, 3D collision solving, GLTF/GLB import, Transform Gizmo, 3D script runtime, or a complete 3D game publishing pipeline as implemented. Current 3D editor supports basic cube/sphere/plane meshes, real perspective WebGL rendering, selection, XYZ transforms, a few physical material presets, lighting/shadows, and first-person/third-person/fixed camera modes.
+
+## PlumeCore2D feature inventory
+
+### Scene authoring
+- Hierarchy tree, viewport, Inspector.
+- Rectangular main objects and child rectangle, text, image/sprite nodes.
+- Semantic object definitions: Object, Player, Trigger. Trigger creates an editable pass-through sensor collider; it detects but does not block.
+- Parent/child hierarchy, visibility, object transform and dimensions.
+- Global objects can be enabled and assigned per-room visibility scopes; the scope selection inherits across child hierarchy.
+- Detail geometry editor supports independently editable squares/rectangles, circles, and triangles, with per-shape appearance and material settings.
+- Image/video appearance; sampled source-color replacement with tolerance, target color and target alpha.
+
+### Components
+- Control: key trigger, WASD movement.
+- Physics: gravity, jump, gravity inversion, 2D rigid body (dynamic/static/kinematic), wall collider, character collider, box collider, boundary bounce.
+- Combat: life, damage, projectile.
+- Skill: skill component with action binding, cooldown, duration, cast time and charges.
+- Events: timer, random, trigger area.
+- Effects and logic: status effect, state machine.
+- Management: object pool.
+- Audio: audio component.
+- Rooms: room portal.
+- UI: UI Canvas, UI Panel, UI Text, UI Button, UI Timer (countdown/stopwatch), UI Health Bar, UI Random Number, UI Progress Bar, UI Checkbox, UI Slider.
+- Additional world/visual nodes: appearance, particle system, world bounds, camera follow, 2D point light, Tilemap.
+
+### Rooms and camera
+- Multi-room scenes, room portals, seamless transitions, world bounds.
+- Inactive room simulation can pause or run at low frequency.
+- Automatic/manual room loading.
+- Global object visibility can be scoped to selected rooms.
+- Editor camera zoom and game camera zoom are separate.
+- 16:9 logical layout and Full HD 1920x1080 rendering buffer.
+
+### Physics and collision
+- Native 2D rigid-body workflow with Dynamic, Static, Kinematic body modes, mass, gravity scale, drag, friction and restitution.
+- Editable collider outlines and trigger-only colliders.
+- Surface friction supports slope traction improvements.
+- This is not Box2D and does not provide a full commercial physics engine feature set such as continuous collision detection or joints.
+
+### Materials, lighting and effects
+- 2D material presets: Standard, Mirror, Emissive, Glass, Metal, Matte, Frosted.
+- 2D ambient lighting, point lights, projected shadows, material opacity and blend modes.
+- Mirror/glass are Canvas 2D screen-space approximations, not ray tracing or real 3D PBR.
+- Camera post-process effects include CRT, scanlines, line gaps, vignette, noise, grayscale, sepia, chromatic aberration, blur and glitch.
+- UI Canvas sits above the post-process game output layer.
+
+### Engine Suite
+- Asset library for image/audio/font assets. Limits: max 100 assets, 20 MB each, 80 MB total.
+- Tilemap editing, palette, solid tiles, background auto-fit; Tilemap persists and participates in Play/export.
+- Keyframe animation of X, Y, width, height; linear/easeIn/easeOut/easeInOut, loop/autoplay.
+- Audio buses: master/music/sfx.
+- 2D rigid bodies, render layers, events, four-direction A* grid pathfinding, Profiler HUD.
+- Prefabs preserve selected node and descendants, then instantiate with new IDs.
+- Action Map custom input bindings.
+- Browser-local game persistence API: PlumeSave.set/get/has/remove/clear/keys. This is local browser storage, not cloud save.
+
+### Common script APIs
+- Audio: PlumeAudio.play, playMusic, stop, stopMusic, stopAll, setBusVolume.
+- Events: PlumeEvents.on, once, off, emit; PlumeEngineSuite.emit.
+- Grid pathfinding: PlumeFindGridPath(tilemap, start, goal).
+- Local persistence: PlumeSave.set/get/has/remove/clear/keys.
+
+### Command System v0.3
+Supported command names: /move, /resize, /button, /stop, /damage, /heal, /spawn, /play, /wait.
+- A leading colon before the command marks persistent command behavior.
+- @Name targets an existing scene object.
+- #Name targets a runtime-generated object.
+- Mappings use braces: {inputSource=action}.
+- W means held input; W1 means discrete input.
+- = is relative numeric action; == is absolute assignment.
+- *Name* denotes a runtime-generated object; -*Name* removes it.
+- $ indicates repeat behavior; ~ is used for random values or alternatives.
+- & and | can combine conditions/input sources.
+- Mode blocks use [(ModeName{params})@target] and require a registered mode handler.
+- Consult the parser and tests for exact syntax and validation behavior. Never invent unsupported syntax.
+
+## PlumeCoreAI
+
+Providers:
+- OpenAI Responses API (API Key required).
+- Google Gemini (API Key required).
+- OpenRouter (API Key required).
+- Ollama local OpenAI-compatible endpoint (optional; no cloud key; preset qwen3:8b).
+- Custom OpenAI-compatible endpoint.
+
+AI engine tools:
+- Read: inspect_scene, find_nodes, inspect_node.
+- Editor operations: select_node, set_play_mode, save_project.
+- Staged changes requiring explicit user confirmation: set_node_property, create_node, delete_node, reparent_node, set_node_script, set_node_command, set_material, set_project_name, set_low_level_code, set_render_settings.
+- AI permissions constrain access to scene structure, scripts, materials/lighting, and editor operations.
+- Write operations create a reviewable proposal and must not be described as silently applied.
+- Cloud API Key is session-only and is not saved in project/settings. Do not expose or request secrets.
+- Browser HTTPS to local Ollama may require Chrome loopback network permission and OLLAMA_ORIGINS to allow the website origin.
+
+## Hub, storage and cloud
+- Hub manages projects, search/sort, JSON import/export, engine selection, project storage and export center.
+- Local project storage uses browser IndexedDB and is scoped to the site/browser.
+- Google OAuth is provided through Supabase Auth. Cloud project rows use Row Level Security.
+- Cloud project upload/download is manual and user-initiated; it is not silent background overwrite.
+- Download JSON backups regularly. Clearing browser site data can remove local IndexedDB projects.
+
+## Publishing
+- Single-file HTML5 export.
+- Browser ZIP export with a named root folder and compressed text/code/assets.
+- Windows Builder outputs portable EXE, NSIS Setup installer, or unpacked folder.
+- Builder supports Windows x64. Build machine requires Node.js 22+ and network access for first dependency/toolchain download. Players do not need Node.js to run a built EXE.
+- EXE packaging is not source-code encryption; HTML, JavaScript and assets remain inspectable.
+
+## Accuracy rules for AI assistants
+
+1. Identify whether the user is discussing PlumeCore2D or PlumeCore3D.
+2. Use the exact project version and current project files when giving implementation-specific answers.
+3. Label features as implemented, experimental, reserved, or planned. Do not promote placeholders to implemented capabilities.
+4. Do not invent component types, property names, APIs, command syntax, file paths, or export targets.
+5. Treat the current project JSON and actual source code as the source of truth for a specific project.
+6. For PlumeCoreAI write operations, explain scope and risk, show the proposed code/changes, and require user confirmation.
+7. Prefer Traditional Chinese (Taiwan) UI terms and explain steps in the order a user sees them.
+
+## Full documentation
+Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/

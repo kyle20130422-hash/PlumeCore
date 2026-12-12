@@ -87,6 +87,7 @@ player.x = 2900; player.y = 2900;
 world.update();
 assert.ok(objects.some(object => object.id === 'far'), 'Entering the cached region should restore the object root.');
 assert.ok(objects.some(object => object.id === 'far-script'), 'Entering the cached region should restore descendants.');
+player.x = 0; player.y = 0;
 
 world.setSettings({ mode: 'blur', lowFrequencyHz: 2, snapshotScale: 0.2, blurRadius: 3 });
 world.update();

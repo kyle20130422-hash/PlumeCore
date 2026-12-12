@@ -279,25 +279,60 @@
     $('#cloudUserEmail').textContent = isSignedIn ? '帳號資訊已隱藏' : '登入後即可同步專案';
     $('#cloudLoginBtn').textContent = isSignedIn ? '登出' : '使用 Google 登入';
     const editNameButton = $('#editAnonymousNameBtn');
+    const topEditNameButton = $('#topEditAnonymousNameBtn');
     if (editNameButton) editNameButton.hidden = !isSignedIn;
+    if (topEditNameButton) topEditNameButton.hidden = !isSignedIn;
     $('#localStatus').textContent = isSignedIn ? '匿名帳號已登入' : '本機模式';
     updateStorage();
   }
-  async function editAnonymousName() {
-    if (!state.client || !state.user) throw new Error('請先登入後再修改匿名名稱。');
-    const currentName = state.user.user_metadata?.display_name?.trim() || '匿名';
-    const entered = prompt('輸入要顯示的匿名名稱（1～24 個字元）：', currentName);
-    if (entered === null) return;
-    const nextName = entered.trim();
+  function openAnonymousNameEditor() {
+    if (!state.client || !state.user) {
+      notify('請先登入後再修改匿名名稱。', 'error');
+      return;
+    }
+    $('#anonymousNameInput').value = state.user.user_metadata?.display_name?.trim() || '匿名';
+    $('#anonymousNameMessage').textContent = '可使用 1～24 個字元；此名稱會同步到你登入的其他裝置。';
+    $('#anonymousNameModal').hidden = false;
+    $('#anonymousNameInput').focus();
+    $('#anonymousNameInput').select();
+  }
+  function closeAnonymousNameEditor() {
+    $('#anonymousNameModal').hidden = true;
+  }
+  async function saveAnonymousName() {
+    if (!state.client || !state.user) throw new Error('登入狀態已失效，請重新登入。');
+    const input = $('#anonymousNameInput');
+    const nextName = input.value.trim();
     const length = Array.from(nextName).length;
-    if (!nextName || length > 24) throw new Error('匿名名稱不可空白，且最多 24 個字元。');
-    if (nextName === currentName) return;
-    const { data, error } = await state.client.auth.updateUser({ data: { display_name: nextName } });
-    if (error) throw error;
-    if (data?.user) state.user = data.user;
-    else state.user = { ...state.user, user_metadata: { ...state.user.user_metadata, display_name: nextName } };
-    renderAccount();
-    notify('匿名名稱已更新，其他裝置登入後也會顯示這個名稱。');
+    if (!nextName || length > 24) {
+      $('#anonymousNameMessage').textContent = '名稱不可空白，且最多 24 個字元。';
+      input.focus();
+      throw new Error('匿名名稱不可空白，且最多 24 個字元。');
+    }
+    const currentName = state.user.user_metadata?.display_name?.trim() || '匿名';
+    if (nextName === currentName) {
+      closeAnonymousNameEditor();
+      return;
+    }
+    const saveButton = $('#anonymousNameSave');
+    saveButton.disabled = true;
+    saveButton.textContent = '儲存中…';
+    $('#anonymousNameMessage').textContent = '正在儲存匿名名稱…';
+    try {
+      const { data, error } = await state.client.auth.updateUser({ data: { display_name: nextName } });
+      if (error) throw error;
+      if (!data?.user) throw new Error('伺服器沒有回傳更新後的帳號資料，請重新整理後確認。');
+      state.user = data.user;
+      renderAccount();
+      closeAnonymousNameEditor();
+      notify('匿名名稱已更新，其他裝置登入後也會顯示這個名稱。');
+    } catch (error) {
+      $('#anonymousNameMessage').textContent = error.message || '儲存失敗，請再試一次。';
+      throw error;
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = '儲存名稱';
+    }
   }
   async function login() {
     if (!state.client) throw new Error('Supabase 連線尚未就緒，請重新整理 Hub。');
@@ -350,7 +385,7 @@
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
   $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
-  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#editAnonymousNameBtn').addEventListener('click',()=>editAnonymousName().catch(e=>notify(e.message,'error')));$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
+  $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#editAnonymousNameBtn').addEventListener('click',openAnonymousNameEditor);$('#topEditAnonymousNameBtn').addEventListener('click',openAnonymousNameEditor);$('#anonymousNameClose').addEventListener('click',closeAnonymousNameEditor);$('#anonymousNameCancel').addEventListener('click',closeAnonymousNameEditor);$('#anonymousNameModal').addEventListener('click',e=>{if(e.target===$('#anonymousNameModal'))closeAnonymousNameEditor()});$('#anonymousNameSave').addEventListener('click',()=>saveAnonymousName().catch(e=>notify(e.message,'error')));$('#anonymousNameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveAnonymousName().catch(err=>notify(err.message,'error'));}if(e.key==='Escape')closeAnonymousNameEditor();});$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
   window.__PLUME_HUB_APP_READY__ = true;
 
   (async()=>{try{loadConfig();await loadProjects();handleAuthRedirectError();initSupabase();setStatus('Hub 已就緒 · 本機專案自動儲存');}catch(e){notify(`Hub 啟動失敗：${e.message}`,'error');}})();

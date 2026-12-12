@@ -38,7 +38,10 @@ if (!hub.includes('engine_version:\'12.2.2\'')) throw new Error('Cloud sync must
 
 const accountRenderer = hub.slice(hub.indexOf('function renderAccount()'), hub.indexOf('async function login()'));
 if (!accountRenderer.includes("'匿名'") || !accountRenderer.includes("'帳號資訊已隱藏'") || !accountRenderer.includes("user_metadata?.display_name")) throw new Error('Signed-in Hub accounts must display the saved anonymous name.');
-if (!hub.includes("auth.updateUser({ data: { display_name: nextName } })") || !hub.includes("id('editAnonymousNameBtn')") && !hub.includes("$('#editAnonymousNameBtn')")) throw new Error('Hub must allow users to save their anonymous display name.');
-if (!hubHtml.includes('id="editAnonymousNameBtn"')) throw new Error('Hub must show an edit-anonymous-name control when signed in.');
+if (!hub.includes("auth.updateUser({ data: { display_name: nextName } })") || !hub.includes('function openAnonymousNameEditor()') || !hub.includes('function saveAnonymousName()')) throw new Error('Hub must allow users to edit and save their anonymous display name.');
+for (const id of ['editAnonymousNameBtn','topEditAnonymousNameBtn','anonymousNameModal','anonymousNameInput','anonymousNameSave']) {
+  if (!hubHtml.includes('id="'+id+'"')) throw new Error(`Hub anonymous-name editor is missing ${id}.`);
+}
+if (hub.includes("prompt('輸入要顯示的匿名名稱")) throw new Error('Anonymous-name editing must use the Hub dialog, not a browser prompt.');
 if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');

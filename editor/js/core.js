@@ -2902,9 +2902,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
     }
 
-    function updateAppearances() {
+    function updateAppearances(objectList = null) {
       const now = performance.now();
-      const activeObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+      const activeObjects = Array.isArray(objectList) ? objectList :
+        (typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects);
       activeObjects.forEach(obj => {
         if (obj.nodeType !== 'appearance') return;
         if (!obj.appKey) return;
@@ -3058,7 +3059,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const boundRect = getBoundRect();
       const allVisibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
       const worldSimulationScope = !!window.PlumeWorldStreaming?.isInSimulationScope?.();
-      if (window.PlumeUISystem) PlumeUISystem.tick(allVisibleObjects, delta, !!(isPlaying || isGameMode));
+      if (window.PlumeUISystem && !worldSimulationScope) PlumeUISystem.tick(allVisibleObjects, delta, !!(isPlaying || isGameMode));
       const sceneObjects = allVisibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj));
       const scopedObjects = window.PlumeWorldStreaming?.filterSimulationObjects?.(sceneObjects) || sceneObjects;
       const priorityScope = simulationRoomId || (typeof RoomSystem !== 'undefined' ? RoomSystem.activeRoomId() : 'project');
@@ -3098,8 +3099,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         } else { cameraZoom = gameCameraZoom; cameraX = 0; cameraY = 0; }
       }
 
-      if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('組件', updateAppearances);
-      else updateAppearances();
+      if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('組件', () => updateAppearances(scopedObjects));
+      else updateAppearances(scopedObjects);
 
       const runComponentLayer = () => {
         scopedObjects.forEach(obj => {

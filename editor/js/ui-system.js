@@ -24,7 +24,7 @@
 
   function getDefaults(type) {
     const defaults = {
-      ui_canvas: { width: 520, height: 340, designWidth: 520, designHeight: 340, visible: true, inputEnabled: true, color: '#000000' },
+      ui_canvas: { width: 540, height: 960, designWidth: 540, designHeight: 960, visible: true, inputEnabled: true, color: '#000000' },
       ui_panel: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 },
       ui_text: { x: 20, y: 20, width: 180, height: 30, text: '文字標籤', fontSize: 18, color: '#ffffff', align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
       ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, zIndex: 20 },
@@ -223,8 +223,8 @@
       (o.roomId == null || !global.RoomSystem || global.RoomSystem.visible(o)));
     if (!roots.length) return;
     for (const root of roots) {
-      const designW = clamp(root.designWidth || root.width, 1, 10000, 520);
-      const designH = clamp(root.designHeight || root.height, 1, 10000, 340);
+      const designW = clamp(root.designWidth || root.width, 1, 10000, 540);
+      const designH = clamp(root.designHeight || root.height, 1, 10000, 960);
       const viewport = computeViewport(canvas.width, canvas.height, designW, designH);
       ctx.save(); ctx.translate(viewport.offsetX, viewport.offsetY); ctx.scale(viewport.scale, viewport.scale);
       const baseRect = { x: 0, y: 0, width: designW, height: designH };
@@ -438,7 +438,7 @@
     let root = findById(objects, rootId);
     if (!root || root.nodeType !== 'ui_canvas') root = objects.find(o => o.nodeType === 'ui_canvas');
     if (!root) {
-      root = global.createNewObject?.(null, 'ui_canvas', 'UI 畫布', 0, 0, 520, 340, '#000000');
+      root = global.createNewObject?.(null, 'ui_canvas', 'UI 畫布', 0, 0, 540, 960, '#000000');
       if (!root) return;
     }
     editorRootId = root.id; editorSelectedId = null;

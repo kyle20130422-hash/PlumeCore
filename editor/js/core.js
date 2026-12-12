@@ -1084,8 +1084,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
     window.getGlobalPos = getGlobalPos;
 
-    function getCollisionPolygon(obj) {
-      const collider = getChildren(obj.id).find(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
+    function getCollisionPolygon(obj, options = {}) {
+      const colliders = getChildren(obj.id).filter(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
+      const collider = options.solidOnly
+        ? colliders.find(c => !c.isTrigger)
+        : (colliders.find(c => c.isTrigger) || colliders[0]);
       let shape = collider?.customShape || null;
       if (!shape && Array.isArray(obj.detailShapes) && obj.detailShapes.length && window.PlumeShapeGeometry) {
         shape = PlumeShapeGeometry.shapeFromPrimitives(obj.detailShapes, obj.width, obj.height);
@@ -1096,6 +1099,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const pos = getGlobalPos(obj);
       return convex.map(point => ({ x: pos.x + point.x, y: pos.y + point.y }));
     }
+    window.getCollisionPolygon = getCollisionPolygon;
 
     function compileScript(obj) {
       obj.runtime = obj.runtime || {};
@@ -1209,6 +1213,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const obj = {
         id: Date.now() + Math.random(),
         parentId, name, nodeType, x, y, width: w, height: h, color,
+        objectType: nodeType === 'rect' ? (String(name).toLowerCase() === 'player' ? 'Player' : 'Object') : undefined,
         material: ['rect','shape_rect','shape_text','shape_sprite'].includes(nodeType) ? PlumeLighting.defaultMaterial() : undefined,
         vx: 0, vy: 0, isGrounded: false, _prevJumpPressed: false,
         locked: false, visible: true, clickTrigger: false,
@@ -1670,6 +1675,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       content.style.display = 'flex'; empty.style.display = 'none';
       document.getElementById('propName').value = obj.name;
       document.getElementById('propIsGlobal').checked = !!obj.isGlobal;
+      if (obj.nodeType === 'rect') obj.objectType = ['Player', 'Object', 'Trigger'].includes(obj.objectType) ? obj.objectType : (String(obj.name).toLowerCase() === 'player' ? 'Player' : 'Object');
+      const definitionSelect = document.getElementById('propObjectDefinition');
+      if (definitionSelect) {
+        definitionSelect.value = obj.objectType || 'Object';
+        definitionSelect.parentElement.style.display = obj.nodeType === 'rect' ? 'flex' : 'none';
+      }
+      renderGlobalRoomScope(obj);
 
       const typeNames = {
         'rect': '主物件 (Rect)', 'shape_rect': '子矩形', 'wall_collider': '碰撞箱',
@@ -1694,6 +1706,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         document.getElementById('propH').value = obj.height;
         document.getElementById('propColor').value = obj.color;
         document.getElementById('propClickTrigger').checked = !!obj.clickTrigger;
+        const editTriggerButton = document.getElementById('editTriggerColliderBtn');
+        if (editTriggerButton) editTriggerButton.style.display = obj.objectType === 'Trigger' ? 'block' : 'none';
       } else if (obj.nodeType === 'shape_text') {
         document.getElementById('props-shapetext-group').style.display = 'flex';
         document.getElementById('propSTX').value = obj.x;
@@ -1961,6 +1975,80 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       renderScene();
     }
 
+    function renderGlobalRoomScope(obj) {
+      const group = document.getElementById('globalRoomScopeGroup');
+      const options = document.getElementById('globalRoomScopeOptions');
+      if (!group || !options) return;
+      options.replaceChildren();
+      if (!obj?.isGlobal || typeof RoomSystem === 'undefined') {
+        group.style.display = 'none';
+        return;
+      }
+      const rooms = RoomSystem.getRooms();
+      const selected = new Set(Array.isArray(obj.globalRoomIds) ? obj.globalRoomIds : rooms.map(room => room.id));
+      group.style.display = 'flex';
+      if (!rooms.length) {
+        const empty = document.createElement('div'); empty.className = 'hint'; empty.textContent = '目前沒有可選房間。'; options.appendChild(empty);
+        return;
+      }
+      rooms.forEach(room => {
+        const label = document.createElement('label'); label.className = 'global-room-option';
+        const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selected.has(room.id);
+        checkbox.addEventListener('change', () => {
+          const current = findObject(selectedObjId);
+          if (!current || !current.isGlobal) return;
+          const next = new Set(Array.isArray(current.globalRoomIds) ? current.globalRoomIds : RoomSystem.getRooms().map(item => item.id));
+          if (checkbox.checked) next.add(room.id); else next.delete(room.id);
+          RoomSystem.setObjectGlobalRooms(current, [...next]);
+          refreshHierarchy();
+          renderScene();
+          renderGlobalRoomScope(current);
+        });
+        const text = document.createElement('span'); text.textContent = room.name;
+        label.append(checkbox, text); options.appendChild(label);
+      });
+    }
+
+    function ensureTriggerDefinition(obj) {
+      if (!obj || obj.nodeType !== 'rect') return;
+      let collider = getChildren(obj.id).find(child => ['wall_collider', 'char_collider'].includes(child.nodeType));
+      if (!collider) {
+        collider = createNewObject(obj.id, 'wall_collider', '觸發範圍', 0, 0, obj.width, obj.height, '#ff9800');
+        collider.definitionManaged = true;
+      }
+      collider.isTrigger = true;
+      collider.definitionManaged = true;
+      let area = getChildren(obj.id).find(child => child.nodeType === 'trigger_area');
+      if (!area) {
+        area = createNewObject(obj.id, 'trigger_area', '觸發區域');
+        area.definitionManaged = true;
+      }
+      area.enabled = true;
+      area.triggerMode = area.triggerMode || 'enter';
+      area.eventName = area.eventName || 'AreaTriggered';
+    }
+
+    function updateObjectDefinition() {
+      const obj = findObject(selectedObjId);
+      const select = document.getElementById('propObjectDefinition');
+      if (!obj || obj.nodeType !== 'rect' || !select) return;
+      const next = ['Player', 'Object', 'Trigger'].includes(select.value) ? select.value : 'Object';
+      obj.objectType = next;
+      if (next === 'Trigger') {
+        ensureTriggerDefinition(obj);
+      } else {
+        getChildren(obj.id).forEach(child => {
+          if (child.definitionManaged && ['wall_collider', 'char_collider'].includes(child.nodeType)) child.isTrigger = false;
+          if (child.definitionManaged && child.nodeType === 'trigger_area') child.enabled = false;
+        });
+      }
+      const editButton = document.getElementById('editTriggerColliderBtn');
+      if (editButton) editButton.style.display = next === 'Trigger' ? 'block' : 'none';
+      markProjectDirty();
+      refreshHierarchy();
+      renderScene();
+    }
+
     function updateCommonProps() {
       const obj = findObject(selectedObjId);
       if (!obj) return;
@@ -1970,6 +2058,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const globalValue = document.getElementById('propIsGlobal').checked;
       if (typeof RoomSystem !== 'undefined') RoomSystem.setObjectGlobal(obj, globalValue);
       else obj.isGlobal = globalValue;
+      renderGlobalRoomScope(obj);
       refreshHierarchy();
       markProjectDirty();
     }
@@ -3015,13 +3104,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const runCollisionLayer = () => {
       const collidables = [];
       scopedObjects.forEach(obj => {
+        if (obj.objectType === 'Trigger') return;
         const children = getChildren(obj.id);
-        const hasCollider = children.some(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
+        const isSolidCollider = c => !c.isTrigger && (c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
+        const hasCollider = children.some(isSolidCollider);
         if (!hasCollider) return;
         const rigidBody = children.find(c => c.nodeType === 'rigid_body');
-        const collider = children.find(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
+        const collider = children.find(isSolidCollider);
         const isDynamic = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd' || c.nodeType === 'bounce') || (!!rigidBody && rigidBody.bodyType !== 'static' && rigidBody.enabled !== false);
-        const hasWallCollider = children.some(c => c.nodeType === 'wall_collider' || (c.nodeType === 'box_collider' && !c.isTrigger));
+        const hasWallCollider = children.some(c => !c.isTrigger && (c.nodeType === 'wall_collider' || c.nodeType === 'box_collider'));
         const gravityComponent = children.find(c => c.nodeType === 'gravity');
         const physicsSettings = window.PlumeEngineSuite?.settings?.physics || { gravityX: 0, gravityY: 700 };
         const gravity = gravityComponent
@@ -3045,8 +3136,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             else if (A.isDynamic) { moveA = 1; moveB = 0; }
             else { moveA = 0; moveB = 1; }
 
-            const polyA = getCollisionPolygon(A.obj);
-            const polyB = getCollisionPolygon(B.obj);
+            const polyA = getCollisionPolygon(A.obj, { solidOnly: true });
+            const polyB = getCollisionPolygon(B.obj, { solidOnly: true });
             const hit = window.PlumeShapeGeometry?.sat(polyA, polyB);
             if (!hit) continue;
 

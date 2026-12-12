@@ -10,7 +10,8 @@ const end = source.indexOf('  async function exportStandaloneHtml(', start);
 assert.ok(start >= 0 && end > start, 'ZIP writer source block must exist.');
 const sandbox = {
   Blob, Uint8Array, ArrayBuffer, TextEncoder, DataView, Date, Math, String, Number, Error,
-  CompressionStream: globalThis.CompressionStream, Response: globalThis.Response
+  CompressionStream: globalThis.CompressionStream, Response: globalThis.Response,
+  safeFileName: value => String(value || 'PlumeCore-Game').trim().replace(/[\\\\/:*?\"<>|]+/g, '_').replace(/[. ]+$/g, '') || 'PlumeCore-Game'
 };
 vm.createContext(sandbox);
 vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = buildBrowserZip; globalThis.__nestBrowserZipEntries = nestBrowserZipEntries;', sandbox);

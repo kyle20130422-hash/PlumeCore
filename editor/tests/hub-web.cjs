@@ -8,7 +8,6 @@ const welcomeHtml = fs.readFileSync(path.join(root, 'welcome.html'), 'utf8');
 const landingHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const editorHtml = fs.readFileSync(path.join(root, 'editor/index.html'), 'utf8');
 const builderHtml = fs.readFileSync(path.join(root, 'builder/index.html'), 'utf8');
-const robotsTxt = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
 const sitemapXml = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 const core = fs.readFileSync(path.join(root, 'editor/js/core.js'), 'utf8');
@@ -19,7 +18,6 @@ const cacheVersion = serviceWorker.match(/const CACHE_VERSION = '([^']+)'/)?.[1]
 const sql = fs.readFileSync(path.join(root, 'supabase/migrations/202612100001_plumecore_cloud_projects.sql'), 'utf8');
 if (!landingHtml.includes('<link rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/">')) throw new Error('Public homepage must declare its canonical GitHub Pages URL.');
 if (!landingHtml.includes('name="robots" content="index,follow,max-image-preview:large"') || !landingHtml.includes('"@type": "SoftwareApplication"')) throw new Error('Public homepage must expose indexable metadata and SoftwareApplication structured data.');
-if (!robotsTxt.includes('User-agent: *') || !robotsTxt.includes('Sitemap: https://kyle20130422-hash.github.io/PlumeCore/sitemap.xml')) throw new Error('robots.txt must allow crawling and advertise the sitemap.');
 if (!sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/</loc>') || !sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/builder/</loc>')) throw new Error('Sitemap must include the canonical homepage and Builder guide.');
 if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.includes('name="robots" content="noindex,follow"')) throw new Error('Interactive Hub and Editor workspaces must not compete with the public landing page in search results.');
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');

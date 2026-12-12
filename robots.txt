@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://kyle20130422-hash.github.io/PlumeCore/sitemap.xml

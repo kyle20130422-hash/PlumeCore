@@ -143,7 +143,8 @@
 
   function allObjects() {
     const list = Array.isArray(gameObjects) ? gameObjects : [];
-    return typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(list) : list;
+    const visible = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(list) : list;
+    return global.PlumeWorldStreaming?.filterSimulationObjects?.(visible) || visible;
   }
 
   function findNamedTarget(target) {

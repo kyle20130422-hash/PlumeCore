@@ -1983,34 +1983,72 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function renderGlobalRoomScope(obj) {
       const group = document.getElementById('globalRoomScopeGroup');
       const options = document.getElementById('globalRoomScopeOptions');
+      const hint = document.getElementById('globalRoomScopeHint');
       if (!group || !options) return;
-      options.replaceChildren();
-      if (!obj?.isGlobal || typeof RoomSystem === 'undefined') {
-        group.style.display = 'none';
-        return;
-      }
-      const rooms = RoomSystem.getRooms();
-      const selected = new Set(Array.isArray(obj.globalRoomIds) ? obj.globalRoomIds : rooms.map(room => room.id));
+
+      // Keep the room-scope controls visible so the feature is discoverable.
+      // They are disabled until the selected object is marked as global.
       group.style.display = 'flex';
-      if (!rooms.length) {
-        const empty = document.createElement('div'); empty.className = 'hint'; empty.textContent = '目前沒有可選房間。'; options.appendChild(empty);
+      options.replaceChildren();
+
+      const hasRoomSystem = typeof RoomSystem !== 'undefined';
+      const rooms = hasRoomSystem ? RoomSystem.getRooms() : [];
+      const isGlobal = !!obj?.isGlobal;
+      if (hint) {
+        hint.textContent = isGlobal
+          ? '勾選此全域物件要出現的房間；未勾選的房間不會顯示此物件。'
+          : '先勾選上方「全域物件」以啟用房間範圍；目前選項會先以停用狀態顯示。';
+      }
+
+      if (!hasRoomSystem) {
+        const message = document.createElement('div');
+        message.className = 'hint';
+        message.textContent = '房間系統尚未載入。';
+        options.appendChild(message);
         return;
       }
+
+      const selected = new Set(Array.isArray(obj?.globalRoomIds)
+        ? obj.globalRoomIds
+        : rooms.map(room => room.id));
+
+      if (!rooms.length) {
+        const empty = document.createElement('div');
+        empty.className = 'hint';
+        empty.textContent = '目前沒有可選房間。';
+        options.appendChild(empty);
+        return;
+      }
+
       rooms.forEach(room => {
-        const label = document.createElement('label'); label.className = 'global-room-option';
-        const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selected.has(room.id);
+        const label = document.createElement('label');
+        label.className = 'global-room-option';
+        if (!isGlobal) label.classList.add('is-disabled');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = selected.has(room.id);
+        checkbox.disabled = !isGlobal;
         checkbox.addEventListener('change', () => {
           const current = findObject(selectedObjId);
           if (!current || !current.isGlobal) return;
-          const next = new Set(Array.isArray(current.globalRoomIds) ? current.globalRoomIds : RoomSystem.getRooms().map(item => item.id));
-          if (checkbox.checked) next.add(room.id); else next.delete(room.id);
+
+          const next = new Set(Array.isArray(current.globalRoomIds)
+            ? current.globalRoomIds
+            : RoomSystem.getRooms().map(item => item.id));
+          if (checkbox.checked) next.add(room.id);
+          else next.delete(room.id);
+
           RoomSystem.setObjectGlobalRooms(current, [...next]);
           refreshHierarchy();
           renderScene();
           renderGlobalRoomScope(current);
         });
-        const text = document.createElement('span'); text.textContent = room.name;
-        label.append(checkbox, text); options.appendChild(label);
+
+        const roomName = document.createElement('span');
+        roomName.textContent = room.name;
+        label.append(checkbox, roomName);
+        options.appendChild(label);
       });
     }
 

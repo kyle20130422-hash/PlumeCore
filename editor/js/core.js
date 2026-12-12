@@ -1675,7 +1675,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       content.style.display = 'flex'; empty.style.display = 'none';
       document.getElementById('propName').value = obj.name;
       document.getElementById('propIsGlobal').checked = !!obj.isGlobal;
-      if (obj.nodeType === 'rect') obj.objectType = ['Player', 'Object', 'Trigger'].includes(obj.objectType) ? obj.objectType : (String(obj.name).toLowerCase() === 'player' ? 'Player' : 'Object');
+      if (obj.nodeType === 'rect') {
+        obj.objectType = ['Player', 'Object', 'Trigger'].includes(obj.objectType) ? obj.objectType : (String(obj.name).toLowerCase() === 'player' ? 'Player' : 'Object');
+        if (obj.objectType === 'Trigger') ensureTriggerDefinition(obj);
+      }
       const definitionSelect = document.getElementById('propObjectDefinition');
       if (definitionSelect) {
         definitionSelect.value = obj.objectType || 'Object';
@@ -1707,7 +1710,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         document.getElementById('propColor').value = obj.color;
         document.getElementById('propClickTrigger').checked = !!obj.clickTrigger;
         const editTriggerButton = document.getElementById('editTriggerColliderBtn');
+        const triggerHint = document.getElementById('triggerColliderHint');
         if (editTriggerButton) editTriggerButton.style.display = obj.objectType === 'Trigger' ? 'block' : 'none';
+        if (triggerHint) triggerHint.style.display = obj.objectType === 'Trigger' ? 'block' : 'none';
       } else if (obj.nodeType === 'shape_text') {
         document.getElementById('props-shapetext-group').style.display = 'flex';
         document.getElementById('propSTX').value = obj.x;

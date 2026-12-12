@@ -7,6 +7,7 @@
     'js/command-system.js',
     'js/low-level-code.js',
     'js/room-system.js',
+    'js/world-streaming-system.js',
     'js/component-system.js',
     'js/ui-system.js',
     'js/post-process-system.js',

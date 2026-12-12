@@ -47,7 +47,7 @@ assert.ok(platform.includes('匯出瀏覽器版 ZIP') && platform.includes('data
 assert.ok(platform.includes('buildBrowserZip') && platform.includes('data/project-data.js'), 'Browser ZIP must contain an independent project bootstrap and JS modules.');
 assert.ok(platform.includes("run('deflate-raw')") && platform.includes("run('deflate')"), 'Browser ZIP must use native DEFLATE compression with a compatible fallback.');
 assert.ok(platform.includes('function nestBrowserZipEntries(entries, folderName)') && platform.includes('nestBrowserZipEntries(entries, projectName)'), 'Browser ZIP must wrap all game files inside one project-named folder.');
-assert.ok(platform.includes('dataset?.plumeLogicalWidth') && platform.includes('zipCanvas.setAttribute'), 'Exports must preserve logical camera dimensions after the canvas backing store becomes high resolution.');
+assert.ok(platform.includes('dataset?.plumeLogicalWidth') && platform.includes('resetExportCanvasLayers(body, liveCanvas)'), 'Exports must normalize all logical canvas layers before high-resolution startup.');
 assert.ok(platform.includes('assets/plumecore.png') && platform.includes('css/editor.css'), 'Browser ZIP must include local image and CSS resources.');
 assert.ok(platform.includes('window.__PC_BROWSER_GAME_META__'), 'Windows build metadata is missing from exported game HTML.');
 assert.ok(platform.includes("mode: windowsPackage ? 'expand' : 'fit'"), 'HTML must retain its fixed viewport while Windows export expands to the display ratio.');

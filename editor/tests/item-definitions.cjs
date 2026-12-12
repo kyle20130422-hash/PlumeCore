@@ -10,6 +10,9 @@ const html = fs.readFileSync(root + '/index.html', 'utf8');
 for (const type of ['Object', 'Player', 'Trigger']) {
   assert.ok(html.includes('value="' + type + '"'), 'Inspector must offer the ' + type + ' object definition.');
 }
+assert.ok(html.includes('js/world-streaming-system.js'), 'Editor must load the large-world streaming manager.');
+assert.ok(core.includes('worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null'), 'World streaming settings must persist with the project.');
+assert.ok(core.includes('window.PlumeWorldStreaming?.update?.()'), 'The runtime loop must update the Player-centred loading region.');
 assert.ok(core.includes("objectType: nodeType === 'rect' ? (String(name).toLowerCase() === 'player' ? 'Player' : 'Object') : undefined"), 'Rectangle main objects must receive a persistent Object/Player definition.');
 assert.ok(core.includes('function updateObjectDefinition()'), 'The main-object definition selector must persist changes.');
 assert.ok(core.includes('function ensureTriggerDefinition(obj)'), 'Trigger objects must create and enable their trigger-range components.');

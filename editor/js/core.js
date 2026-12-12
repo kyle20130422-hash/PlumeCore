@@ -1,10 +1,20 @@
+function plumeExpandedViewportSize(baseWidth, baseHeight, screenWidth, screenHeight) {
+  const width = Math.max(1, Math.round(Number(baseWidth) || 520));
+  const height = Math.max(1, Math.round(Number(baseHeight) || 340));
+  const viewWidth = Math.max(1, Number(screenWidth) || width);
+  const viewHeight = Math.max(1, Number(screenHeight) || height);
+  const aspect = viewWidth / viewHeight;
+  if (aspect > width / height) return { width: Math.max(width, Math.ceil(height * aspect)), height };
+  return { width, height: Math.max(height, Math.ceil(width / aspect)) };
+}
+
 const HUB_URL_PARAMS = new URLSearchParams(window.location.search);
 const HUB_PROJECT_ID = String(HUB_URL_PARAMS.get('project') || window.__PLUME_HUB_PROJECT_ID__ || '');
 const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.2.10';
+    const ENGINE_VERSION = '12.2.11';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -75,11 +85,18 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
 
     const canvas = document.getElementById('gameCanvas');
-    // Preserve the engine's logical 520×340 camera view while rendering to a high-resolution backing store.
-    const GAME_LOGICAL_WIDTH = Math.max(1, Number(canvas.getAttribute('width')) || 520);
-    const GAME_LOGICAL_HEIGHT = Math.max(1, Number(canvas.getAttribute('height')) || 340);
+    // Preserve the original camera size as a baseline. Windows/ZIP exports expand the
+    // logical viewport to the screen aspect ratio instead of stretching or letterboxing it.
+    const GAME_BASE_LOGICAL_WIDTH = Math.max(1, Number(canvas.getAttribute('width')) || 520);
+    const GAME_BASE_LOGICAL_HEIGHT = Math.max(1, Number(canvas.getAttribute('height')) || 340);
+    const GAME_EXPORT_VIEWPORT = window.__PC_BROWSER_GAME_META__?.viewport || null;
+    const GAME_INITIAL_LOGICAL_SIZE = GAME_EXPORT_VIEWPORT?.mode === 'expand'
+      ? plumeExpandedViewportSize(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, window.innerWidth, window.innerHeight)
+      : { width: GAME_BASE_LOGICAL_WIDTH, height: GAME_BASE_LOGICAL_HEIGHT };
+    let GAME_LOGICAL_WIDTH = GAME_INITIAL_LOGICAL_SIZE.width;
+    let GAME_LOGICAL_HEIGHT = GAME_INITIAL_LOGICAL_SIZE.height;
     const GAME_RENDER_WIDTH = 1920;
-    const GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+    let GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
     canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
     canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
     canvas.width = GAME_RENDER_WIDTH;
@@ -3623,6 +3640,27 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       renderScene();
     }
 
+    function resizeExpandedLogicalViewport() {
+      if (GAME_EXPORT_VIEWPORT?.mode !== 'expand') return false;
+      const next = plumeExpandedViewportSize(GAME_BASE_LOGICAL_WIDTH, GAME_BASE_LOGICAL_HEIGHT, window.innerWidth, window.innerHeight);
+      if (next.width === GAME_LOGICAL_WIDTH && next.height === GAME_LOGICAL_HEIGHT) return false;
+      const zoom = Math.max(0.0001, cameraZoom);
+      const centerX = cameraX + GAME_LOGICAL_WIDTH / (2 * zoom);
+      const centerY = cameraY + GAME_LOGICAL_HEIGHT / (2 * zoom);
+      GAME_LOGICAL_WIDTH = next.width;
+      GAME_LOGICAL_HEIGHT = next.height;
+      GAME_RENDER_HEIGHT = Math.max(1, Math.round(GAME_RENDER_WIDTH * GAME_LOGICAL_HEIGHT / GAME_LOGICAL_WIDTH));
+      canvas.dataset.plumeLogicalWidth = String(GAME_LOGICAL_WIDTH);
+      canvas.dataset.plumeLogicalHeight = String(GAME_LOGICAL_HEIGHT);
+      canvas.width = GAME_RENDER_WIDTH;
+      canvas.height = GAME_RENDER_HEIGHT;
+      syncCanvasLayers();
+      cameraX = centerX - GAME_LOGICAL_WIDTH / (2 * zoom);
+      cameraY = centerY - GAME_LOGICAL_HEIGHT / (2 * zoom);
+      clampCamera();
+      return true;
+    }
+
     function syncCanvasLayers() {
       // canvasStage 的尺寸只能由 CSS／遊戲視窗版面決定，不能反過來讀 gameCanvas.clientWidth
       // 再寫回 stage。來源 canvas 有邊框時 clientWidth 會比 stage 少 2px，舊寫法每幀都縮小 2px，
@@ -3771,9 +3809,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           try { document.documentElement.requestFullscreen?.(); } catch(e){}
         }, 100);
         window.addEventListener('resize', () => {
-          // 瀏覽器匯出版本保留固定的遊戲邏輯解析度；CSS 只等比例縮放畫布，
-          // 避免螢幕比例改變後攝影機看到的世界範圍與編輯器預覽不一致。
-          // Keep the logical camera view and high-resolution backing store stable on every screen size.
+          // Regular HTML keeps its fixed viewport. Windows/ZIP builds expand the
+          // logical camera view to fill the available aspect ratio without distortion.
+          resizeExpandedLogicalViewport();
           syncCanvasLayers();
           renderScene();
         });

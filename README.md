@@ -1,12 +1,12 @@
 # PlumeCore — 瀏覽器原生遊戲引擎
 
-PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.11 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
+PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 PlumeCore2D v12.2.12 核心，免安裝 Electron、NW.js 或 Node.js 即可編輯遊戲。
 
 ## 入口
 - `index.html`：GitHub Pages 根目錄入口，直接開啟 Hub。
 - `welcome.html`：專案介紹頁。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.2.11 編輯器。
+- `editor/index.html`：PlumeCore2D v12.2.12 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 
 ## PlumeCore3D（開發中）
@@ -20,7 +20,7 @@ PlumeCore 以 HTML、CSS、JavaScript 作為正式入口。瀏覽器版沿用 Pl
 
 - v12.2.6 新增碰撞箱表面摩擦力：碰撞箱、角色碰撞箱與盒狀碰撞體可設定 0～2.5 摩擦係數；碰撞解算加入法線與切線衝量，支援斜面抓地與 WASD 上坡牽引。
 - v12.2.9 高解析度渲染：2D 畫布使用 1920px 寬高解析度緩衝區，保留原本 520×340 攝影機與 UI 邏輯座標。
-- v12.2.11 遊戲 ZIP 發布優化：ZIP 內先建立以遊戲名稱命名的資料夾，所有 HTML、專案資料、CSS、JavaScript 元件與資源都放在其中；文字與程式碼使用 DEFLATE 壓縮，解壓後從資料夾內的 index.html 啟動，維持與單檔 HTML 相同的遊戲執行內容。
+- v12.2.12 Full HD 畫面與預覽：2D 畫布固定使用 1920×1080 backing store，編輯器邏輯視野擴展為 16:9 並保留物件座標；中央預覽框改為響應式 16:9 並放大顯示。\n- v12.2.11 遊戲 ZIP 發布優化：ZIP 內先建立以遊戲名稱命名的資料夾，所有 HTML、專案資料、CSS、JavaScript 元件與資源都放在其中；文字與程式碼使用 DEFLATE 壓縮，解壓後從資料夾內的 index.html 啟動，維持與單檔 HTML 相同的遊戲執行內容。
 - v12.2.8 本機 AI 連線修正：瀏覽器連接 Ollama 時宣告 Chrome Loopback Network Access 位址空間、檢查回送網路權限並提供 CORS／OLLAMA_ORIGINS 排錯說明；Ollama 預設模型改為 qwen3:8b。
 - v12.2.7 PlumeCoreAI 雲端與引擎工具：新增 OpenAI Responses API、Gemini、OpenRouter、自訂相容端點與選用 Ollama；AI 可呼叫場景搜尋／節點檢視、選取節點、控制 Play 與儲存，並將場景變更整理為權限驗證後的確認提案。
 - 同版保留圖片／影片指定顏色替換、檢測強度及目標透明度功能。

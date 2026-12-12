@@ -124,7 +124,7 @@
       const gameCanvas = document.getElementById('gameCanvas');
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.2.4', threeDEngineVersion: '0.1.0',
+        engineVersion: '12.2.4', threeDEngineVersion: '0.2.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: 'fit',

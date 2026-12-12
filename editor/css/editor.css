@@ -420,3 +420,26 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 
 /* PlumeCore3D 0.1.0：沿用既有 viewport，獨立 3D 畫布不改動 2D 專案渲染。 */
 #canvasStage #threeDCanvas{position:absolute;inset:0;z-index:5;display:block;width:100%;height:100%;background:#111820;touch-action:none;cursor:grab}#canvasStage #threeDCanvas:active{cursor:grabbing}#canvasStage #threeDCanvas[hidden]{display:none!important}#canvasStage.three-d-active #gameCanvas,#canvasStage.three-d-active #postProcessCanvas,#canvasStage.three-d-active #uiCanvas{visibility:hidden}#viewport-toolbar select[aria-label^="3D"]{min-height:27px;padding:4px 7px;background:#20272d;color:#dce7ec;border:1px solid #48545c;border-radius:3px;font-size:11px}
+
+/* PlumeCore3D 0.2.0：共用階層與 Inspector 框架，3D 場景資料獨立保存。 */
+#threeDHierarchyPanel{flex:1;min-height:0;overflow:auto;background:#22272c;border-top:1px solid #353b40}
+#threeDObjectList{padding:4px 0;max-height:100%;overflow:auto}
+#threeDObjectList .tree-item{cursor:pointer;color:#b8d8e7}
+#threeDObjectList .tree-node-type{margin-left:auto;color:#788994;font-size:9px}
+#threeDHierarchyPanel .three-d-count{font-size:10px;color:#83bad8}
+#hierarchy.three-d-hierarchy-active #object-tree{display:none}
+#hierarchy.three-d-hierarchy-active #threeDHierarchyPanel{display:flex;flex-direction:column}
+#hierarchy.three-d-hierarchy-active #plumeAIHierarchyItem{display:none}
+#inspector #threeDInspectorContent{height:100%;min-height:0;overflow:auto;padding:7px;display:flex;flex-direction:column;gap:8px;user-select:text}
+#inspector #threeDInspectorContent[hidden],#threeDObjectProperties[hidden],#threeDFixedCameraFields[hidden]{display:none!important}
+#threeDInspectorContent .prop-group{display:flex;flex-direction:column;gap:7px;padding:8px;background:#252a2f;border:1px solid #373f45}
+.three-d-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:5px 0}
+.three-d-field-grid label{display:flex;flex-direction:column;gap:3px;min-width:0;color:#9eafb9;font-size:9px}
+.three-d-field-grid input{min-width:0;width:100%;background:#171b1f;color:#e1e8ec;border:1px solid #46515a;padding:4px;font-size:10px}
+#threeDInspectorContent input[type=text],#threeDInspectorContent input[type=number],#threeDInspectorContent select,#threeDInspectorContent textarea{background:#171b1f;color:#e1e8ec;border:1px solid #46515a;padding:5px;font-size:10px;min-width:0}
+#threeDInspectorContent input[type=color]{width:100%;height:24px;background:#171b1f;border:1px solid #46515a}
+#threeDInspectorContent input[type=range]{width:100%;accent-color:#3297c8}
+#threeDInspectorContent textarea{resize:vertical;width:100%;font-family:Consolas,monospace}
+#threeDInspectorContent .prop-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#threeDInspectorContent .prop-row>label{width:100%;color:#9eafb9;font-size:9px}
+#threeDInspectorContent .comp-tip{font-size:9px;color:#82939d;line-height:1.45}

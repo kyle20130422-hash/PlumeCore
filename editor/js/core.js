@@ -158,6 +158,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         postProcessSettings: PlumePostProcess.normalizeSettings(postProcessSettings),
         actionMap: typeof PlumeComponentSystem !== 'undefined' ? PlumeComponentSystem.actionMap : {},
         engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
+        threeDScene: window.PlumeCore3D?.serialize?.() || null,
         objects
       };
     }
@@ -595,6 +596,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       selectedObjId = null;
       refreshHierarchy();
       selectGameObject(null);
+      if (window.PlumeCore3D) window.PlumeCore3D.load(data.threeDScene || null);
       cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
       clampCamera();
       renderScene();

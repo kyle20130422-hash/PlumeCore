@@ -36,6 +36,7 @@
         <button class="btn-add" onclick="openAddComponentModal()">＋ 新增組件</button>
       </div>
       <div id="object-tree"></div>
+      <div id="threeDHierarchyPanel" hidden><div class="panel-header"><span>3D 場景物件</span><span class="three-d-count" id="threeDObjectCount">0</span></div><div id="threeDObjectList"></div></div>
       <div id="plumeAIHierarchyItem" class="tree-item ai-hierarchy-item" role="button" tabindex="0" aria-label="選取 PlumeCoreAI" onclick="selectPlumeCoreAI()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPlumeCoreAI();}">
         <span class="ai-hierarchy-icon">✦</span><span>PlumeCoreAI</span><span class="ai-hierarchy-tag">AI</span>
       </div>
@@ -43,7 +44,7 @@
 
     <section id="viewport">
       <div id="viewport-toolbar">
-        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addCube()" hidden>＋ 立方體</button>
+        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addObject('cube')" hidden>＋ 立方體</button><button class="tool-btn" id="threeDAddSphere" onclick="PlumeCore3D.addObject('sphere')" hidden>＋ 球體</button><button class="tool-btn" id="threeDAddPlane" onclick="PlumeCore3D.addObject('plane')" hidden>＋ 平面</button>
         <button class="tool-btn ui-toolbar-entry" id="openUieditorBtn" onclick="openUIEditorForSelection()">▤ UI 介面</button>
         <div class="camera-zoom-controls" aria-label="編輯攝影機縮放">
           <button class="tool-btn" onclick="adjustCameraZoom(0.9)" title="縮小">−</button>
@@ -98,6 +99,24 @@
 
     <section id="inspector">
       <div class="panel-header" id="inspectorPanelHeader">屬性檢查器</div>
+      <div id="threeDInspectorContent" hidden>
+        <div class="prop-group"><label>3D 物件屬性</label><div id="threeDObjectProperties">
+          <div class="prop-row"><label>名稱</label><input id="threeDName" type="text"></div>
+          <div class="three-d-field-grid"><label>位置 X<input id="threeDPosX" type="number" step="0.1"></label><label>位置 Y<input id="threeDPosY" type="number" step="0.1"></label><label>位置 Z<input id="threeDPosZ" type="number" step="0.1"></label></div>
+          <div class="three-d-field-grid"><label>縮放 X<input id="threeDScaleX" type="number" min="0.01" step="0.1"></label><label>縮放 Y<input id="threeDScaleY" type="number" min="0.01" step="0.1"></label><label>縮放 Z<input id="threeDScaleZ" type="number" min="0.01" step="0.1"></label></div>
+          <div class="prop-row"><label>顏色</label><input id="threeDColor" type="color"></div>
+          <div class="prop-row"><label>材質模型</label><select id="threeDMaterial"><option value="standard">標準</option><option value="mirror">鏡面預覽</option><option value="emissive">自發光</option><option value="glass">玻璃（透明預覽）</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></div>
+          <div class="three-d-field-grid"><label>不透明度<input id="threeDOpacity" type="range" min="0" max="1" step="0.01"></label><label>粗糙度<input id="threeDRoughness" type="range" min="0" max="1" step="0.01"></label><label>金屬度<input id="threeDMetalness" type="range" min="0" max="1" step="0.01"></label></div>
+          <div class="prop-row"><label>自發光強度</label><input id="threeDEmissive" type="range" min="0" max="2" step="0.01"></div>
+          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 剛體（資料）</option><option>3D 碰撞體（資料）</option><option>3D 音訊來源（資料）</option><option>3D 腳本</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><span class="comp-tip" id="threeDComponentList">尚未新增元件</span></div>
+          <div class="prop-row"><label>JS 腳本（資料欄位）</label><textarea id="threeDScript" rows="4" placeholder="3D 執行階段接入後執行"></textarea></div>
+          <div class="prop-row"><label>單行指令（資料欄位）</label><input id="threeDCommand" type="text" placeholder="3D 指令執行器接入後執行"></div>
+        </div></div>
+        <div class="prop-group"><label>3D 攝影機</label><div class="comp-tip">目前綁定：<span id="threeDCameraTargetLabel">玩家</span></div><div id="threeDFixedCameraFields" hidden>
+          <div class="three-d-field-grid"><label>位置 X<input id="threeDCameraX" type="number" step="0.1"></label><label>位置 Y<input id="threeDCameraY" type="number" step="0.1"></label><label>位置 Z<input id="threeDCameraZ" type="number" step="0.1"></label></div>
+          <div class="three-d-field-grid"><label>看向 X<input id="threeDLookX" type="number" step="0.1"></label><label>看向 Y<input id="threeDLookY" type="number" step="0.1"></label><label>看向 Z<input id="threeDLookZ" type="number" step="0.1"></label></div>
+        </div><div class="three-d-field-grid"><label>環境光<input id="threeDLightingAmbient" type="range" min="0" max="2" step="0.01"></label><label>方向光強度<input id="threeDLightingIntensity" type="range" min="0" max="2" step="0.01"></label></div></div>
+      </div>
       <div id="inspector-content" style="display:none; flex-direction:column; gap:10px; height:100%;">
 
         <div class="prop-group">

@@ -1041,7 +1041,7 @@
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -1066,7 +1066,7 @@
   function closeSuite() { if (state.ui.root) state.ui.root.hidden = true; }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'prefabs', 'inputs', 'saves', 'debug'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'prefabs', 'inputs', 'saves', 'debug', 'world'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -1085,8 +1085,70 @@
     else if (state.ui.tab === 'inputs') root.innerHTML = renderInputsTab();
     else if (state.ui.tab === 'saves') root.innerHTML = renderSavesTab();
     else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
+    else if (state.ui.tab === 'world') root.innerHTML = renderWorldStreamingTab();
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
+  }
+
+  function renderWorldStreamingTab() {
+    const system = global.PlumeWorldStreaming;
+    if (!system) return '<h2>大世界效能管理</h2><div class="pc-empty">大世界效能模組尚未載入。請重新整理編輯器。</div>';
+    const settings = system.getSettings();
+    const stats = system.getStatistics();
+    const players = system.getPlayerOptions();
+    const playerOptions = '<option value="">自動選擇 Player</option>' + players.map(player =>
+      '<option value="' + escapeHtml(player.id) + '"' + (settings.playerId === player.id ? ' selected' : '') + '>' + escapeHtml(player.name) + '</option>'
+    ).join('');
+    const regionText = stats.region
+      ? '中心 (' + Math.round(stats.region.x + stats.region.width / 2) + ', ' + Math.round(stats.region.y + stats.region.height / 2) + ') · 左上 (' + Math.round(stats.region.x) + ', ' + Math.round(stats.region.y) + ') · ' + Math.round(stats.region.width) + ' × ' + Math.round(stats.region.height)
+      : '尚未進入 Play，或尚未找到 Player。';
+    const stateText = !settings.enabled ? '目前關閉。啟用後，Play 模式會開始追蹤 Player。'
+      : stats.playerMissing ? '找不到 Player。請先選取矩形主物件，將物件定義設為 Player。'
+      : '追蹤中：' + escapeHtml(stats.player || 'Player') + ' · ' + regionText;
+    const count = '<div class="pc-suite-grid">' +
+      '<div class="pc-note">載入中物件群：' + Number(stats.activeRoots || 0) + ' 組<br>活動物件：' + Number(stats.activeObjects || 0) + '</div>' +
+      '<div class="pc-note">完全靜止：' + Number(stats.pausedRoots || 0) + ' 組<br>低頻模擬：' + Number(stats.lowRoots || 0) + ' 組</div>' +
+      '<div class="pc-note">低解析快照：' + Number(stats.blurredRoots || 0) + ' 組<br>完全卸載：' + Number(stats.unloadedRoots || 0) + ' 組</div>' +
+      '<div class="pc-note">暫存卸載物件：' + Number(stats.offloadedObjects || 0) + ' 個</div></div>';
+    return '<h2>大世界效能管理</h2>' +
+      '<p>以 Player 為中心建立會隨玩家移動的正方形載入區域。場景根物件與其全部子節點會視為同一組；Player 所在物件群永遠維持活動。此系統只在 Play 時管理執行效能，不會在編輯模式改動物件位置。</p>' +
+      '<div class="pc-suite-row"><label><input id="pc-world-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用大世界管理</label>' +
+      '<label><input id="pc-world-bounds" type="checkbox" ' + (settings.showBounds ? 'checked' : '') + '> 顯示載入方框</label></div>' +
+      '<div class="pc-field-grid">' +
+      '<label>追蹤 Player<select id="pc-world-player">' + playerOptions + '</select></label>' +
+      '<label>正方形載入範圍（世界單位）<input id="pc-world-size" type="number" min="128" max="200000" step="128" value="' + settings.size + '"></label>' +
+      '<label>範圍外處理<select id="pc-world-mode">' +
+      '<option value="pause"' + (settings.mode === 'pause' ? ' selected' : '') + '>完全靜止</option>' +
+      '<option value="low"' + (settings.mode === 'low' ? ' selected' : '') + '>低頻模擬</option>' +
+      '<option value="unload"' + (settings.mode === 'unload' ? ' selected' : '') + '>完全卸載（進入再生成）</option>' +
+      '<option value="blur"' + (settings.mode === 'blur' ? ' selected' : '') + '>低解析模糊快照</option></select></label>' +
+      '<label>區域外模擬頻率（Hz）<input id="pc-world-frequency" type="number" min="0.1" max="15" step="0.1" value="' + settings.lowFrequencyHz + '" ' + (settings.mode === 'low' || settings.mode === 'blur' ? '' : 'disabled') + '></label>' +
+      '<label>快照解析倍率<input id="pc-world-scale" type="number" min="0.08" max="0.5" step="0.02" value="' + settings.snapshotScale + '" ' + (settings.mode === 'blur' ? '' : 'disabled') + '></label>' +
+      '<label>快照模糊半徑<input id="pc-world-blur" type="number" min="0" max="12" step="0.5" value="' + settings.blurRadius + '" ' + (settings.mode === 'blur' ? '' : 'disabled') + '></label>' +
+      '</div>' +
+      '<div class="pc-suite-row"><button class="pc-action primary" data-action="apply-world-settings">套用大世界設定</button><span class="pc-note">目前範圍：' + escapeHtml(regionText) + '</span></div>' +
+      '<div class="pc-note">' + stateText + '</div>' + count +
+      '<div class="pc-note"><b>模式說明</b><br>完全靜止：區域外整組物件不執行組件、指令、JS、物理與動畫，但仍正常繪製。<br>低頻模擬：區域外以設定頻率執行模擬；同一批低頻物件會一起更新，以保留彼此碰撞。<br>完全卸載：將物件群序列化並從執行場景移除，接近載入區時再還原；暫存目前只存在記憶體，停止 Play 會回復場景。<br>低解析模糊快照：區域外以低解析畫布快照代替原物件繪製，並可低頻更新；快照為簡化 2D 外觀，不會完整保留所有材質、光照與後處理細節。</div>' +
+      '<div class="pc-note">建議先用 2,400～6,000 世界單位測試。載入範圍越大，活動物件越多；完全卸載最省執行時成本，但不適合依賴區域外即時互動或全域引用的遊戲邏輯。</div>';
+  }
+
+  function applyWorldStreamingSettings() {
+    const system = global.PlumeWorldStreaming;
+    const root = state.ui.root?.querySelector('#pc-suite-content');
+    if (!system || !root) return;
+    const current = system.getSettings();
+    const value = id => root.querySelector('#' + id);
+    system.setSettings({
+      enabled: value('pc-world-enabled')?.checked ?? current.enabled,
+      showBounds: value('pc-world-bounds')?.checked ?? current.showBounds,
+      playerId: value('pc-world-player')?.value ?? current.playerId,
+      size: value('pc-world-size')?.value ?? current.size,
+      mode: value('pc-world-mode')?.value ?? current.mode,
+      lowFrequencyHz: value('pc-world-frequency')?.value ?? current.lowFrequencyHz,
+      snapshotScale: value('pc-world-scale')?.value ?? current.snapshotScale,
+      blurRadius: value('pc-world-blur')?.value ?? current.blurRadius
+    });
+    renderTab();
   }
 
   function renderAssetsTab() {
@@ -1455,9 +1517,14 @@
       renderTab();
     }
     if (action === 'refresh-debug') renderTab();
+    if (action === 'apply-world-settings') applyWorldStreamingSettings();
   }
 
   function handleUIChange(event) {
+    if (event.target.id && event.target.id.startsWith('pc-world-')) {
+      applyWorldStreamingSettings();
+      return;
+    }
     if (event.target.matches('[data-action-map-key]')) {
       try { setActionBinding(event.target.dataset.actionMapKey, event.target.value); }
       catch (error) { alert(error.message); renderTab(); }

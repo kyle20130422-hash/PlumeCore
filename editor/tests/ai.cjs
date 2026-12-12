@@ -86,7 +86,7 @@ global.window = { PlumeCoreAIHost: {
   getProjectData: () => { hostReads++; return project; },
   selectNode: id => { selectedNode = id; return id; }
 } };
-assert.throws(() => AI.executeEngineTool('select_node', { node_id: 1 }, []), /未授權.*操作編輯器/);
+assert.throws(() => AI.executeEngineTool('select_node', { node_id: 1 }, []), /需要先授權.*操作編輯器/);
 assert.equal(hostReads, 0, 'denied editor operations must fail before reading project data');
 
 settings.operateEngine = true;

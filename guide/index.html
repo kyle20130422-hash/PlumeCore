@@ -54,14 +54,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="layout">
 <aside aria-label="手冊目錄">
 <strong>使用手冊目錄</strong>
-<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
+<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#click-teleport-cursor">點擊傳送與滑鼠游標</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
 </aside>
 <main>
 <div class="hero">
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.3.1 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.3.2 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,9 +69,9 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.3.1</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.3.2</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
-<tr><td>PlumeCore Hub Web</td><td>1.4.36</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
+<tr><td>PlumeCore Hub Web</td><td>1.4.37</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
@@ -189,6 +189,18 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="card"><h3>大世界效能管理</h3><p>以 Player 為中心移動正方形載入區域；範圍外可完全靜止、低頻模擬、卸載後進入範圍再生成，或以低解析模糊快照取代原始 2D 物件繪製。</p></div>
 <div class="card"><h3>遊戲持久化資料</h3><p>PlumeSave 提供 set／get／has／remove／clear／keys，依遊戲名稱區隔的瀏覽器本機存檔命名空間。</p></div>
 </div>
+<section class="doc" id="click-teleport-cursor">
+<h2>9B. 點擊傳送與滑鼠游標</h2>
+<p>點擊傳送與自動房間傳送是兩種不同觸發方式。選取可點擊的矩形主物件或子矩形，按「新增組件」加入「點擊傳送」。執行遊戲後，滑鼠左鍵點擊該父物件範圍才會觸發。</p>
+<ul>
+<li><strong>要傳送的玩家：</strong>選擇物件名稱；留空時自動尋找物件定義為 Player 的主物件。</li>
+<li><strong>目的地類型：</strong>可指定另一個主物件，傳送至目的物件左上角並加入 X/Y 偏移；也可使用房間內的固定 X/Y 座標。</li>
+<li><strong>目的房間：</strong>指定目的物件時自動採用該物件所在房間；使用座標時可選擇房間。手動卸載且尚未載入的房間不會被強制傳送進入。</li>
+<li><strong>保留速度：</strong>預設清除傳送前的速度、接觸與跳躍狀態；啟用後保留原有速度。</li>
+</ul>
+<p>滑鼠圖案位於「視口工具列」→「滑鼠游標」。可以選擇預設箭頭、手指、準星、抓取、放大等系統圖案，或上傳自訂圖片。自訂圖片會縮放並保存成 32 × 32 PNG，可調整熱點 X/Y；「隱藏游標」只作用於遊戲畫布，編輯器面板仍保留正常游標。這些設定會寫入專案 JSON，並跟隨單檔 HTML、瀏覽器 ZIP 與 Windows 遊戲匯出。
+</section>
+
 <section class="doc" id="world-streaming">
 <h2>9A. 大世界效能管理</h2>
 <p>開啟「引擎工作區」→「大世界效能管理」。此功能以一個矩形主物件且物件定義為 <strong>Player</strong> 的角色為中心，建立正方形載入區；載入區會隨 Player 的世界座標移動，方框中心對準 Player 主物件的中心。載入邊長以世界單位計算。</p>
@@ -339,7 +351,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.36 · 2D Engine 12.3.1 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.37 · 2D Engine 12.3.2 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.36.
+- PlumeCore Web: 1.4.37.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.3.1. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.3.2. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -51,6 +51,8 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Rooms: room portal.
 - UI: UI Canvas, UI Panel, UI Text, UI Button, UI Timer (countdown/stopwatch), UI Health Bar, UI Random Number, UI Progress Bar, UI Checkbox, UI Slider. UI Text supports newline-separated multiline text, optional width-based wrapping, and a configurable text colour.
 - Scene `shape_text` nodes support multiline input, optional width-based wrapping, adjustable text-box dimensions, font size, and per-node text colour. `textWrap` defaults to true; set false to keep explicit line breaks without automatic wrapping.
+- `click_teleport` is an event component attached to a clickable `rect` or `shape_rect`. It teleports a named root Player (or auto-finds `objectType: Player`) to a destination object or room-local X/Y coordinates; it can preserve velocity. It is click-triggered and separate from collision-based `room_portal`.
+- Project `mouseCursorSettings` controls the game-canvas cursor: preset CSS cursor names, a custom 32×32 PNG cursor image with hotspot X/Y, and hidden mode. It is saved in project JSON and included in standalone HTML, Browser ZIP and Windows exports; editor panels retain their normal cursor.
 - Additional world/visual nodes: appearance, particle system, world bounds, camera follow, 2D point light, Tilemap.
 
 ### Rooms and camera
@@ -83,6 +85,7 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Prefabs preserve selected node and descendants, then instantiate with new IDs.
 - Large-world performance manager: a square loading region follows a selected Player object. The Player's root group remains active; other root groups outside the region can be fully paused, simulated at a configurable low frequency, unloaded into an in-memory JSON cache and restored when entering range, or represented by low-resolution blurred 2D canvas snapshots. Parent/child hierarchies are processed as one group. Unload cache is runtime-memory-only and restored when Play stops. Blurred snapshots are simplified raster approximations, not a full duplicate of the original material, lighting, particle and post-process pipeline.
 - Action Map custom input bindings.
+- Click teleport runtime API: `RoomSystem.teleportActor(actor, { roomId, x, y, preserveVelocity, reason })`. A destination room that is unloaded with manual loading policy is rejected.
 - World-streaming runtime API: `PlumeWorldStreaming.getSettings`, `setSettings`, `getStatistics`, `getRegion`, `getStatus`; settings are part of project JSON under `worldStreaming`.
 - Browser-local game persistence API: PlumeSave.set/get/has/remove/clear/keys. This is local browser storage, not cloud save.
 

@@ -104,7 +104,36 @@
     for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
     return output;
   }
-  // ZIP STORE writer: no CDN or external library is required to package browser games.
+  async function compressZipPayload(bytes) {
+    if (!bytes.length) return new Uint8Array(0);
+    if (typeof CompressionStream !== 'function' || typeof Response !== 'function') {
+      throw new Error('目前瀏覽器不支援 ZIP DEFLATE 壓縮，請使用最新版 Chrome 或 Edge。');
+    }
+    const run = async format => {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream(format));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    };
+    try {
+      return await run('deflate-raw');
+    } catch (rawError) {
+      // Older implementations expose zlib-wrapped DEFLATE only; ZIP needs the raw RFC 1951 stream.
+      const wrapped = await run('deflate');
+      if (wrapped.length < 6) throw rawError;
+      return wrapped.subarray(2, wrapped.length - 4);
+    }
+  }
+  function nestBrowserZipEntries(entries, folderName) {
+    const archiveRoot = safeFileName(folderName);
+    const nested = [{ name: archiveRoot + '/', data: '' }];
+    for (const entry of entries) {
+      const relative = String(entry.name || '').replace(/\\/g, '/').replace(/^\\/+/, '');
+      const parts = relative.split('/').filter(part => part && part !== '.' && part !== '..');
+      if (!parts.length) throw new Error('ZIP 內含無效檔案路徑：' + entry.name);
+      nested.push({ ...entry, name: archiveRoot + '/' + parts.join('/') });
+    }
+    return nested;
+  }
+  // DEFLATE text/code at export time; retain STORE for assets that do not get smaller.
   async function buildBrowserZip(entries) {
     const encoder = new TextEncoder(), localChunks = [], centralChunks = [];
     let localOffset = 0, centralSize = 0;
@@ -113,21 +142,28 @@
     const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
     for (const entry of entries) {
       const name = encoder.encode(String(entry.name).replace(/\\/g, '/'));
-      const data = await zipEntryBytes(entry.data);
-      if (data.length > 0xffffffff || name.length > 0xffff) throw new Error('ZIP 項目超出格式限制：' + entry.name);
-      const crc = zipCrc32(data);
+      const originalData = await zipEntryBytes(entry.data);
+      if (originalData.length > 0xffffffff || name.length > 0xffff) throw new Error('ZIP 項目超出格式限制：' + entry.name);
+      const directory = String(entry.name).endsWith('/');
+      let data = originalData, method = 0;
+      if (!directory && originalData.length > 32) {
+        const compressed = await compressZipPayload(originalData);
+        if (compressed.length < originalData.length) { data = compressed; method = 8; }
+      }
+      if (data.length > 0xffffffff) throw new Error('ZIP 壓縮後項目超出格式限制：' + entry.name);
+      const crc = zipCrc32(originalData);
       const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
       lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
-      lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
-      lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint16(8, method, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, originalData.length, true);
       lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30);
       localChunks.push(local, data);
       const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
       cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
-      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, method, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, originalData.length, true);
       cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
-      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, localOffset, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, directory ? 0x10 : 0, true); cv.setUint32(42, localOffset, true);
       central.set(name, 46); centralChunks.push(central);
       localOffset += local.length + data.length; centralSize += central.length;
     }
@@ -186,7 +222,7 @@
       const gameCanvas = document.getElementById('gameCanvas');
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.2.9', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.2.10', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: 'fit',
@@ -279,7 +315,7 @@ ${embeddedScripts}
       const renderHeight = Math.round(renderWidth * logicalHeight / logicalWidth);
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.2.9', threeDEngineVersion: '0.3.0', target: 'web',
+        name: projectName, engineVersion: '12.2.10', threeDEngineVersion: '0.3.0', target: 'web',
         viewport: { mode: 'fit', width: renderWidth, height: renderHeight, renderWidth, logicalWidth, logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';
@@ -309,18 +345,19 @@ ${embeddedScripts}
         { name: 'data/project-data.js', data: projectBootstrap },
         { name: 'css/editor.css', data: css },
         ...ENGINE_FILES.map((path, index) => ({ name: path, data: sources[index] })),
-        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮整個資料夾後，開啟 index.html。\n請勿只搬動 index.html；css、js、data 與 assets 資料夾都必須保留。\n此版本使用 1920px 寬的高解析度渲染緩衝區，並保留原始攝影機與 UI 邏輯座標。' }
+        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n此版本使用 1920px 寬的高解析度渲染緩衝區，並保留原始攝影機與 UI 邏輯座標。' }
       ];
       if (logoBlob) entries.push({ name: 'assets/plumecore.png', data: logoBlob });
       if (logoSvgBlob) entries.push({ name: 'assets/plumecore.svg', data: logoSvgBlob });
       const wasm = await fetch('native/plume_material_core.wasm').then(response => response.ok ? response.blob() : null).catch(() => null);
       if (wasm) entries.push({ name: 'native/plume_material_core.wasm', data: wasm });
-      const zipBlob = await buildBrowserZip(entries);
+      const archiveEntries = nestBrowserZipEntries(entries, projectName);
+      const zipBlob = await buildBrowserZip(archiveEntries);
       const url = URL.createObjectURL(zipBlob);
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = projectName + '-Browser.zip'; anchor.style.display = 'none';
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      const message = '已匯出瀏覽器版 ZIP：' + projectName + '-Browser.zip（' + entries.length + ' 個檔案）。解壓縮後開啟 index.html 即可啟動。';
+      const message = '已匯出瀏覽器版 ZIP：' + projectName + '-Browser.zip（' + entries.length + ' 個檔案，DEFLATE 壓縮）。解壓縮後開啟「' + projectName + '/index.html」即可啟動。';
       if (typeof window.log === 'function') window.log(message, 'sys'); else alert(message);
     } catch (error) {
       console.error(error); alert('瀏覽器版 ZIP 匯出失敗：' + error.message);
@@ -360,10 +397,10 @@ ${embeddedScripts}
       '<section class="pc-export-window" role="dialog" aria-modal="true" aria-labelledby="pcExportTitle">' +
       '<header class="pc-export-head"><strong id="pcExportTitle">PlumeCore 匯出中心</strong><button type="button" class="pc-export-close" aria-label="關閉">×</button></header>' +
       '<div class="pc-export-body">' +
-      '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會保留 index、CSS、JS 元件與場景資料；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
+      '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會將遊戲拆分為 HTML、CSS、JS 元件與場景資料，使用 DEFLATE 壓縮並集中放在專案資料夾；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
       '<div class="pc-export-options">' +
       '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
-      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>輸出 index.html、CSS、各個 JavaScript 引擎元件、場景資料與圖示。解壓縮後開啟 index.html，遊戲行為與單檔 HTML 相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
+      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾，再放入 index.html、CSS、JavaScript 元件、場景資料與資源，並使用 DEFLATE 壓縮。解壓後開啟資料夾內的 index.html，遊戲行為與單檔 HTML 相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
       '</div><div class="pc-export-foot"><span>Windows 打包需要在本機執行 PlumeCore Builder。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';

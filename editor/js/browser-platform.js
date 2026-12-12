@@ -89,12 +89,12 @@
     const common = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}';
     const chrome = 'body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh;overflow:hidden}body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}';
     if (mode === 'expand') return common + chrome + 'body.game-mode #viewport{display:flex;align-items:stretch;justify-content:stretch;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:transparent}body.game-mode #canvasStage{position:relative;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;flex:none;outline:0;box-shadow:none;background:#121212;overflow:hidden}';
-    return common + chrome + 'body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}';
+    return common + chrome + 'body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}body.game-mode #canvasStage{width:min(100vw,177.777778vh);width:min(100vw,177.777778dvh);height:auto;aspect-ratio:16 / 9;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}';
   }
 
   function resetExportCanvasLayers(body, liveCanvas) {
-    const logicalWidth = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalWidth || liveCanvas?.getAttribute('width')) || 520));
-    const logicalHeight = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalHeight || liveCanvas?.getAttribute('height')) || 340));
+    const logicalHeight = Math.max(1, Number(liveCanvas?.dataset?.plumeLogicalHeight || liveCanvas?.getAttribute('height')) || 340);
+    const logicalWidth = logicalHeight * 16 / 9;
     ['gameCanvas', 'postProcessCanvas', 'uiCanvas'].forEach(id => {
       const layer = body.querySelector('#' + id);
       if (layer) { layer.setAttribute('width', String(logicalWidth)); layer.setAttribute('height', String(logicalHeight)); }
@@ -225,17 +225,7 @@
 
       const body = document.body.cloneNode(true);
       const liveCanvas = document.getElementById('gameCanvas');
-      const exportLogical = windowsPackage
-        ? resetExportCanvasLayers(body, liveCanvas)
-        : {
-            logicalWidth: Math.max(1, Number(liveCanvas?.dataset?.plumeLogicalWidth) || 520),
-            logicalHeight: Math.max(1, Number(liveCanvas?.dataset?.plumeLogicalHeight) || 340)
-          };
-      const logicalCanvas = body.querySelector('#gameCanvas');
-      if (logicalCanvas && !windowsPackage) {
-        logicalCanvas.setAttribute('width', String(exportLogical.logicalWidth));
-        logicalCanvas.setAttribute('height', String(exportLogical.logicalHeight));
-      }
+      const exportLogical = resetExportCanvasLayers(body, liveCanvas);
       if (windowsPackage) body.querySelector('#bottomCodeDrawer')?.remove();
       body.querySelector('#plume-engine-suite')?.remove();
       body.querySelector('#openEngineSuiteBtn')?.remove();
@@ -253,8 +243,10 @@
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',
           width: 1920,
-          height: Math.round(1920 * (Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalHeight || gameCanvas?.getAttribute('height')) || 340) / Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalWidth || gameCanvas?.getAttribute('width')) || 520))),
+          aspectRatio: '16:9',
+          height: 1080,
           renderWidth: 1920,
+          renderHeight: 1080,
           logicalWidth: exportLogical.logicalWidth,
           logicalHeight: exportLogical.logicalHeight,
           baseLogicalWidth: exportLogical.logicalWidth,
@@ -330,11 +322,11 @@ ${embeddedScripts}
       const logo = body.querySelector('#plumeLogo');
       if (logo && logoBlob) logo.setAttribute('src', 'assets/plumecore.png');
       const renderWidth = 1920;
-      const renderHeight = Math.round(renderWidth * logicalHeight / logicalWidth);
+      const renderHeight = 1080;
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
         name: projectName, engineVersion: '12.2.12', threeDEngineVersion: '0.3.0', target: 'web',
-        viewport: { mode: 'expand', width: renderWidth, height: renderHeight, renderWidth, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
+        viewport: { mode: 'expand', aspectRatio: '16:9', width: renderWidth, height: renderHeight, renderWidth, renderHeight, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';
       const scriptTags = ENGINE_FILES.map(path => '<script src="' + path + '"></script>').join('\n');
@@ -355,7 +347,7 @@ ${embeddedScripts}
         { name: 'data/project-data.js', data: projectBootstrap },
         { name: 'css/editor.css', data: css },
         ...ENGINE_FILES.map((path, index) => ({ name: path, data: sources[index] })),
-        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n此版本使用 1920px 寬的高解析度渲染緩衝區，並保留原始攝影機與 UI 邏輯座標。' }
+        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n此版本使用 1920×1080 Full HD 渲染緩衝區，遊戲基準視野為精確 16:9；非 16:9 螢幕會擴展可視世界，不拉伸畫面。' }
       ];
       if (logoBlob) entries.push({ name: 'assets/plumecore.png', data: logoBlob });
       if (logoSvgBlob) entries.push({ name: 'assets/plumecore.svg', data: logoSvgBlob });

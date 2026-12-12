@@ -14,7 +14,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(__dirname + '/../js/ui-system.js', 'utf8'), context, { filename: 'ui-system.js' });
 const UI = window.PlumeUISystem;
 const root = { id: 'canvas', nodeType: 'ui_canvas', visible: true, designWidth: 200, designHeight: 120, width: 200, height: 120 };
-const label = { id: 'label', nodeType: 'ui_text', parentId: 'canvas', name: '多行文字', x: 0, y: 0, width: 16, height: 60, text: '甲乙丙丁\\n戊己', fontSize: 10, color: '#ff00ff', wrapText: true, visible: true };
+const label = { id: 'label', nodeType: 'ui_text', parentId: 'canvas', name: '多行文字', x: 0, y: 0, width: 16, height: 60, text: '甲乙丙丁\n戊己', fontSize: 10, color: '#ff00ff', wrapText: true, visible: true };
 const canvas = { width: 200, height: 120, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 120 }) };
 UI.render(ctx, canvas, [root, label], { editMode: false });
 const painted = calls.filter(call => call[0] === 'fillText').map(call => call[1]);

@@ -1,8 +1,120 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10151a"><meta name="description" content="PlumeCore Hub — 專案管理、引擎庫與瀏覽器原生 PlumeCore2D 編輯器。">
-<meta http-equiv="refresh" content="0;url=hub/"><title>PlumeCore Hub</title>
-<link rel="icon" type="image/svg+xml" href="editor/assets/plumecore.svg"><link rel="manifest" href="manifest.webmanifest">
-<script>location.replace(new URL('hub/',location.href).href);</script></head>
-<body style="margin:0;background:#10151a;color:#dce6eb;font:14px Segoe UI,sans-serif;display:grid;place-items:center;min-height:100vh">
-<p>正在開啟 PlumeCore Hub… <a href="hub/" style="color:#22c7ce">手動開啟</a></p></body></html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10121a">
+  <meta name="description" content="PlumeCore 是瀏覽器原生 2D 遊戲引擎與遊戲製作工具。透過場景層級、物件組件、物理碰撞、房間、Tilemap、材質、光照與 JavaScript，直接在瀏覽器打造並匯出遊戲。">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/">
+  <link rel="alternate" hreflang="zh-TW" href="https://kyle20130422-hash.github.io/PlumeCore/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PlumeCore">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="PlumeCore｜瀏覽器原生 2D 遊戲引擎">
+  <meta property="og:description" content="在瀏覽器建立 2D 遊戲：場景、組件、物理、房間、Tilemap、材質、光照與 JavaScript，並匯出 HTML 或 Windows 遊戲。">
+  <meta property="og:url" content="https://kyle20130422-hash.github.io/PlumeCore/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="PlumeCore｜瀏覽器原生 2D 遊戲引擎">
+  <meta name="twitter:description" content="直接在瀏覽器製作 2D 遊戲，並以 HTML、ZIP 或 Windows Builder 發佈。">
+  <title>PlumeCore｜瀏覽器原生 2D 遊戲引擎與遊戲製作工具</title>
+  <link rel="icon" type="image/svg+xml" href="editor/assets/plumecore.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PlumeCore",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "Browser-based 2D game engine",
+    "operatingSystem": "Web browser",
+    "browserRequirements": "A modern browser such as Chrome or Edge",
+    "softwareVersion": "12.2.15",
+    "inLanguage": "zh-TW",
+    "url": "https://kyle20130422-hash.github.io/PlumeCore/",
+    "description": "瀏覽器原生 2D 遊戲引擎與遊戲製作工具，提供場景編輯、物件組件、物理碰撞、房間、Tilemap、材質、光照、JavaScript 與遊戲匯出功能。"
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark;--bg:#10121a;--panel:#191d29;--line:#303748;--muted:#a8b0c3;--text:#f4f6ff;--mint:#67e0d2;--violet:#9296ff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#333b6b 0,transparent 53%),var(--bg);color:var(--text);font:15px/1.7 "Segoe UI",system-ui,"Microsoft JhengHei",sans-serif}
+    a{color:inherit}
+    .wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff14}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:800;letter-spacing:.02em}
+    .brand img{width:40px;height:40px;border-radius:10px}
+    .brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.16em}
+    .top-link{color:#bfc6d8;text-decoration:none;font-size:13px}
+    .hero{padding:82px 0 54px;text-align:center}
+    .eyebrow{display:inline-flex;border:1px solid #4c567b;background:#262d4b;color:#d3d6ff;border-radius:999px;padding:5px 13px;font-size:11px;font-weight:800;letter-spacing:.12em}
+    h1{font-size:clamp(38px,6.5vw,70px);line-height:1.12;letter-spacing:-.045em;margin:22px auto 18px;max-width:950px}
+    .hero p{max-width:760px;margin:auto;color:var(--muted);font-size:17px}
+    .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 14px}
+    .button{min-height:48px;padding:0 21px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:800;transition:transform .15s,filter .15s}
+    .button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .primary{color:#11151a;background:linear-gradient(110deg,var(--mint),#b5fff0);box-shadow:0 9px 30px #67e0d226}
+    .secondary{background:#202636;border:1px solid #3b455b;color:var(--text)}
+    .fine{font-size:12px;color:#8f98ad}
+    .section-title{text-align:center;margin:10px 0 20px;font-size:23px}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:20px 0 46px}
+    .feature{border:1px solid var(--line);border-radius:15px;background:linear-gradient(150deg,#1d2230,#171b26);padding:22px}
+    .symbol{height:38px;width:38px;display:grid;place-items:center;border-radius:10px;background:#2b3150;color:#c5c9ff;font-size:20px;margin-bottom:14px}
+    .feature h3{margin:0 0 7px;font-size:17px}
+    .feature p{margin:0;color:var(--muted);font-size:13px}
+    .workflow{border:1px solid #334052;background:#151a25;border-radius:14px;padding:24px;margin:0 0 46px}
+    .workflow h2{margin:0 0 10px;font-size:19px}
+    .workflow p{margin:0;color:var(--muted);font-size:14px}
+    .workflow-links{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+    .workflow-links a{color:#c7ccff;font-size:13px;text-decoration:none}
+    footer{border-top:1px solid #ffffff14;padding:22px 0 30px;text-align:center;color:#7f899e;font-size:12px}
+    @media(max-width:760px){.hero{padding:60px 0 40px}.features{grid-template-columns:1fr;padding-bottom:30px}.feature{padding:19px}.top-link{display:none}}
+  </style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="./" aria-label="PlumeCore 首頁"><img src="editor/assets/plumecore.svg" alt="PlumeCore 標誌"><span>PlumeCore<small>BROWSER-NATIVE GAME ENGINE</small></span></a>
+  <a class="top-link" href="https://github.com/kyle20130422-hash/PlumeCore">GitHub 專案</a>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">PLUMECORE WEB · ENGINE 12.2.15</span>
+    <h1>PlumeCore 瀏覽器原生 2D 遊戲引擎</h1>
+    <p>不必先安裝大型桌面 IDE，打開瀏覽器就能開始製作遊戲。使用場景層級與物件組件設計玩法，調整物理、碰撞、房間、Tilemap、材質和光照，也能透過 JavaScript 擴充自己的遊戲邏輯。</p>
+    <div class="actions">
+      <a class="button primary" href="hub/">開啟 PlumeCore Hub　→</a>
+      <a class="button secondary" href="editor/">直接啟動 2D 編輯器</a>
+      <a class="button secondary" href="https://github.com/kyle20130422-hash/PlumeCore">檢視 GitHub 原始碼</a>
+    </div>
+    <div class="fine">瀏覽器直接執行 · 專案儲存於本機 · 支援安裝成離線 PWA</div>
+  </section>
+
+  <h2 class="section-title">用 PlumeCore 製作遊戲</h2>
+  <section class="features" aria-label="PlumeCore 引擎功能">
+    <article class="feature"><div class="symbol">◇</div><h3>場景、物件與房間</h3><p>以層級樹管理 Player、Object 與 Trigger，建立多房間場景、傳送區域、碰撞箱及可編輯觸發範圍。</p></article>
+    <article class="feature"><div class="symbol">▦</div><h3>Tilemap 與遊戲系統</h3><p>使用圖塊地圖、動畫、音訊、剛體、事件、圖層、尋路、Prefab 與 Action Map 組合遊戲功能。</p></article>
+    <article class="feature"><div class="symbol">✧</div><h3>材質、光照與特效</h3><p>調整鏡面、強光、玻璃、金屬、透明度、2D 光照、陰影與攝影機後處理效果。</p></article>
+    <article class="feature"><div class="symbol">⌘</div><h3>低程式碼與 JavaScript</h3><p>透過可視化組件與單行指令建立行為，也能編寫自訂 JavaScript，保留底層擴充能力。</p></article>
+    <article class="feature"><div class="symbol">✦</div><h3>PlumeCoreAI</h3><p>可選擇連接本機 Ollama 或相容 AI 服務，協助理解場景、處理專案及開發流程。</p></article>
+    <article class="feature"><div class="symbol">⇧</div><h3>多種遊戲匯出</h3><p>匯出單檔 HTML、分資料夾 ZIP，或使用獨立 Windows Builder 建置桌面 EXE。</p></article>
+  </section>
+
+  <section class="workflow">
+    <h2>從專案到可遊玩的遊戲</h2>
+    <p>在 Hub 管理專案與 JSON 資料，進入 PlumeCore2D 編輯場景並測試玩法；完成後可發佈網頁遊戲，或透過本機 Builder 將遊戲封裝成 Windows 程式。PlumeCore3D 目前處於原型開發階段。</p>
+    <div class="workflow-links">
+      <a href="hub/">專案管理與 Hub ↗</a>
+      <a href="editor/">PlumeCore2D 編輯器 ↗</a>
+      <a href="builder/">Windows Builder 說明 ↗</a>
+      <a href="https://github.com/kyle20130422-hash/PlumeCore">GitHub 專案 ↗</a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">PlumeCore · Browser-Native 2D Game Engine · v12.2.15</div></footer>
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PlumeCore 離線快取註冊失敗：', error)));
+  }
+</script>
+</body>
+</html>

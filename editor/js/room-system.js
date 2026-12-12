@@ -64,11 +64,19 @@
   function applyNewObject(obj, parentId) {
     const parent = parentId != null && typeof findObject === 'function' ? findObject(parentId) : null;
     obj.roomId = parent ? (parent.roomId || currentId) : currentId;
-    if (parent && parent.isGlobal) obj.isGlobal = true;
+    if (parent && parent.isGlobal) {
+      obj.isGlobal = true;
+      obj.globalRoomIds = Array.isArray(parent.globalRoomIds) ? [...parent.globalRoomIds] : null;
+    }
   }
   function visible(obj) {
-    if (runtimeScopeId) return obj.isGlobal ? includeGlobalInScope : (obj.roomId || rooms[0].id) === runtimeScopeId;
-    return !!obj.isGlobal || (obj.roomId || rooms[0].id) === currentId;
+    const roomId = runtimeScopeId || currentId;
+    if (obj.isGlobal) {
+      const allowedRooms = Array.isArray(obj.globalRoomIds) ? obj.globalRoomIds : null;
+      if (allowedRooms && !allowedRooms.includes(roomId)) return false;
+      return !runtimeScopeId || includeGlobalInScope;
+    }
+    return (obj.roomId || rooms[0].id) === roomId;
   }
   function visibleObjects(list) { return (list || []).filter(visible); }
   function getOffset(roomId) {
@@ -153,10 +161,31 @@
   function setObjectGlobal(obj, value) {
     if (!obj) return;
     const next = !!value;
-    obj.isGlobal = next;
-    if (typeof getChildren === 'function') {
-      const stack = [...getChildren(obj.id)];
-      while (stack.length) { const child = stack.pop(); child.isGlobal = next; stack.push(...getChildren(child.id)); }
+    if (next && !Array.isArray(obj.globalRoomIds)) obj.globalRoomIds = null;
+    const roomIds = Array.isArray(obj.globalRoomIds) ? [...obj.globalRoomIds] : null;
+    const stack = [obj], visited = new Set();
+    while (stack.length) {
+      const current = stack.pop();
+      if (!current || visited.has(String(current.id))) continue;
+      visited.add(String(current.id));
+      current.isGlobal = next;
+      if (next) current.globalRoomIds = roomIds ? [...roomIds] : null;
+      if (typeof getChildren === 'function') stack.push(...getChildren(current.id));
+    }
+    markDirty();
+  }
+  function setObjectGlobalRooms(obj, roomIds) {
+    if (!obj) return;
+    const valid = [...new Set((Array.isArray(roomIds) ? roomIds : []).map(String))]
+      .filter(id => !!getRoom(id));
+    const stack = [obj], visited = new Set();
+    while (stack.length) {
+      const current = stack.pop();
+      if (!current || visited.has(String(current.id))) continue;
+      visited.add(String(current.id));
+      current.isGlobal = true;
+      current.globalRoomIds = [...valid];
+      if (typeof getChildren === 'function') stack.push(...getChildren(current.id));
     }
     markDirty();
   }
@@ -321,7 +350,7 @@
   global.RoomSystem = {
     activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
     visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom,
-    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, reassignObjectTree, checkPortals, loadRoom, unloadRoom
+    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, loadRoom, unloadRoom
   };
   global.addRoom = promptAddRoom;
   global.editCurrentRoom = editCurrentRoom;

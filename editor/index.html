@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#11131b">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.2.6 + PlumeCore3D 0.3.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.2.7 + PlumeCore3D 0.3.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -401,12 +401,20 @@
 
         <div id="plumeAISettings" class="plume-ai-settings">
           <div class="plume-ai-settings-grid">
-            <label>API 端點<input id="plumeAIEndpoint" type="text" value="http://127.0.0.1:11434/v1/chat/completions" spellcheck="false"></label>
-            <label>模型名稱<input id="plumeAIModel" type="text" value="qwen2.5-coder:7b" spellcheck="false"></label>
-            <label>API Key<input id="plumeAIKey" type="password" placeholder="可留空；僅本次工作階段" autocomplete="off"></label>
+            <label>AI 服務<select id="plumeAIProvider">
+              <option value="openai">OpenAI 雲端（Responses API）</option>
+              <option value="gemini">Google Gemini 雲端</option>
+              <option value="openrouter">OpenRouter 多模型雲端</option>
+              <option value="custom">自訂 OpenAI 相容端點</option>
+              <option value="ollama">本機 Ollama（選用）</option>
+            </select></label>
+            <label>模型名稱<input id="plumeAIModel" type="text" value="gpt-6.3-astra" spellcheck="false"></label>
+            <label>API 端點<input id="plumeAIEndpoint" type="text" value="https://api.openai.com/v1/responses" spellcheck="false"></label>
+            <label>API Key（僅本次工作階段）<input id="plumeAIKey" type="password" placeholder="貼上這個服務的 API Key" autocomplete="off"></label>
             <button id="plumeAITestButton" class="plume-ai-secondary" onclick="PlumeCoreAI.testConnection()">測試連線</button>
           </div>
-          <div class="plume-ai-settings-note">預設連接本機 Ollama。API Key 不會寫入專案 JSON。</div>
+          <div class="plume-ai-settings-note" id="plumeAIProviderNote">OpenAI 雲端使用 Responses API 與原生工具呼叫；需輸入 API Key。</div>
+          <div class="plume-ai-settings-note">API Key 只保留在目前頁面的記憶體，不會儲存到專案或瀏覽器本機設定。雲端 API 會依供應商計費；不要把自己的 Key 寫入公開網站。</div>
         </div>
 
         <details id="plumeAIPermissionsPanel" class="plume-ai-foldout plume-ai-permissions" open>
@@ -424,6 +432,7 @@
             <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editMaterials" checked onchange="PlumeCoreAI.updatePermission('editMaterials',this.checked)"><span>修改材質／半透明</span></label>
             <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editRendering" checked onchange="PlumeCoreAI.updatePermission('editRendering',this.checked)"><span>修改光影／渲染設定</span></label>
             <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="reparentNodes" onchange="PlumeCoreAI.updatePermission('reparentNodes',this.checked)"><span>調整物件父子階層</span></label>
+            <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="operateEngine" onchange="PlumeCoreAI.updatePermission('operateEngine',this.checked)"><span>操作編輯器（選取節點／Play／儲存）</span></label>
             <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="readEngineSource" onchange="PlumeCoreAI.updatePermission('readEngineSource',this.checked)"><span>讀取引擎原始碼（白名單模組）</span></label>
             <label class="plume-ai-permission"><input type="checkbox" data-ai-permission="editEngineSource" onchange="PlumeCoreAI.updatePermission('editEngineSource',this.checked)"><span>修改引擎原始碼（預覽／備份／復原）</span></label>
           </div>
@@ -444,7 +453,7 @@
 
         <div class="plume-ai-chat-column">
           <div id="plumeAIMessages" class="plume-ai-messages" aria-live="polite">
-            <div class="plume-ai-message assistant"><div class="plume-ai-message-label">PlumeCoreAI</div><div class="plume-ai-message-content">你好，我是 PlumeCoreAI。先勾選你允許我使用的權限，再設定本機 Ollama 或相容 AI API，就可以開始討論目前專案。</div></div>
+            <div class="plume-ai-message assistant"><div class="plume-ai-message-label">PlumeCoreAI</div><div class="plume-ai-message-content">你好，我是 PlumeCoreAI。你可以連接雲端 AI（OpenAI、Gemini、OpenRouter 或相容 API），也能選擇本機 Ollama。授權後我可以搜尋與選取場景節點、控制 Play、儲存專案，並提出可預覽、可復原的實際修改。</div></div>
           </div>
           <div id="plumeAIPendingPatch" class="plume-ai-patch" hidden></div>
           <div id="plumeAIEnginePatch" class="plume-ai-patch plume-ai-engine-patch" hidden></div>

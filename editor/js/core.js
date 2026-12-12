@@ -4,7 +4,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.2.6';
+    const ENGINE_VERSION = '12.2.7';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -3688,6 +3688,22 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         return JSON.parse(JSON.stringify(clean));
       },
       getIsPlaying: () => !!(isPlaying || isGameMode),
+      selectNode: id => {
+        if (isGameMode) throw new Error('遊戲模式不可變更編輯器選取。');
+        if (!findObject(id)) throw new Error(`找不到節點 ID：${id}`);
+        selectGameObject(id);
+        return selectedObjId;
+      },
+      setPlayMode: playing => {
+        if (isGameMode) throw new Error('遊戲模式不可切換 Play。');
+        const target = !!playing;
+        if (target !== !!isPlaying) togglePlay();
+        return isPlaying;
+      },
+      saveProject: () => {
+        if (isGameMode || isPlaying) throw new Error('請先停止 Play，再儲存專案。');
+        return saveAutoProjectSync(true);
+      },
       getEngineSourceCatalog: () => getPlumeEngineSourceAccess().catalog(),
       readEngineSourceFiles: paths => getPlumeEngineSourceAccess().read(paths),
       previewEngineSourcePatch: patches => {

@@ -17,22 +17,32 @@
     readStructure: true, readScripts: false, readLowLevelCode: false, readMaterialsLighting: true,
     editProperties: true, createNodes: true, deleteNodes: false,
     editScripts: false, editLowLevelCode: false, editMaterials: true,
-    editRendering: true, reparentNodes: false, readEngineSource: false, editEngineSource: false
+    editRendering: true, reparentNodes: false, operateEngine: false,
+    readEngineSource: false, editEngineSource: false
   });
   const MAX_CONTEXT_CHARS = 115000;
   const MAX_PATCH_ACTIONS = 80;
+  const MAX_TOOL_ROUNDS = 6;
+  const PROVIDER_PRESETS = Object.freeze({
+    openai: { label: 'OpenAI 雲端（Responses API）', apiMode: 'responses', endpoint: 'https://api.openai.com/v1/responses', model: 'gpt-6.3-astra', requiresKey: true },
+    gemini: { label: 'Google Gemini 雲端', apiMode: 'chat', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-3.8-flash', requiresKey: true },
+    openrouter: { label: 'OpenRouter 多模型雲端', apiMode: 'chat', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/auto', requiresKey: true },
+    ollama: { label: '本機 Ollama（選用）', apiMode: 'chat', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5-coder:7b', requiresKey: false },
+    custom: { label: '自訂 OpenAI 相容端點', apiMode: 'chat', endpoint: '', model: '', requiresKey: false }
+  });
   const SAFE_PROPERTY_KEYS = new Set([
     'name','x','y','width','height','color','visible','locked','clickTrigger','isGlobal',
     'speed','speedX','speedY','gravity','jumpForce','jumpKeys','moveLeft','moveRight','moveUp','moveDown',
     'text','size','srcType','videoSound','videoVolume','appKey','appCode','appDuration',
     'particleMode','particleTrigger','particleShape','particleCount','particleSpeed','particleLifetime','particleSize','particleColor','particleInterval','particleOrigin','particleOriginX','particleOriginY',
     'maxHP','currentHP','damage','cooldown','duration','charges','currentCharges','skillName','keyOverride','toggleKey',
+    'bodyType','mass','gravityScale','drag','friction','restitution','velocityX','velocityY','lightRadius','lightIntensity','lightEnabled',
     'enabled','eventName','triggerMode','min','max','rollOnStart','state','statusName','remaining',
     'lightX','lightY','lightColor','radius','intensity','material','cameraOffsetX','cameraOffsetY'
   ]);
   const FORBIDDEN_KEYS = new Set(['__proto__','prototype','constructor','id','parentId','nodeType','runtime','scriptText','commandText']);
 
-  const SYSTEM_PROMPT = `你是 PlumeCoreAI，PlumeCore2D 專用的遊戲引擎開發助手。你必須先讀取使用者提供的引擎資訊與目前專案資料，再回答。使用繁體中文。\n\n你的工作範圍：場景節點與父子階層、組件、物件屬性、PlumeCore 指令、節點 JavaScript、全專案底層代碼、房間、碰撞輪廓、細部外觀、材質、半透明、點光源與 2D 光影、專案 JSON。不要假裝專案中存在未提供的功能或資料。\n\n專案資料規則：現有 JSON 是唯一事實來源。先查找實際 nodeType、欄位、ID、父子關係和程式碼，再提出建議。引擎專案 JSON 格式目前是 v9；不可擅自改版本。原有架構以 Canvas 2D 為核心，組件工作流程、材質／點光源與光照合成模組分開。\n\n安全規則：不可要求或輸出使用者 API Key、密碼或其他秘密。不要提出刪除整個專案、覆蓋大量節點或任意改動結構的操作，除非使用者明確要求。修改程式碼時先說明用途與風險。節點 JS 和底層代碼可能在遊戲中執行，必須把程式碼內容展示在修改提案中，不可偷偷套用。禁止 eval、任意網路請求、讀取本機檔案、存取憑證或在修改提案中放入外部腳本。\n\n若要修改專案，除了自然語言說明外，必須在回答末尾附上一個 JSON 區塊，格式如下：\n\`\`\`plumecore-actions\n{\"plumecore_actions\":[{...}]}\n\`\`\`\n每個操作只可使用以下 type：\n1. {\"type\":\"set_property\",\"node_id\":ID,\"property\":\"欄位名\",\"value\":值}\n2. {\"type\":\"set_node_script\",\"node_id\":ID,\"script\":\"完整 JS 文字\"}\n3. {\"type\":\"set_node_command\",\"node_id\":ID,\"command\":\"完整指令文字\"}\n4. {\"type\":\"create_node\",\"node_type\":\"現有合法 nodeType\",\"name\":\"名稱\",\"parent_id\":ID 或 null,\"properties\":{...}}\n5. {\"type\":\"delete_node\",\"node_id\":ID}\n6. {\"type\":\"reparent_node\",\"node_id\":ID,\"parent_id\":ID 或 null}\n7. {\"type\":\"set_low_level_code\",\"code\":\"完整底層代碼\"}\n8. {\"type\":\"set_project_name\",\"name\":\"專案名稱\"}\n9. {\"type\":\"set_render_settings\",\"settings\":{\"enabled\":true,\"ambientIntensity\":0.3,\"ambientColor\":\"#ffffff\",\"shadowsEnabled\":true}}\n10. {\"type\":\"set_material\",\"node_id\":ID,\"material\":{\"model\":\"glass\",\"opacity\":0.5,\"roughness\":0.2,\"metallic\":0,\"reflectivity\":0.3,\"ior\":1.52,\"refraction\":0.5,\"transmission\":0.8,\"frost\":0,\"thickness\":0.15,\"tint\":\"#ffffff\",\"emission\":0,\"emissionColor\":\"#ffffff\",\"glowRadius\":12,\"clearcoat\":0,\"clearcoatRoughness\":0.25,\"mirrorBlur\":0,\"distortionX\":0,\"distortionY\":0,\"castsShadow\":false,\"blendMode\":\"normal\"}}\n\n不得輸出其他操作類型。若只是解釋、分析或除錯而不需要修改，就不要輸出操作區塊。一次最多 80 個操作。ID 必須取自目前專案，新增節點不必指定 ID。修改前如有不確定欄位，先詢問或提出文字建議，不要猜測。不要輸出其他任何可執行 JSON 區塊。`;
+  const SYSTEM_PROMPT = `你是 PlumeCoreAI，PlumeCore2D 專用的遊戲引擎開發助手。你必須先讀取使用者提供的引擎資訊與目前專案資料，再回答。使用繁體中文。\n\n你的工作範圍：場景節點與父子階層、組件、物件屬性、PlumeCore 指令、節點 JavaScript、全專案底層代碼、房間、碰撞輪廓、細部外觀、材質、半透明、點光源與 2D 光影、專案 JSON。不要假裝專案中存在未提供的功能或資料。\n\n專案資料規則：現有 JSON 是唯一事實來源。先查找實際 nodeType、欄位、ID、父子關係和程式碼，再提出建議。引擎專案 JSON 格式目前是 v9；不可擅自改版本。原有架構以 Canvas 2D 為核心，組件工作流程、材質／點光源與光照合成模組分開。\n\n安全規則：不可要求或輸出使用者 API Key、密碼或其他秘密。不要提出刪除整個專案、覆蓋大量節點或任意改動結構的操作，除非使用者明確要求。修改程式碼時先說明用途與風險。節點 JS 和底層代碼可能在遊戲中執行，必須把程式碼內容展示在修改提案中，不可偷偷套用。禁止 eval、任意網路請求、讀取本機檔案、存取憑證或在修改提案中放入外部腳本。你可以呼叫 PlumeCore 引擎工具讀取場景、搜尋節點、選取節點、控制 Play 與儲存；寫入類工具只會建立待確認修改提案，絕不可自行套用。若模型支援 function calling，優先使用工具，不要只描述自己「可以」操作。\n\n若要修改專案，除了自然語言說明外，必須在回答末尾附上一個 JSON 區塊，格式如下：\n\`\`\`plumecore-actions\n{\"plumecore_actions\":[{...}]}\n\`\`\`\n每個操作只可使用以下 type：\n1. {\"type\":\"set_property\",\"node_id\":ID,\"property\":\"欄位名\",\"value\":值}\n2. {\"type\":\"set_node_script\",\"node_id\":ID,\"script\":\"完整 JS 文字\"}\n3. {\"type\":\"set_node_command\",\"node_id\":ID,\"command\":\"完整指令文字\"}\n4. {\"type\":\"create_node\",\"node_type\":\"現有合法 nodeType\",\"name\":\"名稱\",\"parent_id\":ID 或 null,\"properties\":{...}}\n5. {\"type\":\"delete_node\",\"node_id\":ID}\n6. {\"type\":\"reparent_node\",\"node_id\":ID,\"parent_id\":ID 或 null}\n7. {\"type\":\"set_low_level_code\",\"code\":\"完整底層代碼\"}\n8. {\"type\":\"set_project_name\",\"name\":\"專案名稱\"}\n9. {\"type\":\"set_render_settings\",\"settings\":{\"enabled\":true,\"ambientIntensity\":0.3,\"ambientColor\":\"#ffffff\",\"shadowsEnabled\":true}}\n10. {\"type\":\"set_material\",\"node_id\":ID,\"material\":{\"model\":\"glass\",\"opacity\":0.5,\"roughness\":0.2,\"metallic\":0,\"reflectivity\":0.3,\"ior\":1.52,\"refraction\":0.5,\"transmission\":0.8,\"frost\":0,\"thickness\":0.15,\"tint\":\"#ffffff\",\"emission\":0,\"emissionColor\":\"#ffffff\",\"glowRadius\":12,\"clearcoat\":0,\"clearcoatRoughness\":0.25,\"mirrorBlur\":0,\"distortionX\":0,\"distortionY\":0,\"castsShadow\":false,\"blendMode\":\"normal\"}}\n\n不得輸出其他操作類型。若只是解釋、分析或除錯而不需要修改，就不要輸出操作區塊。一次最多 80 個操作。ID 必須取自目前專案，新增節點不必指定 ID。修改前如有不確定欄位，先詢問或提出文字建議，不要猜測。不要輸出其他任何可執行 JSON 區塊。`;
 
   const ENGINE_SOURCE_PROMPT = `
 【引擎原始碼開發模式】只有當使用者要求修改 PlumeCore 引擎本身（例如 core.js、渲染器、組件系統、Inspector、編輯器 UI）時才使用此模式。你會收到引擎模組白名單，以及在「讀取引擎原始碼」權限開啟時才提供的原始碼摘錄。不得假裝看過未提供的檔案或函式。
@@ -52,6 +62,25 @@
   let lastEngineSourceApply = false;
   let lastContextInfo = null;
   let apiKeyForSession = '';
+
+  const ENGINE_TOOLS = Object.freeze([
+    { name: 'inspect_scene', description: '讀取目前場景摘要、節點清單與父子階層。', parameters: { type: 'object', properties: {}, additionalProperties: false } },
+    { name: 'find_nodes', description: '依名稱、ID 或 nodeType 搜尋場景節點。', parameters: { type: 'object', properties: { query: { type: 'string' }, node_type: { type: 'string' } }, required: ['query'], additionalProperties: false } },
+    { name: 'inspect_node', description: '讀取指定節點的屬性及已獲授權的程式碼／材質資料。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] } }, required: ['node_id'], additionalProperties: false } },
+    { name: 'select_node', description: '在 PlumeCore 階層與 Inspector 中選取指定節點。需要「操作編輯器」權限。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] } }, required: ['node_id'], additionalProperties: false } },
+    { name: 'set_play_mode', description: '開始或停止遊戲 Play。開始 Play 會執行專案中的腳本，必須有「操作編輯器」權限。', parameters: { type: 'object', properties: { playing: { type: 'boolean' } }, required: ['playing'], additionalProperties: false } },
+    { name: 'save_project', description: '將目前專案寫入 PlumeCore 自動存檔。需要「操作編輯器」權限。', parameters: { type: 'object', properties: {}, additionalProperties: false } },
+    { name: 'set_node_property', description: '提出修改節點單一屬性的提案；不會直接寫入，使用者確認後才套用。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] }, property: { type: 'string' }, value: {} }, required: ['node_id','property','value'], additionalProperties: false } },
+    { name: 'create_node', description: '提出新增場景節點或組件的提案；node_type 必須來自引擎已註冊類型。', parameters: { type: 'object', properties: { node_type: { type: 'string' }, name: { type: 'string' }, parent_id: { type: ['string','number','null'] }, properties: { type: 'object' } }, required: ['node_type','name','parent_id'], additionalProperties: false } },
+    { name: 'delete_node', description: '提出刪除節點及其子節點的提案；需要刪除權限且使用者確認。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] } }, required: ['node_id'], additionalProperties: false } },
+    { name: 'reparent_node', description: '提出重新設定節點父子階層的提案；使用者確認後才套用。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] }, parent_id: { type: ['string','number','null'] } }, required: ['node_id','parent_id'], additionalProperties: false } },
+    { name: 'set_node_script', description: '提出替換節點 JavaScript 的提案；程式碼會完整顯示供使用者檢查。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] }, script: { type: 'string' } }, required: ['node_id','script'], additionalProperties: false } },
+    { name: 'set_node_command', description: '提出替換節點 PlumeCore 指令的提案；使用者確認後才套用。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] }, command: { type: 'string' } }, required: ['node_id','command'], additionalProperties: false } },
+    { name: 'set_material', description: '提出修改節點材質設定的提案。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] }, material: { type: 'object' } }, required: ['node_id','material'], additionalProperties: false } },
+    { name: 'set_project_name', description: '提出修改專案名稱的提案。', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'], additionalProperties: false } },
+    { name: 'set_low_level_code', description: '提出替換全專案底層代碼的提案；需要「修改全域底層代碼」權限，程式碼會顯示在預覽。', parameters: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false } },
+    { name: 'set_render_settings', description: '提出修改全域光影／渲染設定的提案。', parameters: { type: 'object', properties: { settings: { type: 'object' } }, required: ['settings'], additionalProperties: false } }
+  ]);
 
   function safeClone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -94,6 +123,10 @@
     return permissions;
   }
 
+  function requireEngineOperationPermission() {
+    if (!getPermissions().operateEngine) throw new Error('這項操作需要先授權「操作編輯器（選取節點／Play／儲存）」。');
+  }
+
   function permissionsForAction(action) {
     if (!action || typeof action !== 'object') return [];
     switch (action.type) {
@@ -124,7 +157,8 @@
     const labels = {
       editProperties:'修改物件屬性', createNodes:'新增物件／組件', deleteNodes:'刪除物件／組件',
       editScripts:'修改節點 JS／指令', editLowLevelCode:'修改全域底層代碼',
-      reparentNodes:'調整物件父子階層', editRendering:'修改光影／渲染設定', editMaterials:'修改材質／半透明'
+      reparentNodes:'調整物件父子階層', editRendering:'修改光影／渲染設定', editMaterials:'修改材質／半透明',
+      operateEngine:'操作編輯器（選取節點／Play／儲存）'
     };
     for (let index = 0; index < actions.length; index++) {
       const missing = permissionsForAction(actions[index]).find(required => !permissions[required]);
@@ -141,19 +175,49 @@
   }
 
   function loadSavedSettings() {
+    const fallback = { provider: 'openai', endpoint: PROVIDER_PRESETS.openai.endpoint, model: PROVIDER_PRESETS.openai.model };
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const legacyLocal = !saved.provider && /127\.0\.0\.1|localhost/i.test(String(saved.endpoint || ''));
+      const inferred = legacyLocal ? 'openai' : (saved.endpoint ? 'custom' : 'openai');
+      const provider = PROVIDER_PRESETS[saved.provider] ? saved.provider : inferred;
+      const preset = PROVIDER_PRESETS[provider];
+      const migratedToCloud = legacyLocal && provider === 'openai';
       return {
-        endpoint: typeof saved.endpoint === 'string' ? saved.endpoint : 'http://127.0.0.1:11434/v1/chat/completions',
-        model: typeof saved.model === 'string' ? saved.model : 'qwen2.5-coder:7b'
+        provider,
+        endpoint: migratedToCloud ? preset.endpoint : (typeof saved.endpoint === 'string' && saved.endpoint ? saved.endpoint : preset.endpoint),
+        model: migratedToCloud ? preset.model : (typeof saved.model === 'string' && saved.model ? saved.model : preset.model)
       };
-    } catch (_) {
-      return { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5-coder:7b' };
-    }
+    } catch (_) { return fallback; }
   }
 
-  function persistSettings(endpoint, model) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ endpoint, model })); } catch (_) {}
+  function persistSettings(provider, endpoint, model) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ provider, endpoint, model })); } catch (_) {}
+  }
+
+  function applyProviderPreset(provider = byId('plumeAIProvider')?.value) {
+    const name = PROVIDER_PRESETS[provider] ? provider : 'custom';
+    const preset = PROVIDER_PRESETS[name];
+    if (byId('plumeAIProvider')) byId('plumeAIProvider').value = name;
+    if (name === 'custom') {
+      if (byId('plumeAIEndpoint') && Object.values(PROVIDER_PRESETS).some(item => item.endpoint && item.endpoint === byId('plumeAIEndpoint').value)) byId('plumeAIEndpoint').value = '';
+      if (byId('plumeAIModel')) byId('plumeAIModel').value = '';
+    } else {
+      if (byId('plumeAIEndpoint')) byId('plumeAIEndpoint').value = preset.endpoint;
+      if (byId('plumeAIModel')) byId('plumeAIModel').value = preset.model;
+    }
+    const note = byId('plumeAIProviderNote');
+    if (note) note.textContent = name === 'openai'
+      ? 'OpenAI 雲端使用 Responses API 與原生工具呼叫；需輸入 API Key。'
+      : name === 'gemini'
+        ? 'Gemini 透過 Google 的 OpenAI 相容端點連線，支援工具呼叫；需輸入 Gemini API Key。'
+        : name === 'openrouter'
+          ? 'OpenRouter 可在同一端點切換多家模型；需輸入 OpenRouter API Key。'
+          : name === 'ollama'
+            ? '本機 Ollama 是選用模式；不選它也能直接使用雲端 AI。'
+            : '輸入支援 Chat Completions 與 function calling 的 OpenAI 相容 API 端點。';
+    persistSettings(name, byId('plumeAIEndpoint')?.value.trim() || '', byId('plumeAIModel')?.value.trim() || '');
+    return preset;
   }
 
   function sanitizeForContext(value, key = '') {
@@ -633,7 +697,8 @@
   function buildSystemPrompt() {
     const permissions = getPermissions();
     return SYSTEM_PROMPT + ENGINE_SOURCE_PROMPT + '\n\n目前使用者權限設定：' + JSON.stringify(permissions) +
-      '\n嚴格遵守權限：未勾選的讀取項目不得要求補充其內容；未勾選的修改項目絕對不可輸出對應操作。引擎原始碼只有在 readEngineSource 與 editEngineSource 同時授權時才能提出修改。PlumeCore 會再次在本機驗證權限。';
+      '\n嚴格遵守權限：未勾選的讀取項目不得要求補充其內容；未勾選的修改項目絕對不可輸出對應操作。引擎原始碼只有在 readEngineSource 與 editEngineSource 同時授權時才能提出修改。PlumeCore 會再次在本機驗證權限。' +
+      '\n工具使用規則：需要讀取或搜尋場景時呼叫 inspect_scene、find_nodes、inspect_node；要操作編輯器時呼叫 select_node、set_play_mode、save_project，並先確認 operateEngine 權限。任何會改變專案的動作，必須使用 set_node_property、create_node、delete_node、reparent_node、set_node_script、set_node_command、set_material、set_project_name、set_low_level_code、set_render_settings 對應工具提出修改。寫入工具只建立待確認提案，不會直接變更資料；最後必須等使用者按下「確認並套用修改」。不得宣稱未經確認的修改已經完成。工具錯誤時請調整參數或如實回報，不可假裝成功。';
   }
 
   function askProjectAnalysis() {
@@ -647,13 +712,27 @@
 
   function currentConfig() {
     const saved = loadSavedSettings();
-    const endpoint = byId('plumeAIEndpoint')?.value.trim() || saved.endpoint;
-    const model = byId('plumeAIModel')?.value.trim() || saved.model;
+    const provider = byId('plumeAIProvider')?.value || saved.provider;
+    const preset = PROVIDER_PRESETS[provider] || PROVIDER_PRESETS.custom;
+    const endpointText = byId('plumeAIEndpoint')?.value.trim() || saved.endpoint || preset.endpoint;
+    const model = byId('plumeAIModel')?.value.trim() || saved.model || preset.model;
     const key = byId('plumeAIKey')?.value || apiKeyForSession;
+    if (!endpointText) throw new Error('請輸入 AI API 端點。');
     if (!model) throw new Error('請輸入模型名稱。');
-    persistSettings(endpoint, model);
+    if (preset.requiresKey && !key) throw new Error('雲端服務需要 API Key；金鑰只會保留在目前工作階段，不會寫入專案或瀏覽器儲存。');
+    const apiMode = preset.apiMode || 'chat';
+    const endpoint = apiMode === 'responses' ? normalizeResponsesEndpoint(endpointText) : normalizeEndpoint(endpointText);
+    persistSettings(provider, endpointText, model);
     apiKeyForSession = key;
-    return { endpoint: normalizeEndpoint(endpoint), model, key };
+    return { provider, apiMode, endpoint, model, key };
+  }
+
+  function normalizeResponsesEndpoint(value) {
+    let endpoint = String(value || '').trim().replace(/\/+$/, '');
+    if (!endpoint) throw new Error('請輸入 AI API 端點。');
+    if (/\/responses$/i.test(endpoint)) return endpoint;
+    if (/\/v1$/i.test(endpoint)) return endpoint + '/responses';
+    return endpoint + '/v1/responses';
   }
 
   function postJson(urlText, headers, body) {
@@ -682,20 +761,179 @@
     return fetch(urlText, { method: 'POST', headers, body });
   }
 
-  async function requestCompletion(messages, testOnly = false) {
-    const config = currentConfig();
-    const headers = { 'Content-Type': 'application/json' };
-    if (config.key) headers.Authorization = `Bearer ${config.key}`;
-    const body = JSON.stringify({ model: config.model, messages, temperature: testOnly ? 0 : 0.25, stream: false });
-    const response = await postJson(config.endpoint, headers, body);
+  async function readApiJson(response) {
     const text = await response.text();
     let data;
-    try { data = JSON.parse(text); } catch (_) { throw new Error(`API 回傳非 JSON（HTTP ${response.status}）：${text.slice(0, 400)}`); }
-    if (!response.ok) throw new Error(data?.error?.message || data?.message || `AI API 回應 HTTP ${response.status}`);
-    const content = data?.choices?.[0]?.message?.content;
-    if (typeof content === 'string') return content;
+    try { data = JSON.parse(text); }
+    catch (_) { throw new Error(`API 回傳非 JSON（HTTP ${response.status}）：${text.slice(0, 400)}`); }
+    if (!response.ok) {
+      const error = new Error(data?.error?.message || data?.message || `AI API 回應 HTTP ${response.status}`);
+      error.status = response.status; throw error;
+    }
+    return data;
+  }
+  function extractResponsesText(data) {
+    if (typeof data?.output_text === 'string' && data.output_text) return data.output_text;
+    const parts = [];
+    for (const item of data?.output || []) if (item.type === 'message' && Array.isArray(item.content)) {
+      for (const part of item.content) if (part.type === 'output_text' || part.type === 'text') parts.push(part.text || '');
+    }
+    return parts.join('\n');
+  }
+  async function requestCompletion(messages, testOnly = false, configOverride = null) {
+    const config = configOverride || currentConfig();
+    const headers = { 'Content-Type': 'application/json' };
+    if (config.key) headers.Authorization = `Bearer ${config.key}`;
+    const body = config.apiMode === 'responses'
+      ? JSON.stringify({ model: config.model, input: messages, store: false })
+      : JSON.stringify({ model: config.model, messages, temperature: testOnly ? 0 : 0.25, stream: false });
+    const data = await readApiJson(await postJson(config.endpoint, headers, body));
+    const content = config.apiMode === 'responses' ? extractResponsesText(data) : data?.choices?.[0]?.message?.content;
+    if (typeof content === 'string' && content) return content;
     if (Array.isArray(content)) return content.map(part => part.text || '').join('\n');
-    throw new Error('AI API 回應缺少 choices[0].message.content；請確認端點支援 OpenAI Chat Completions 格式。');
+    throw new Error(config.apiMode === 'responses' ? 'Responses API 回應沒有文字內容。' : 'AI API 回應缺少 choices[0].message.content；請確認端點支援 OpenAI Chat Completions 格式。');
+  }
+  function chatTools() {
+    return ENGINE_TOOLS.map(tool => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } }));
+  }
+  function responsesTools() {
+    return ENGINE_TOOLS.map(tool => ({ type: 'function', name: tool.name, description: tool.description, parameters: tool.parameters, strict: false }));
+  }
+  function requireReadStructure() {
+    if (!getPermissions().readStructure) throw new Error('未授權讀取場景結構；請先開啟「讀取場景與節點結構」。');
+  }
+  function safeNodeForTool(node, permissions = getPermissions()) {
+    const copy = sanitizeForContext(node);
+    if (!permissions.readScripts) { delete copy.scriptText; delete copy.commandText; }
+    if (!permissions.readMaterialsLighting) {
+      delete copy.material;
+      for (const key of ['lightColor','lightRadius','lightIntensity','lightEnabled','lightX','lightY']) delete copy[key];
+      if (Array.isArray(copy.detailShapes)) copy.detailShapes.forEach(shape => { delete shape.material; });
+    }
+    return copy;
+  }
+  function stageToolAction(action, stagedActions) {
+    assertActionPermissions([action], getPermissions());
+    if (stagedActions.length >= MAX_PATCH_ACTIONS) throw new Error(`一次最多允許 ${MAX_PATCH_ACTIONS} 項修改操作。`);
+    stagedActions.push(safeClone(action));
+    return { staged: true, message: '已建立待確認修改項目；尚未寫入專案。完成本次工具操作後，PlumeCoreAI 會顯示修改清單，必須由使用者確認才會套用。', action };
+  }
+  function executeEngineTool(name, args, stagedActions) {
+    const host = getHost(), permissions = getPermissions();
+    let project = null;
+    const getProject = () => project || (project = host.getProjectData());
+    const find = id => getProject().objects.find(item => String(item.id) === String(id));
+    switch (name) {
+      case 'inspect_scene': {
+        requireReadStructure();
+        const project = getProject();
+        const children = new Map();
+        for (const item of project.objects) { const key = item.parentId == null ? 'root' : String(item.parentId); children.set(key, (children.get(key) || 0) + 1); }
+        return { project: project.name || '未命名專案', activeRoomId: project.activeRoomId || null,
+          rooms: (project.rooms || []).map(room => ({ id: room.id, name: room.name })), nodeCount: project.objects.length,
+          nodes: project.objects.slice(0,250).map(item => ({ id:item.id,parentId:item.parentId??null,name:item.name,nodeType:item.nodeType,x:item.x,y:item.y,width:item.width,height:item.height,childCount:children.get(String(item.id))||0 })),
+          truncated: project.objects.length > 250 };
+      }
+      case 'find_nodes': {
+        requireReadStructure();
+        const project = getProject();
+        const query = String(args.query || '').trim().toLowerCase();
+        if (!query) throw new Error('搜尋條件不可空白。');
+        const matches = project.objects.filter(item =>
+          (String(item.name || '').toLowerCase().includes(query) || String(item.id).toLowerCase().includes(query) || String(item.nodeType || '').toLowerCase().includes(query)) &&
+          (!args.node_type || item.nodeType === args.node_type));
+        return { count:matches.length,matches:matches.slice(0,100).map(item=>({id:item.id,parentId:item.parentId??null,name:item.name,nodeType:item.nodeType,x:item.x,y:item.y,width:item.width,height:item.height})),truncated:matches.length>100 };
+      }
+      case 'inspect_node': {
+        requireReadStructure();
+        const project = getProject();
+        const node = find(args.node_id);
+        if (!node) throw new Error(`找不到節點 ID：${args.node_id}`);
+        const children = project.objects.filter(item => String(item.parentId) === String(node.id));
+        return { node:safeNodeForTool(node,permissions),children:children.slice(0,100).map(item=>safeNodeForTool(item,permissions)) };
+      }
+      case 'select_node': {
+        requireEngineOperationPermission();
+        if (!find(args.node_id)) throw new Error(`找不到節點 ID：${args.node_id}`);
+        host.selectNode(args.node_id);
+        return { selected:true,node_id:args.node_id,message:'已在 PlumeCore 階層與 Inspector 選取此節點。' };
+      }
+      case 'set_play_mode': {
+        requireEngineOperationPermission();
+        const playing = !!args.playing, result = host.setPlayMode(playing);
+        return { playing:!!result,message:playing?'已開始 Play；專案腳本現在正在執行。':'已停止 Play。' };
+      }
+      case 'save_project': {
+        requireEngineOperationPermission();
+        if (host.getIsPlaying()) throw new Error('請先停止 Play，再儲存專案。');
+        return { saved:!!host.saveProject(),message:'已呼叫 PlumeCore 專案自動儲存。' };
+      }
+      case 'set_node_property': return stageToolAction({type:'set_property',node_id:args.node_id,property:String(args.property||''),value:args.value},stagedActions);
+      case 'create_node': return stageToolAction({type:'create_node',node_type:args.node_type,name:args.name,parent_id:args.parent_id??null,properties:args.properties||{}},stagedActions);
+      case 'delete_node': return stageToolAction({type:'delete_node',node_id:args.node_id},stagedActions);
+      case 'reparent_node': return stageToolAction({type:'reparent_node',node_id:args.node_id,parent_id:args.parent_id??null},stagedActions);
+      case 'set_node_script': return stageToolAction({type:'set_node_script',node_id:args.node_id,script:args.script},stagedActions);
+      case 'set_node_command': return stageToolAction({type:'set_node_command',node_id:args.node_id,command:args.command},stagedActions);
+      case 'set_material': return stageToolAction({type:'set_material',node_id:args.node_id,material:args.material},stagedActions);
+      case 'set_project_name': return stageToolAction({type:'set_project_name',name:args.name},stagedActions);
+      case 'set_low_level_code': return stageToolAction({type:'set_low_level_code',code:args.code},stagedActions);
+      case 'set_render_settings': return stageToolAction({type:'set_render_settings',settings:args.settings},stagedActions);
+      default: throw new Error(`不支援的 PlumeCore 引擎工具：${name}`);
+    }
+  }
+  function runToolCall(name, argumentsText, stagedActions) {
+    let args = {};
+    try { args = typeof argumentsText === 'string' ? JSON.parse(argumentsText || '{}') : (argumentsText || {}); }
+    catch (_) { throw new Error(`工具 ${name} 的參數不是有效 JSON。`); }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error(`工具 ${name} 的參數必須是物件。`);
+    return executeEngineTool(name,args,stagedActions);
+  }
+  function isToolUnsupportedError(error) { return [400, 404, 422].includes(error?.status) && /tool|function.?call|unsupported|not support|no endpoints/i.test(error.message || ''); }
+  async function requestAgent(messages, config) {
+    const headers = {'Content-Type':'application/json'};
+    if (config.key) headers.Authorization = `Bearer ${config.key}`;
+    const stagedActions = [], toolResults = [];
+    if (config.apiMode === 'responses') {
+      let input = messages.slice();
+      for (let round=0;round<MAX_TOOL_ROUNDS;round++) {
+        const data = await readApiJson(await postJson(config.endpoint,headers,JSON.stringify({model:config.model,input,tools:responsesTools(),tool_choice:'auto',store:false})));
+        const output = Array.isArray(data.output) ? data.output : [];
+        const calls = output.filter(item => item.type === 'function_call');
+        if (!calls.length) {
+          const content = extractResponsesText(data);
+          if (!content) throw new Error('Responses API 沒有回傳文字或工具呼叫。');
+          return {content,stagedActions,toolResults,usedTools:toolResults.length>0};
+        }
+        input.push(...output);
+        for (const call of calls) {
+          let result;
+          try { result=runToolCall(call.name,call.arguments,stagedActions); } catch(error) { result={error:error.message}; }
+          toolResults.push({name:call.name,result});
+          input.push({type:'function_call_output',call_id:call.call_id,output:JSON.stringify(result)});
+        }
+      }
+      throw new Error(`AI 工具操作超過 ${MAX_TOOL_ROUNDS} 輪上限，為避免無限執行已停止。`);
+    }
+    const chatMessages = messages.slice();
+    for (let round=0;round<MAX_TOOL_ROUNDS;round++) {
+      const data = await readApiJson(await postJson(config.endpoint,headers,JSON.stringify({model:config.model,messages:chatMessages,temperature:0.25,stream:false,tools:chatTools(),tool_choice:'auto'})));
+      const message = data?.choices?.[0]?.message;
+      if (!message) throw new Error('Chat Completions API 沒有回傳 assistant message。');
+      const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+      if (!calls.length) {
+        const content = typeof message.content==='string' ? message.content : Array.isArray(message.content) ? message.content.map(part=>part.text||'').join('\n') : '';
+        if (!content) throw new Error('AI API 回應缺少文字內容。');
+        return {content,stagedActions,toolResults,usedTools:toolResults.length>0};
+      }
+      chatMessages.push(message);
+      for (const call of calls) {
+        let result;
+        try { result=runToolCall(call.function?.name,call.function?.arguments,stagedActions); } catch(error) { result={error:error.message}; }
+        toolResults.push({name:call.function?.name,result});
+        chatMessages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
+      }
+    }
+    throw new Error(`AI 工具操作超過 ${MAX_TOOL_ROUNDS} 輪上限，為避免無限執行已停止。`);
   }
 
   async function testConnection() {
@@ -710,7 +948,7 @@
       setStatus('AI 連線測試成功。', true);
       return true;
     } catch (error) {
-      appendMessage('assistant', `連線失敗：${error.message}\n\n若使用 Ollama，請確認 Ollama 正在執行、已下載模型，並開啟 OpenAI 相容端點。若錯誤是 Failed to fetch，通常代表端點未啟動或桌面環境的網路存取被阻擋。`, true);
+      appendMessage('assistant', `連線失敗：${error.message}\n\n請確認目前選擇的雲端／自訂服務已啟用 API，模型 ID 和 API Key 正確。只有選擇 Ollama 時，才需要本機 Ollama 正在執行。`, true);
       setStatus(`連線失敗：${error.message}`, false);
       return false;
     } finally {
@@ -809,11 +1047,27 @@
         ...recent,
         { role: 'user', content: inputText }
       ];
-      const answer = await requestCompletion(messages);
+      let agentResult;
+      try {
+        agentResult = await requestAgent(messages, config);
+      } catch (error) {
+        if (!isToolUnsupportedError(error)) throw error;
+        const fallbackText = await requestCompletion(messages, false, config);
+        agentResult = { content:fallbackText,stagedActions:[],toolResults:[],fallbackNotice:'此模型／端點不支援 function calling，已改用 PlumeCore 修改提案格式。' };
+      }
+      const answer = agentResult.content;
       chatHistory.push({ role: 'user', content: inputText }, { role: 'assistant', content: answer });
       if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
       const engineActionDoc = parseEngineActionDocument(answer);
       const actionDoc = parseActionDocument(answer);
+      const allProjectActions = [...(agentResult.stagedActions || []), ...(actionDoc?.actions || [])];
+      if (agentResult.toolResults?.length) {
+        const operations = agentResult.toolResults.map(item => {
+          const result = item.result || {};
+          return `${item.name}: ${result.error || result.message || (result.staged ? '已加入待確認修改' : '已完成工具操作')}`;
+        });
+        appendMessage('system', '引擎工具執行紀錄：\n' + operations.join('\n'));
+      }
       if (engineActionDoc) {
         try {
           const preview = previewEngineSourcePatch(engineActionDoc.actions);
@@ -827,13 +1081,14 @@
           setStatus(`引擎原始碼提案驗證失敗：${error.message}`, false);
         }
       }
-      if (actionDoc) {
+      if (allProjectActions.length) {
         try {
-          const preview = previewPatch(getHost().getProjectData(), actionDoc, getHost().getEngineInfo(), getPermissions());
+          const preview = previewPatch(getHost().getProjectData(), { actions: allProjectActions }, getHost().getEngineInfo(), getPermissions());
           pendingPatch = preview;
           renderPendingPatch(preview);
-          appendMessage('assistant', answer.replace(/```(?:plumecore-actions|json)\s*[\s\S]*?```/gi, '[修改 JSON 已解析為待確認提案；請檢查上方操作清單與本則完整說明。]').trim());
-          setStatus(`AI 提出 ${preview.count} 項修改，等待你確認。`, true);
+          const displayAnswer = answer.replace(/```(?:plumecore-actions|json)s*[sS]*?```/gi, '[修改內容已解析為待確認提案；請檢查上方操作清單與完整修改內容。]').trim();
+          appendMessage('assistant', [agentResult.fallbackNotice, displayAnswer].filter(Boolean).join('\n\n'));
+          setStatus(`AI 透過引擎工具提出 ${preview.count} 項修改，等待你確認。`, true);
         } catch (error) {
           pendingPatch = null;
           appendMessage('assistant', `${answer}\n\n修改提案未通過安全檢查，因此沒有任何內容被套用。原因：${error.message}`, true);
@@ -841,7 +1096,7 @@
         }
       } else if (!engineActionDoc) {
         discardPendingPatch();
-        appendMessage('assistant', answer);
+        appendMessage('assistant', [agentResult.fallbackNotice, answer].filter(Boolean).join('\n\n'));
         setStatus(`已完成回覆 · ${config.model}`, true);
       }
     } catch (error) {
@@ -859,9 +1114,17 @@
     const panel = byId('plumeAIModal'); if (!panel) return;
     initialized = true;
     const saved = loadSavedSettings();
+    if (byId('plumeAIProvider')) byId('plumeAIProvider').value = saved.provider;
     if (byId('plumeAIEndpoint')) byId('plumeAIEndpoint').value = saved.endpoint;
     if (byId('plumeAIModel')) byId('plumeAIModel').value = saved.model;
-    ['plumeAIEndpoint','plumeAIModel'].forEach(id => byId(id)?.addEventListener('change', () => persistSettings(byId('plumeAIEndpoint').value.trim(), byId('plumeAIModel').value.trim())));
+    byId('plumeAIProvider')?.addEventListener('change', () => applyProviderPreset());
+    ['plumeAIEndpoint','plumeAIModel'].forEach(id => byId(id)?.addEventListener('change', () => {
+      const provider = byId('plumeAIProvider')?.value || saved.provider;
+      persistSettings(provider, byId('plumeAIEndpoint').value.trim(), byId('plumeAIModel').value.trim());
+    }));
+    applyProviderPreset(saved.provider);
+    if (byId('plumeAIEndpoint')) byId('plumeAIEndpoint').value = saved.endpoint;
+    if (byId('plumeAIModel')) byId('plumeAIModel').value = saved.model;
     byId('plumeAIKey')?.addEventListener('input', event => { apiKeyForSession = event.target.value; });
     byId('plumeAIInput')?.addEventListener('keydown', event => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send(); }
@@ -873,8 +1136,9 @@
   return {
     init, open, close, toggleSettings, refreshContext, askProjectAnalysis, askSelectedAnalysis,
     testConnection, send, undoLastApply, undoEngineSourceApply, discardPendingPatch, discardPendingEnginePatch, updatePermission, getPermissions,
-    normalizeEndpoint, buildProjectContext, parseActionDocument, parseEngineActionDocument, previewPatch, previewEngineSourcePatch, assertActionPermissions,
-    DEFAULT_PERMISSIONS,
+    normalizeEndpoint, normalizeResponsesEndpoint, loadSavedSettings, applyProviderPreset,
+    buildProjectContext, parseActionDocument, parseEngineActionDocument, previewPatch, previewEngineSourcePatch, assertActionPermissions,
+    executeEngineTool, ENGINE_TOOLS, PROVIDER_PRESETS, DEFAULT_PERMISSIONS,
     get systemPrompt() { return SYSTEM_PROMPT; }
   };
 });

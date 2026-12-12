@@ -64,4 +64,49 @@ assert.deepEqual(AI.previewEngineSourcePatch(engineDoc.actions), { count: 1, fil
 delete global.window;
 delete global.localStorage;
 
-console.log('PlumeCoreAI tests passed');
+// Cloud provider defaults and actual editor tool-call permissions.
+assert.equal(AI.loadSavedSettings().provider, 'openai', 'fresh setup must select a cloud provider');
+global.localStorage = { getItem: () => JSON.stringify({ endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5-coder:7b' }), setItem: () => {} };
+const migratedSettings = AI.loadSavedSettings();
+assert.equal(migratedSettings.provider, 'openai', 'a previous Ollama-only setup must migrate to the cloud default');
+assert.equal(migratedSettings.endpoint, 'https://api.openai.com/v1/responses');
+assert.equal(migratedSettings.model, 'gpt-6.3-astra');
+delete global.localStorage;
+assert.equal(AI.PROVIDER_PRESETS.openai.apiMode, 'responses');
+assert.equal(AI.PROVIDER_PRESETS.openai.endpoint, 'https://api.openai.com/v1/responses');
+assert.equal(AI.PROVIDER_PRESETS.gemini.model, 'gemini-3.8-flash');
+assert.equal(AI.PROVIDER_PRESETS.openrouter.model, 'openrouter/auto');
+assert.ok(AI.ENGINE_TOOLS.some(tool => tool.name === 'inspect_scene'));
+assert.ok(AI.ENGINE_TOOLS.some(tool => tool.name === 'set_play_mode'));
+
+const settings = { ...AI.DEFAULT_PERMISSIONS, operateEngine: false };
+let hostReads = 0, selectedNode = null;
+global.localStorage = { getItem: () => JSON.stringify(settings), setItem: () => {} };
+global.window = { PlumeCoreAIHost: {
+  getProjectData: () => { hostReads++; return project; },
+  selectNode: id => { selectedNode = id; return id; }
+} };
+assert.throws(() => AI.executeEngineTool('select_node', { node_id: 1 }, []), /未授權.*操作編輯器/);
+assert.equal(hostReads, 0, 'denied editor operations must fail before reading project data');
+
+settings.operateEngine = true;
+global.localStorage = { getItem: () => JSON.stringify(settings), setItem: () => {} };
+const selected = AI.executeEngineTool('select_node', { node_id: 1 }, []);
+assert.equal(selected.selected, true);
+assert.equal(selectedNode, 1, 'select_node must call the real editor host action');
+
+const staged = [];
+const stagedResult = AI.executeEngineTool('set_node_property', { node_id: 1, property: 'x', value: 77 }, staged);
+assert.equal(stagedResult.staged, true);
+assert.equal(project.objects[0].x, 10, 'engine tool edits must never mutate the live project before user confirmation');
+assert.equal(staged.length, 1);
+assert.equal(staged[0].value, 77);
+
+settings.readScripts = false;
+global.localStorage = { getItem: () => JSON.stringify(settings), setItem: () => {} };
+const inspected = AI.executeEngineTool('inspect_node', { node_id: 1 }, []);
+assert.equal(inspected.node.scriptText, undefined, 'inspect_node must respect script read permissions');
+delete global.window;
+delete global.localStorage;
+
+console.log('PlumeCoreAI cloud provider, engine tool execution, permission and proposal tests passed');

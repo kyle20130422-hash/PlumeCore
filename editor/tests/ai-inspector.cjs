@@ -22,7 +22,7 @@ assert.match(ai, /previewPatch\(host\.getProjectData\(\), \{ actions: pendingPat
 
 const permissions = [
   'readStructure','readScripts','readLowLevelCode','readMaterialsLighting','editProperties','createNodes',
-  'deleteNodes','editScripts','editLowLevelCode','editMaterials','editRendering','reparentNodes','readEngineSource','editEngineSource'
+  'deleteNodes','editScripts','editLowLevelCode','editMaterials','editRendering','reparentNodes','operateEngine','readEngineSource','editEngineSource'
 ];
 for (const permission of permissions) {
   assert.ok(html.includes(`data-ai-permission="${permission}"`), `missing permission checkbox: ${permission}`);
@@ -34,4 +34,9 @@ assert.ok(html.includes('id="plumeAIUndoEngineButton"'), 'engine source undo con
 assert.match(ai, /function parseEngineActionDocument\(/);
 assert.match(ai, /function applyPendingEnginePatch\(/);
 assert.match(ai, /readEngineSource.*editEngineSource/s);
-console.log('PlumeCoreAI Inspector layout and permission integration tests passed');
+assert.ok(html.includes('id="plumeAIProvider"') && html.includes('value="openai"') && html.includes('value="gemini"') && html.includes('value="openrouter"'), 'Cloud provider choices must be available without Ollama.');
+assert.ok(html.includes('data-ai-permission="operateEngine"'), 'Direct editor operation permission must be exposed.');
+assert.ok(ai.includes('async function requestAgent(') && ai.includes('function executeEngineTool('), 'AI must run actual engine tool calls.');
+assert.ok(ai.includes('function_call_output') && ai.includes("role:'tool'"), 'Tool responses must be returned through the provider-specific call loop.');
+assert.ok(core.includes('selectNode: id =>') && core.includes('setPlayMode: playing =>') && core.includes('saveProject: () =>'), 'AI host must expose editor selection, Play and save operations.');
+console.log('PlumeCoreAI cloud providers, engine tools and permission integration tests passed');

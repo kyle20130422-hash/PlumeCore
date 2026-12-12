@@ -71,5 +71,7 @@ if (!core.includes('PlumeComponentSystem.prepareKeyClaims?.()') || !core.include
 if (!commands.includes('evaluateTrigger(stripped, owner?.id)')) throw new Error('一般指令沒有依節點套用按鍵優先權。');
 if (!lowLevel.includes('triggerFire(source, id, force, targetId = null)')) throw new Error('底層代碼沒有依目標節點套用按鍵優先權。');
 if (!authoring.includes('PlumeCore.SingleComponent') || !authoring.includes('exportSingleComponent')) throw new Error('單組件 JSON 匯入／匯出模組遺失。');
+if (!authoring.includes('global.PlumeColorReplace.sampleFromElement') || !authoring.includes('appearanceType=\'video\'')) throw new Error('細部編輯圖片／影片取色與影片支援未連接。');
+if (!core.includes('colorReplace: PlumeColorReplace.normalize(raw.colorReplace)')) throw new Error('外觀組件顏色替換設定無法從專案 JSON 還原。');
 
 console.log('PASS: 細部圖形、弧線取樣、碰撞凸包、SAT、Key Component 按鍵優先權與組件 JSON 匯入／匯出連接。');

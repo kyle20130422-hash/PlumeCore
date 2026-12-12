@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#11131b">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.2.4 + PlumeCore3D 0.3.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.2.5 + PlumeCore3D 0.3.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -348,6 +348,19 @@
 
           <button class="btn-file" style="width:100%; padding:6px;" onclick="uploadAppearanceFile()">📁 上傳圖片 / 影片</button>
           <div class="app-preview-box" id="app-preview">尚未上傳檔案</div>
+
+          <div class="color-replace-panel" id="appearanceColorReplacePanel">
+            <div class="color-replace-title">指定顏色替換</div>
+            <label class="color-replace-enable"><input id="propAppColorReplaceEnabled" type="checkbox" onchange="updateComponentProp()"> 啟用顏色替換</label>
+            <div class="color-replace-grid">
+              <label>原始顏色<input id="propAppSourceColor" type="color" value="#80ff80" onchange="updateComponentProp()"></label>
+              <label>目標顏色<input id="propAppTargetColor" type="color" value="#ff00ff" onchange="updateComponentProp()"></label>
+            </div>
+            <button type="button" class="color-sample-button" id="appearanceSampleColorButton" onclick="toggleAppearanceColorSampling()">滴管：從上方圖片／影片取色</button>
+            <label class="color-replace-range">檢測強度 <span id="propAppColorStrengthValue">22%</span><input id="propAppColorStrength" type="range" min="0" max="100" step="1" value="22" oninput="updateComponentProp()"></label>
+            <label class="color-replace-range">目標透明度 <span id="propAppTargetOpacityValue">100%</span><input id="propAppTargetOpacity" type="range" min="0" max="100" step="1" value="100" oninput="updateComponentProp()"></label>
+            <div class="color-replace-hint">先啟用替換，再按滴管並點擊上方原始圖片／影片。檢測強度越高，越多相近色會一起替換。</div>
+          </div>
           <div class="hint">解析後：<span id="app-parsed">鍵=預設, 時間=無限</span></div>
           <div class="comp-tip">🎬 子外觀提示：若此節點掛在另一個外觀節點之下，且為影片，播放結束後會自動切回上層外觀。</div>
         </div>
@@ -584,7 +597,21 @@
           <label>高度<input id="detailShapeH" type="number" min="1"></label>
           <label>顏色<input id="detailShapeColor" type="color" oninput="updateDetailShapeBasic()"></label>
           <div class="side-title">圖形外觀</div>
-          <label class="detail-file-label">外觀圖片<input id="detailShapeAppearance" type="file" accept="image/*" onchange="onDetailShapeAppearanceUpload(event)"></label>
+          <label class="detail-file-label">外觀圖片／影片<input id="detailShapeAppearance" type="file" accept="image/*,video/*" onchange="onDetailShapeAppearanceUpload(event)"></label>
+
+          <div class="detail-media-preview" id="detailShapeMediaPreview">尚未加入圖片／影片</div>
+          <div class="color-replace-panel detail-color-replace-panel">
+            <div class="color-replace-title">指定顏色替換</div>
+            <label class="color-replace-enable"><input id="detailColorReplaceEnabled" type="checkbox" onchange="updateDetailColorReplace()"> 啟用顏色替換</label>
+            <div class="color-replace-grid">
+              <label>原始顏色<input id="detailColorReplaceSource" type="color" value="#80ff80" onchange="updateDetailColorReplace()"></label>
+              <label>目標顏色<input id="detailColorReplaceTarget" type="color" value="#ff00ff" onchange="updateDetailColorReplace()"></label>
+            </div>
+            <button type="button" class="color-sample-button" id="detailColorSampleButton" onclick="toggleDetailColorSampling()">滴管：從上方圖片／影片取色</button>
+            <label class="color-replace-range">檢測強度 <span id="detailColorReplaceStrengthValue">22%</span><input id="detailColorReplaceStrength" type="range" min="0" max="100" step="1" value="22" oninput="updateDetailColorReplace()"></label>
+            <label class="color-replace-range">目標透明度 <span id="detailColorReplaceOpacityValue">100%</span><input id="detailColorReplaceOpacity" type="range" min="0" max="100" step="1" value="100" oninput="updateDetailColorReplace()"></label>
+            <div class="color-replace-hint">按滴管後點擊預覽中的原照片／影片，即可設定原始顏色。</div>
+          </div>
           <label>圖片填滿<select id="detailShapeAppearanceFit" onchange="updateDetailShapeBasic()"><option value="cover">裁切填滿</option><option value="contain">完整顯示</option><option value="stretch">拉伸</option></select></label>
           <button type="button" onclick="clearDetailShapeAppearance()">移除外觀圖片</button>
           <div id="detailShapeAppearanceStatus" class="editor-hint">尚未加入外觀圖片</div>
@@ -646,6 +673,7 @@
   <script src="js/post-process-system.js"></script>
   <script src="js/shape-geometry.js"></script>
   <script src="js/material-core.js"></script>
+  <script src="js/color-replace.js"></script>
   <script src="js/material-renderer.js"></script>
   <script src="js/lighting-system.js"></script>
   <script src="js/engine-source-access.js"></script>

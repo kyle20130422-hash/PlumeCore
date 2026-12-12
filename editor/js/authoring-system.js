@@ -19,6 +19,7 @@
 
   let detailTargetId = null;
   let detailSelectedIndex = -1;
+  let detailColorSampling = false;
   let detailDrag = null;
   let colliderTargetId = null;
   let colliderParentId = null;
@@ -295,6 +296,8 @@
       ...shape,
       material: global.PlumeLighting.normalizeMaterial(shape.material || obj.material),
       appearanceData: typeof shape.appearanceData === 'string' ? shape.appearanceData : '',
+      appearanceType: shape.appearanceType === 'video' ? 'video' : 'image',
+      colorReplace: global.PlumeColorReplace.normalize(shape.colorReplace),
       appearanceFit: ['cover','contain','stretch'].includes(shape.appearanceFit) ? shape.appearanceFit : 'cover'
     }));
     detailSelectedIndex = 0;
@@ -313,7 +316,7 @@
     const obj=findObject(detailTargetId); if(!obj) return;
     const index=obj.detailShapes.length;
     const base=Math.min(obj.width,obj.height,50);
-    const shape={id:nextId(),type,x:Math.max(0,(obj.width-base)/2)+index*5,y:Math.max(0,(obj.height-base)/2)+index*5,width:base,height:base,color:['#4fc3f7','#ffca58','#b39ddb','#81c784'][index%4],material:global.PlumeLighting.defaultMaterial(),appearanceData:'',appearanceFit:'cover'};
+    const shape={id:nextId(),type,x:Math.max(0,(obj.width-base)/2)+index*5,y:Math.max(0,(obj.height-base)/2)+index*5,width:base,height:base,color:['#4fc3f7','#ffca58','#b39ddb','#81c784'][index%4],material:global.PlumeLighting.defaultMaterial(),appearanceData:'',appearanceType:'image',colorReplace:global.PlumeColorReplace.normalize(null),appearanceFit:'cover'};
     if(type==='rect'){shape.width=Math.max(12,base);shape.height=Math.max(12,base*0.72);}
     if(type==='triangle'){shape.width=Math.max(16,base);shape.height=Math.max(16,base);}
     obj.detailShapes.push(shape); detailSelectedIndex=obj.detailShapes.length-1; renderDetailEditor(); markChanged();
@@ -334,13 +337,68 @@
       $('detailShapeW').value=Math.round(shape.width); $('detailShapeH').value=Math.round(shape.height);
       $('detailShapeColor').value=shape.color || '#47a3ff';
       $('detailShapeAppearanceFit').value=shape.appearanceFit || 'cover';
-      $('detailShapeAppearanceStatus').textContent=shape.appearanceData?'已加入外觀圖片（已保存至專案）':'尚未加入外觀圖片';
+      $('detailShapeAppearanceStatus').textContent=shape.appearanceData?('已加入'+(shape.appearanceType==='video'?'影片':'圖片')+'（已保存至專案）'):'尚未加入外觀圖片／影片';
+      renderDetailMediaPreview(shape); syncDetailColorReplaceControls(shape);
       syncDetailMaterial(shape.material);
     } else {
       $('detailShapeAppearanceStatus').textContent='請先新增或選取圖形';
+      renderDetailMediaPreview(null); syncDetailColorReplaceControls(null);
     }
     drawDetailCanvas();
   }
+  function syncDetailColorReplaceControls(shape) {
+    const settings=global.PlumeColorReplace.normalize(shape?.colorReplace);
+    const set=(id,value)=>{const el=$(id);if(el)el.value=value;};
+    const enabled=$('detailColorReplaceEnabled');if(enabled)enabled.checked=settings.enabled;
+    set('detailColorReplaceSource',settings.sourceColor);set('detailColorReplaceTarget',settings.targetColor);
+    set('detailColorReplaceStrength',settings.strength);set('detailColorReplaceOpacity',settings.targetOpacity);
+    const strength=$('detailColorReplaceStrengthValue'),opacity=$('detailColorReplaceOpacityValue');
+    if(strength)strength.textContent=Math.round(settings.strength)+'%';
+    if(opacity)opacity.textContent=Math.round(settings.targetOpacity)+'%';
+  }
+  function renderDetailMediaPreview(shape) {
+    const box=$('detailShapeMediaPreview');if(!box)return;
+    box.onclick=handleDetailMediaPreviewClick;
+    box.classList.remove('sampling');
+    if(!shape?.appearanceData){box.textContent='尚未加入圖片／影片';return;}
+    if(shape.appearanceType==='video')box.innerHTML='<video src="'+shape.appearanceData+'" muted autoplay loop playsinline></video>';
+    else box.innerHTML='<img src="'+shape.appearanceData+'" alt="細部外觀圖片">';
+  }
+  function updateDetailColorReplace() {
+    const shape=detailShape();if(!shape)return;
+    shape.colorReplace=global.PlumeColorReplace.normalize({
+      enabled:$('detailColorReplaceEnabled').checked,
+      sourceColor:$('detailColorReplaceSource').value,
+      targetColor:$('detailColorReplaceTarget').value,
+      strength:Number($('detailColorReplaceStrength').value),
+      targetOpacity:Number($('detailColorReplaceOpacity').value)
+    });
+    syncDetailColorReplaceControls(shape);drawDetailCanvas();markChanged();
+  }
+  function toggleDetailColorSampling() {
+    const shape=detailShape();
+    if(!shape?.appearanceData){alert('請先上傳圖片或影片，再使用滴管取色。');return;}
+    detailColorSampling=!detailColorSampling;
+    const box=$('detailShapeMediaPreview'),button=$('detailColorSampleButton');
+    box?.classList.toggle('sampling',detailColorSampling);
+    if(button){button.classList.toggle('active',detailColorSampling);button.textContent=detailColorSampling?'現在點擊上方圖片／影片取原色':'滴管：從上方圖片／影片取色';}
+  }
+  function handleDetailMediaPreviewClick(event) {
+    if(!detailColorSampling)return;
+    const media=event.target?.closest?.('img,video');if(!media)return;
+    const sampled=global.PlumeColorReplace.sampleFromElement(media,event.clientX,event.clientY);
+    if(!sampled){alert('無法讀取這個位置的顏色，請點擊圖片或影片的實際畫面。');return;}
+    const shape=detailShape();if(!shape)return;
+    shape.colorReplace=global.PlumeColorReplace.normalize({...shape.colorReplace,enabled:true,sourceColor:sampled});
+    detailColorSampling=false;
+    syncDetailColorReplaceControls(shape);
+    $('detailShapeMediaPreview')?.classList.remove('sampling');
+    const button=$('detailColorSampleButton');if(button){button.classList.remove('active');button.textContent='滴管：從上方圖片／影片取色';}
+    drawDetailCanvas();markChanged();
+    global.log?.('已取樣原始顏色 '+sampled+'；細部圖形顏色替換已啟用。','sys');
+    event.preventDefault();event.stopPropagation();
+  }
+
   function detailMap(obj) {
     const canvas=$('detailCanvas'), pad=36;
     const scale=Math.min((canvas.width-pad*2)/Math.max(1,obj.width),(canvas.height-pad*2)/Math.max(1,obj.height));
@@ -427,25 +485,31 @@
   }
   function onDetailShapeAppearanceUpload(event) {
     const shape=detailShape(),file=event?.target?.files?.[0];if(!shape||!file)return;
-    if(!/^image\//i.test(file.type)){alert('請選擇圖片檔案。');event.target.value='';return;}
-    if(file.size>8*1024*1024){alert('圖片超過 8 MB，請先縮小圖片。');event.target.value='';return;}
+    const isVideo=/^video\//i.test(file.type),isImage=/^image\//i.test(file.type);
+    if(!isVideo&&!isImage){alert('請選擇圖片或影片檔案。');event.target.value='';return;}
+    const maxBytes=isVideo?20*1024*1024:8*1024*1024;
+    if(file.size>maxBytes){alert(isVideo?'影片超過 20 MB，請先縮小影片。':'圖片超過 8 MB，請先縮小圖片。');event.target.value='';return;}
     const reader=new FileReader();
     reader.onload=()=>{
+      if(isVideo){
+        shape.appearanceData=String(reader.result||'');shape.appearanceType='video';shape.appearanceFit=$('detailShapeAppearanceFit').value||'cover';
+        $('detailShapeAppearanceStatus').textContent='已加入影片（專案內嵌）';renderDetailEditor();markChanged();global.renderScene?.();return;
+      }
       const image=new Image();
       image.onload=()=>{
         const max=1024,scale=Math.min(1,max/Math.max(image.naturalWidth,image.naturalHeight));
         const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
         const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
-        try{shape.appearanceData=canvas.toDataURL('image/png');shape.appearanceFit=$('detailShapeAppearanceFit').value||'cover';$('detailShapeAppearanceStatus').textContent=`已加入圖片 ${canvas.width}×${canvas.height}（專案內嵌）`;renderDetailEditor();markChanged();global.renderScene?.();}
+        try{shape.appearanceData=canvas.toDataURL('image/png');shape.appearanceType='image';shape.appearanceFit=$('detailShapeAppearanceFit').value||'cover';$('detailShapeAppearanceStatus').textContent=`已加入圖片 ${canvas.width}×${canvas.height}（專案內嵌）`;renderDetailEditor();markChanged();global.renderScene?.();}
         catch(error){alert('圖片處理失敗：'+error.message);}
       };
       image.onerror=()=>alert('無法讀取這張圖片。');image.src=String(reader.result||'');
     };
-    reader.onerror=()=>alert('圖片檔案讀取失敗。');reader.readAsDataURL(file);
+    reader.onerror=()=>alert('圖片／影片檔案讀取失敗。');reader.readAsDataURL(file);
   }
   function clearDetailShapeAppearance() {
-    const shape=detailShape();if(!shape)return;shape.appearanceData='';
-    $('detailShapeAppearance').value='';$('detailShapeAppearanceStatus').textContent='尚未加入外觀圖片';drawDetailCanvas();markChanged();global.renderScene?.();
+    const shape=detailShape();if(!shape)return;shape.appearanceData='';shape.appearanceType='image';
+    $('detailShapeAppearance').value='';$('detailShapeAppearanceStatus').textContent='尚未加入外觀圖片／影片';renderDetailMediaPreview(shape);drawDetailCanvas();markChanged();global.renderScene?.();
   }
 
   function updateDetailProperty(key,value) {
@@ -574,13 +638,16 @@
     $('colliderCanvas')?.addEventListener('pointerup',()=>colliderDrag=null);
     $('colliderCanvas')?.addEventListener('pointercancel',()=>colliderDrag=null);
     ['detailShapeX','detailShapeY','detailShapeW','detailShapeH','detailShapeColor','detailShapeAppearanceFit'].forEach(id=>$(id)?.addEventListener('input',updateDetailShapeBasic));
+    ['detailColorReplaceEnabled','detailColorReplaceSource','detailColorReplaceTarget','detailColorReplaceStrength','detailColorReplaceOpacity'].forEach(id=>$(id)?.addEventListener('input',updateDetailColorReplace));
     ['addComponentModal','detailEditorModal','colliderEditorModal'].forEach(id=>$(id)?.addEventListener('mousedown',e=>{if(e.target===$(id)){if(id==='addComponentModal')closeAddComponentModal();if(id==='detailEditorModal')closeDetailEditor();if(id==='colliderEditorModal')closeCollisionEditor();}}));
   });
 
+  global.__plumeRefreshDetailCanvas = drawDetailCanvas;
   Object.assign(global,{
     openAddComponentModal,closeAddComponentModal,importComponentFile,
     openDetailEditor,closeDetailEditor,addDetailShape,deleteDetailShape,exportSingleComponent,generateColliderFromDetail,
     updateDetailShapeBasic,updateDetailShapeMaterial,resetDetailShapeMaterial,onDetailShapeAppearanceUpload,clearDetailShapeAppearance,
+    updateDetailColorReplace,toggleDetailColorSampling,
     openCollisionEditor,closeCollisionEditor,addColliderVertex,toggleColliderCurve,deleteColliderSelection,saveColliderAndClose
   });
 })(window);

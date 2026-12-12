@@ -4,8 +4,8 @@
 (function (root) {
   'use strict';
   let snapshotCanvas = null, snapshotContext = null;
-  const imageCache = new Map();
-  const ownerImageCache = new WeakMap();
+  const mediaCache = new Map();
+  const ownerMediaCache = new WeakMap();
   const clamp = (v,min,max) => Math.max(min,Math.min(max,Number(v)||0));
   function ensureSnapshot(width,height) {
     if (!snapshotCanvas) {
@@ -35,27 +35,45 @@
   }
   function clip(ctx,type,x,y,w,h) { pathFor(ctx,type,x,y,w,h);ctx.clip(); }
   function drawImageFit(ctx,image,x,y,w,h,fit='cover') {
-    if (!image || !(image.naturalWidth || image.width) || !(image.naturalHeight || image.height)) return false;
-    const iw=image.naturalWidth||image.width, ih=image.naturalHeight||image.height;
+    if (!image || !(image.videoWidth || image.naturalWidth || image.width) || !(image.videoHeight || image.naturalHeight || image.height)) return false;
+    const iw=image.videoWidth||image.naturalWidth||image.width, ih=image.videoHeight||image.naturalHeight||image.height;
     if (fit==='stretch') { ctx.drawImage(image,x,y,w,h);return true; }
     const scale=fit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih);
     const dw=iw*scale,dh=ih*scale;ctx.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);return true;
   }
-  function getImage(owner) {
+  function getMedia(owner) {
     if (!owner || !owner.appearanceData) return null;
-    const cached=ownerImageCache.get(owner);
-    if(cached && cached.data===owner.appearanceData) return cached.image;
-    if (imageCache.has(owner.appearanceData)) { const existing=imageCache.get(owner.appearanceData);ownerImageCache.set(owner,{data:owner.appearanceData,image:existing});return existing; }
-    if (!root.Image) return null;
-    const img=new root.Image();img.onload=()=>{try{root.renderScene?.();}catch(_){}};img.src=owner.appearanceData;
-    ownerImageCache.set(owner,{data:owner.appearanceData,image:img});imageCache.set(owner.appearanceData,img);
-    if (imageCache.size>64) imageCache.delete(imageCache.keys().next().value);
-    return img;
+    const mediaType=owner.appearanceType==='video'?'video':'image';
+    const cached=ownerMediaCache.get(owner);
+    if(cached && cached.data===owner.appearanceData && cached.type===mediaType) return cached.media;
+    const key=mediaType+'|'+owner.appearanceData;
+    if(mediaCache.has(key)){
+      const existing=mediaCache.get(key);ownerMediaCache.set(owner,{data:owner.appearanceData,type:mediaType,media:existing});return existing;
+    }
+    let media=null;
+    if(mediaType==='video' && root.document?.createElement){
+      media=root.document.createElement('video');media.src=owner.appearanceData;media.muted=true;media.loop=true;media.autoplay=true;media.playsInline=true;media.preload='auto';
+      media.addEventListener?.('loadeddata',()=>{try{media.play?.().catch?.(()=>{});root.renderScene?.();root.__plumeRefreshDetailCanvas?.();}catch(_){}});
+      media.addEventListener?.('timeupdate',()=>{try{root.renderScene?.();root.__plumeRefreshDetailCanvas?.();}catch(_){}});
+      media.play?.().catch?.(()=>{});
+    }else if(root.Image){
+      media=new root.Image();media.onload=()=>{try{root.renderScene?.();root.__plumeRefreshDetailCanvas?.();}catch(_){}};media.src=owner.appearanceData;
+    }
+    if(!media)return null;
+    ownerMediaCache.set(owner,{data:owner.appearanceData,type:mediaType,media});mediaCache.set(key,media);
+    if(mediaCache.size>64)mediaCache.delete(mediaCache.keys().next().value);
+    return media;
+  }
+  function isMediaReady(media){
+    if(!media)return false;
+    if(media.tagName==='VIDEO'||'videoWidth' in media)return media.readyState>=2&&media.videoWidth>0;
+    return !!(media.complete&&media.naturalWidth>0);
   }
   function drawPrimitiveAppearance(ctx, owner, x,y,w,h,type) {
-    const image=getImage(owner);if(!image||!image.complete||!(image.naturalWidth>0))return false;
+    const media=getMedia(owner);if(!isMediaReady(media))return false;
+    const source=root.PlumeColorReplace?.getProcessedSource(media,owner.colorReplace)||media;
     ctx.save();pathFor(ctx,type,x,y,w,h);ctx.clip();
-    const result=drawImageFit(ctx,image,x,y,w,h,owner.appearanceFit||'cover');
+    const result=drawImageFit(ctx,source,x,y,w,h,owner.appearanceFit||'cover');
     ctx.restore();return result;
   }
   function rgba(hex,alpha) {

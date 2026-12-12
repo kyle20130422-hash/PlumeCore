@@ -4,7 +4,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.2.4';
+    const ENGINE_VERSION = '12.2.5';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -86,6 +86,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let autoSaveTimer = null;
     let autoSaveClosing = false;
     let selectedObjId = null;
+    let appearanceColorSampling = false;
     let plumeAIInspectorSelected = false;
     let isPlaying = false;
     let animationId = null;
@@ -511,6 +512,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           ...shape,
           material: PlumeLighting.normalizeMaterial(shape.material || raw.material),
           appearanceData: typeof shape.appearanceData === 'string' ? shape.appearanceData : '',
+          appearanceType: shape.appearanceType === 'video' ? 'video' : 'image',
+          colorReplace: PlumeColorReplace.normalize(shape.colorReplace),
           appearanceFit: ['cover','contain','stretch'].includes(shape.appearanceFit) ? shape.appearanceFit : 'cover'
         }));
         if (raw.customShape && typeof raw.customShape === 'object') obj.customShape = JSON.parse(JSON.stringify(raw.customShape));
@@ -545,6 +548,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           obj.appDuration = typeof raw.appDuration === 'number' ? raw.appDuration : 0;
           obj.srcType = raw.srcType === 'video' ? 'video' : 'image';
           obj.srcData = typeof raw.srcData === 'string' ? raw.srcData : '';
+          obj.colorReplace = PlumeColorReplace.normalize(raw.colorReplace);
           obj.videoSound = !!raw.videoSound;
           obj.videoVolume = typeof raw.videoVolume === 'number' ? raw.videoVolume : 1.0;
           obj._wasPressed = false;
@@ -1224,6 +1228,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj._emitStartTime = undefined;
       }
       if (nodeType === 'appearance') {
+        obj.colorReplace = PlumeColorReplace.normalize(null);
         obj.appCode = '[]';
         obj.appKey = '';
         obj.appDuration = 0;
@@ -1732,6 +1737,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         } else {
           soundSection.style.display = 'none';
         }
+        syncAppearanceColorReplaceControls(obj);
         updateAppearancePreview(obj);
         updateAppParsedHint(obj);
       }
@@ -1806,9 +1812,57 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       document.getElementById('app-parsed').textContent = `鍵=${key}, 時間=${dur}`;
     }
 
+    function syncAppearanceColorReplaceControls(obj) {
+      const settings = PlumeColorReplace.normalize(obj?.colorReplace);
+      const set = (id, value) => { const input = document.getElementById(id); if (input) input.value = value; };
+      const enabled = document.getElementById('propAppColorReplaceEnabled');
+      if (enabled) enabled.checked = settings.enabled;
+      set('propAppSourceColor', settings.sourceColor); set('propAppTargetColor', settings.targetColor);
+      set('propAppColorStrength', settings.strength); set('propAppTargetOpacity', settings.targetOpacity);
+      const strength = document.getElementById('propAppColorStrengthValue');
+      const opacity = document.getElementById('propAppTargetOpacityValue');
+      if (strength) strength.textContent = Math.round(settings.strength) + '%';
+      if (opacity) opacity.textContent = Math.round(settings.targetOpacity) + '%';
+    }
+
+    function toggleAppearanceColorSampling() {
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance' || !obj.srcData) { log('請先上傳圖片或影片，再使用滴管取色。', 'warn'); return; }
+      appearanceColorSampling = !appearanceColorSampling;
+      const box = document.getElementById('app-preview');
+      const button = document.getElementById('appearanceSampleColorButton');
+      if (box) box.classList.toggle('sampling', appearanceColorSampling);
+      if (button) { button.classList.toggle('active', appearanceColorSampling); button.textContent = appearanceColorSampling ? '現在點擊上方圖片／影片取原色' : '滴管：從上方圖片／影片取色'; }
+    }
+
+    function sampleAppearanceColorFromPreview(event) {
+      if (!appearanceColorSampling) return;
+      const media = event.target?.closest?.('img,video');
+      if (!media) return;
+      const sampled = PlumeColorReplace.sampleFromElement(media, event.clientX, event.clientY);
+      if (!sampled) { log('無法讀取這個位置的顏色，請點擊圖片或影片的實際畫面。', 'warn'); return; }
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance') return;
+      obj.colorReplace = PlumeColorReplace.normalize({ ...obj.colorReplace, enabled: true, sourceColor: sampled });
+      appearanceColorSampling = false;
+      syncAppearanceColorReplaceControls(obj);
+      const box = document.getElementById('app-preview');
+      const button = document.getElementById('appearanceSampleColorButton');
+      if (box) box.classList.remove('sampling');
+      if (button) { button.classList.remove('active'); button.textContent = '滴管：從上方圖片／影片取色'; }
+      markProjectDirty(); renderScene();
+      log('已取樣原始顏色 ' + sampled + '；顏色替換已啟用。', 'sys');
+      event.preventDefault(); event.stopPropagation();
+    }
+
     function updateAppearancePreview(obj) {
       const box = document.getElementById('app-preview');
-      if (!obj.srcData) { box.textContent = '尚未上傳檔案'; return; }
+      if (!box) return;
+      box.onclick = sampleAppearanceColorFromPreview;
+      if (!obj.srcData) { box.textContent = '尚未上傳檔案'; box.classList.remove('sampling'); return; }
+      const tag = obj.srcType === 'video' ? 'VIDEO' : 'IMG';
+      const current = box.firstElementChild;
+      if (current && current.tagName === tag && current.getAttribute('src') === obj.srcData) return;
       if (obj.srcType === 'video') {
         box.innerHTML = `<video src="${obj.srcData}" muted autoplay loop playsinline></video>`;
       } else {
@@ -1968,6 +2022,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj.videoVolume = parseFloat(document.getElementById('propVideoVolume').value);
         if (isNaN(obj.videoVolume)) obj.videoVolume = 1.0;
         document.getElementById('propVideoVolumeVal').textContent = Math.round(obj.videoVolume * 100) + '%';
+        obj.colorReplace = PlumeColorReplace.normalize({
+          enabled: document.getElementById('propAppColorReplaceEnabled').checked,
+          sourceColor: document.getElementById('propAppSourceColor').value,
+          targetColor: document.getElementById('propAppTargetColor').value,
+          strength: Number(document.getElementById('propAppColorStrength').value),
+          targetOpacity: Number(document.getElementById('propAppTargetOpacity').value)
+        });
+        syncAppearanceColorReplaceControls(obj);
 
         if (obj._videoEl) {
           const shouldHaveSound = isPlaying && obj.videoSound && audioUnlocked;
@@ -3075,7 +3137,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           if (app && app.srcData) {
             const media = getAppearanceMedia(app);
             if (media) {
-              try { ctx.drawImage(media,sx,sy,obj.width,obj.height);drewAppearance=true; } catch (err) {}
+              try {
+                const processed = PlumeColorReplace.getProcessedSource(media, app.colorReplace) || media;
+                ctx.drawImage(processed,sx,sy,obj.width,obj.height); drewAppearance=true;
+              } catch (err) {}
             }
           }
           if (!drewAppearance) { ctx.fillStyle = obj.color;ctx.fillRect(sx,sy,obj.width,obj.height); }

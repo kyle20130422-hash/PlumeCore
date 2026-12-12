@@ -417,3 +417,6 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 
 /* Hub project file sync status */
 .hub-project-sync-status{font-size:10px;color:#9aa8b2;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hub-project-sync-status.connected{color:#85d7a6}.hub-project-sync-status.warning{color:#e6bb79}
+
+/* PlumeCore3D 0.1.0：沿用既有 viewport，獨立 3D 畫布不改動 2D 專案渲染。 */
+#canvasStage #threeDCanvas{position:absolute;inset:0;z-index:5;display:block;width:100%;height:100%;background:#111820;touch-action:none;cursor:grab}#canvasStage #threeDCanvas:active{cursor:grabbing}#canvasStage #threeDCanvas[hidden]{display:none!important}#canvasStage.three-d-active #gameCanvas,#canvasStage.three-d-active #postProcessCanvas,#canvasStage.three-d-active #uiCanvas{visibility:hidden}#viewport-toolbar select[aria-label^="3D"]{min-height:27px;padding:4px 7px;background:#20272d;color:#dce7ec;border:1px solid #48545c;border-radius:3px;font-size:11px}

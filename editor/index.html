@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#11131b">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜瀏覽器原生 2D 遊戲引擎 v12.2.4</title>
+  <title>PlumeCore Web｜2D／3D 混合原型 v12.2.4 + 3D 0.1.0</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -43,7 +43,7 @@
 
     <section id="viewport">
       <div id="viewport-toolbar">
-        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button>
+        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addCube()" hidden>＋ 立方體</button>
         <button class="tool-btn ui-toolbar-entry" id="openUieditorBtn" onclick="openUIEditorForSelection()">▤ UI 介面</button>
         <div class="camera-zoom-controls" aria-label="編輯攝影機縮放">
           <button class="tool-btn" onclick="adjustCameraZoom(0.9)" title="縮小">−</button>
@@ -83,7 +83,7 @@
       <div id="canvasStage">
         <canvas id="gameCanvas" class="post-process-source" width="520" height="340"></canvas>
         <canvas id="postProcessCanvas" class="canvas-overlay" width="520" height="340" aria-hidden="true"></canvas>
-        <canvas id="uiCanvas" class="canvas-overlay" width="520" height="340" aria-hidden="true"></canvas>
+        <canvas id="uiCanvas" class="canvas-overlay" width="520" height="340" aria-hidden="true"></canvas><canvas id="threeDCanvas" width="520" height="340" aria-label="PlumeCore3D 場景視窗" hidden></canvas>
       </div>
       <input id="screenEffectImportInput" type="file" accept=".json,.plumefx.json,application/json" hidden>
 
@@ -633,7 +633,7 @@
   <script src="js/electron-fs-adapter.js"></script>
     <script src="js/hub-project-bridge.js"></script>
   <script src="js/browser-storage.js"></script>
-  <script src="js/engine-suite.js"></script>
+  <script src="js/engine-suite.js"></script><script src="js/three-d-system.js"></script>
   <script src="js/core.js"></script>
   <script src="js/authoring-system.js"></script>
   <script src="js/plumecore-ai.js"></script>

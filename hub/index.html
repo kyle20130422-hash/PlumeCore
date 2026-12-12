@@ -18,7 +18,7 @@
     <div class="side-bottom">
       <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
       <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
-      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.17</span></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.18</span></div>
     </div>
   </aside>
   <main class="main-area">
@@ -33,7 +33,7 @@
     <section class="view" id="view-engine"><div class="page-heading"><div><div class="eyebrow">ENGINE LIBRARY</div><h1>引擎庫</h1><p>瀏覽器原生引擎，不必安裝 Electron、NW.js 或 Node.js。</p></div></div>
       <div class="engine-panel"><div class="engine-mark">PC<span>2D</span></div><div class="engine-info"><div class="engine-title">PlumeCore2D <span class="tag">v12.2.4</span></div><p>HTML + CSS + JavaScript · Browser Native</p><p>場景、組件、命令、房間、物理、材質、光照、後處理、細部幾何與 PlumeCoreAI。</p></div><button class="btn btn-primary" id="launchEngineBtn">開啟編輯器</button></div>
       <div class="engine-future-slots">
-<div class="engine-slot"><div class="engine-slot-mark">PC<span>3D</span></div><div><b>PlumeCore3D</b><small>開發中 · 尚未提供安裝版本</small></div><span class="tag">預留槽位</span></div>
+<div class="engine-slot"><div class="engine-slot-mark">PC<span>3D</span></div><div><b>PlumeCore3D</b><small>原型 0.1.0 · 第一／第三人稱與固定視角</small></div><span class="tag">原型開發中</span></div>
 <div class="engine-slot"><div class="engine-slot-mark">PC<span>PRO</span></div><div><b>PlumeCore 專業工具</b><small>未來獨立工具與進階工作流程</small></div><span class="tag">預留槽位</span></div>
 </div><div class="subsection"><h3>平台功能</h3><div class="feature-lines"><div><b>瀏覽器執行</b><span>現代 Chrome / Edge 直接啟動，無需桌面執行環境。</span></div><div><b>專案自動儲存</b><span>各專案使用獨立 ID 與 IndexedDB 儲存空間。</span></div><div><b>遊戲匯出</b><span>匯出單檔 HTML 遊戲；Windows EXE 需後續雲端建置服務或本機代理。</span></div></div></div>
     </section>
@@ -65,7 +65,7 @@
       <div class="setup-panel"><div class="setup-title"><b>雲端服務連線</b><span class="tag" id="cloudConfigState">啟動連線中</span></div><p>Hub 已內建 Supabase Project URL 與 Publishable Key，開啟頁面即可連線。這是公開前端金鑰，不具備管理員權限；Google Client Secret 只會儲存在 Supabase 控制台，不會放進 GitHub。</p><div class="config-summary"><div><small>Supabase Project Ref</small><b id="supabaseProjectRef">lwoitoddgblhfjapyhym</b></div><div><small>前端連線金鑰</small><b>Publishable Key（公開）</b></div><div><small>登入提供者</small><b>Google OAuth</b></div></div><div class="setup-actions"><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/providers" target="_blank" rel="noopener">設定 Google 登入提供者 ↗</a><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/url-configuration" target="_blank" rel="noopener">設定登入回呼網址 ↗</a></div><div class="muted-note" id="cloudSetupHint">正在連接 Supabase 雲端服務…</div></div>
       <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
     </section>
-    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.17</span></footer>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.18</span></footer>
   </main>
 
   <aside class="inspector"><div class="inspector-head"><span>檢視器</span><span class="inspector-dots">•••</span></div>

@@ -85,6 +85,23 @@
     return String(text).replace(/<\/script/gi, '<\\/script');
   }
 
+  function exportedViewportCss(mode) {
+    const common = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}';
+    const chrome = 'body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh;overflow:hidden}body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}';
+    if (mode === 'expand') return common + chrome + 'body.game-mode #viewport{display:flex;align-items:stretch;justify-content:stretch;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:transparent}body.game-mode #canvasStage{position:relative;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;flex:none;outline:0;box-shadow:none;background:#121212;overflow:hidden}';
+    return common + chrome + 'body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}';
+  }
+
+  function resetExportCanvasLayers(body, liveCanvas) {
+    const logicalWidth = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalWidth || liveCanvas?.getAttribute('width')) || 520));
+    const logicalHeight = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalHeight || liveCanvas?.getAttribute('height')) || 340));
+    ['gameCanvas', 'postProcessCanvas', 'uiCanvas'].forEach(id => {
+      const layer = body.querySelector('#' + id);
+      if (layer) { layer.setAttribute('width', String(logicalWidth)); layer.setAttribute('height', String(logicalHeight)); }
+    });
+    return { logicalWidth, logicalHeight };
+  }
+
   function zipCrc32(bytes) {
     let crc = 0xffffffff;
     for (let i = 0; i < bytes.length; i++) {
@@ -207,11 +224,19 @@
       }
 
       const body = document.body.cloneNode(true);
+      const liveCanvas = document.getElementById('gameCanvas');
+      const exportLogical = windowsPackage
+        ? resetExportCanvasLayers(body, liveCanvas)
+        : {
+            logicalWidth: Math.max(1, Number(liveCanvas?.dataset?.plumeLogicalWidth) || 520),
+            logicalHeight: Math.max(1, Number(liveCanvas?.dataset?.plumeLogicalHeight) || 340)
+          };
       const logicalCanvas = body.querySelector('#gameCanvas');
-      if (logicalCanvas) {
-        logicalCanvas.setAttribute('width', String(Math.max(1, Number(document.getElementById('gameCanvas')?.dataset?.plumeLogicalWidth) || 520)));
-        logicalCanvas.setAttribute('height', String(Math.max(1, Number(document.getElementById('gameCanvas')?.dataset?.plumeLogicalHeight) || 340)));
+      if (logicalCanvas && !windowsPackage) {
+        logicalCanvas.setAttribute('width', String(exportLogical.logicalWidth));
+        logicalCanvas.setAttribute('height', String(exportLogical.logicalHeight));
       }
+      if (windowsPackage) body.querySelector('#bottomCodeDrawer')?.remove();
       body.querySelector('#plume-engine-suite')?.remove();
       body.querySelector('#openEngineSuiteBtn')?.remove();
       body.querySelectorAll('script').forEach(node => node.remove());
@@ -220,18 +245,20 @@
       const iconPreview = body.querySelector('#projectIconPreview');
       if (iconPreview) iconPreview.remove();
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
-      const gameCanvas = document.getElementById('gameCanvas');
+      const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.2.10', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.2.11', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
-          mode: 'fit',
+          mode: windowsPackage ? 'expand' : 'fit',
           width: 1920,
           height: Math.round(1920 * (Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalHeight || gameCanvas?.getAttribute('height')) || 340) / Math.max(1, Number(gameCanvas?.dataset?.plumeLogicalWidth || gameCanvas?.getAttribute('width')) || 520))),
           renderWidth: 1920,
-          logicalWidth: Math.max(1, Math.round(Number(gameCanvas?.dataset?.plumeLogicalWidth || gameCanvas?.getAttribute('width')) || 520)),
-          logicalHeight: Math.max(1, Math.round(Number(gameCanvas?.dataset?.plumeLogicalHeight || gameCanvas?.getAttribute('height')) || 340))
+          logicalWidth: exportLogical.logicalWidth,
+          logicalHeight: exportLogical.logicalHeight,
+          baseLogicalWidth: exportLogical.logicalWidth,
+          baseLogicalHeight: exportLogical.logicalHeight
         }
       }).replace(/</g, '\\u003c');
       const dataBootstrap = `window.__PC_BROWSER_GAME_DATA__=${projectLiteral};window.__PC_BROWSER_GAME_META__=${gameMeta};`;
@@ -248,15 +275,7 @@
 ${exportMeta}
 <title>${projectName.replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</title>
 <style>${safeCss}</style>
-<style id="pc-export-viewport-style">
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
-body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh}
-body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}
-body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}
-body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}
-body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}
-body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}
-</style>
+<style id="pc-export-viewport-style">${exportedViewportCss(windowsPackage ? 'expand' : 'fit')}</style>
 </head>
 <body>${body.innerHTML}
 <script>${dataBootstrap}</script>
@@ -303,21 +322,19 @@ ${embeddedScripts}
       const body = document.body.cloneNode(true);
       body.querySelector('#plume-engine-suite')?.remove();
       body.querySelector('#openEngineSuiteBtn')?.remove();
+      body.querySelector('#bottomCodeDrawer')?.remove();
       body.querySelectorAll('script').forEach(node => node.remove());
       body.querySelector('#projectIconPreview')?.remove();
       const liveCanvas = document.getElementById('gameCanvas');
-      const logicalWidth = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalWidth || liveCanvas?.getAttribute('width')) || 520));
-      const logicalHeight = Math.max(1, Math.round(Number(liveCanvas?.dataset?.plumeLogicalHeight || liveCanvas?.getAttribute('height')) || 340));
-      const zipCanvas = body.querySelector('#gameCanvas');
-      if (zipCanvas) { zipCanvas.setAttribute('width', String(logicalWidth)); zipCanvas.setAttribute('height', String(logicalHeight)); }
+      const { logicalWidth, logicalHeight } = resetExportCanvasLayers(body, liveCanvas);
       const logo = body.querySelector('#plumeLogo');
       if (logo && logoBlob) logo.setAttribute('src', 'assets/plumecore.png');
       const renderWidth = 1920;
       const renderHeight = Math.round(renderWidth * logicalHeight / logicalWidth);
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.2.10', threeDEngineVersion: '0.3.0', target: 'web',
-        viewport: { mode: 'fit', width: renderWidth, height: renderHeight, renderWidth, logicalWidth, logicalHeight }
+        name: projectName, engineVersion: '12.2.11', threeDEngineVersion: '0.3.0', target: 'web',
+        viewport: { mode: 'expand', width: renderWidth, height: renderHeight, renderWidth, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';
       const scriptTags = ENGINE_FILES.map(path => '<script src="' + path + '"></script>').join('\n');
@@ -330,15 +347,7 @@ ${embeddedScripts}
         '<link rel="icon" type="image/png" href="assets/plumecore.png">',
         '<link rel="stylesheet" href="css/editor.css">',
         '<title>' + gameName + '</title>',
-        '<style id="pc-export-viewport-style">',
-        'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}',
-        'body.game-mode{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh}',
-        'body.game-mode main{display:flex;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden}',
-        'body.game-mode #viewport{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh;min-width:0;min-height:0;flex:none;overflow:hidden;background:#000}',
-        'body.game-mode #canvasStage{width:min(100vw,152.941176vh);width:min(100vw,152.941176dvh);height:auto;aspect-ratio:26 / 17;max-width:100vw;max-height:100vh;max-height:100dvh;flex:none}',
-        'body.game-mode #canvasStage canvas{width:100%;height:100%;touch-action:none}',
-        'body.game-mode #bottomCodeDrawer,body.game-mode #scriptModal,body.game-mode .pc-modal,body.game-mode #context-menu,body.game-mode #colliderEditorModal,body.game-mode #projectIconDialog{display:none!important}',
-        '</style>', '</head>', '<body>', body.innerHTML,
+        '<style id="pc-export-viewport-style">' + exportedViewportCss('expand') + '</style>', '</head>', '<body>', body.innerHTML,
         '<script src="data/project-data.js"></script>', scriptTags, '</body>', '</html>'
       ].join('\\n');
       const entries = [

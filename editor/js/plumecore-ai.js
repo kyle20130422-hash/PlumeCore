@@ -27,7 +27,7 @@
     openai: { label: 'OpenAI 雲端（Responses API）', apiMode: 'responses', endpoint: 'https://api.openai.com/v1/responses', model: 'gpt-6.3-astra', requiresKey: true },
     gemini: { label: 'Google Gemini 雲端', apiMode: 'chat', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-3.8-flash', requiresKey: true },
     openrouter: { label: 'OpenRouter 多模型雲端', apiMode: 'chat', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/auto', requiresKey: true },
-    ollama: { label: '本機 Ollama（選用）', apiMode: 'chat', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5-coder:7b', requiresKey: false },
+    ollama: { label: '本機 Ollama（選用）', apiMode: 'chat', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen3:8b', requiresKey: false },
     custom: { label: '自訂 OpenAI 相容端點', apiMode: 'chat', endpoint: '', model: '', requiresKey: false }
   });
   const SAFE_PROPERTY_KEYS = new Set([
@@ -174,6 +174,59 @@
     return endpoint + '/v1/chat/completions';
   }
 
+  // Chrome Local Network Access: HTTPS pages must explicitly declare loopback targets
+  // when connecting to Ollama or another service bound to this machine.
+  function isLoopbackEndpoint(urlText) {
+    try {
+      const hostname = new URL(String(urlText || '')).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '::1') return true;
+      const octets = hostname.split('.');
+      return octets.length === 4 && Number(octets[0]) === 127 &&
+        octets.every(part => /^\d+$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
+    } catch (_) { return false; }
+  }
+
+  function buildBrowserFetchOptions(urlText, headers, body) {
+    const options = { method: 'POST', headers, body };
+    if (isLoopbackEndpoint(urlText)) {
+      options.mode = 'cors';
+      options.targetAddressSpace = 'loopback';
+    }
+    return options;
+  }
+
+  async function getLoopbackPermissionState() {
+    if (typeof navigator === 'undefined' || !navigator.permissions || typeof navigator.permissions.query !== 'function') return 'unknown';
+    try {
+      const permission = await navigator.permissions.query({ name: 'loopback-network' });
+      return ['granted', 'prompt', 'denied'].includes(permission.state) ? permission.state : 'unknown';
+    } catch (_) { return 'unknown'; }
+  }
+
+  async function getConnectionTroubleshooting(error, config) {
+    const message = String(error?.message || error || '');
+    const networkFailure = error?.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(message);
+    if (config && isLoopbackEndpoint(config.endpoint) && networkFailure) {
+      const permissionState = await getLoopbackPermissionState();
+      const origin = typeof location !== 'undefined' && location.origin ? location.origin : '目前 PlumeCore Pages 網址';
+      const permissionHint = permissionState === 'denied'
+        ? 'Chrome 目前已封鎖此網站的「回送網路」權限。請開啟網址列左側的網站資訊／控制項 → 網站設定 →「回送網路」→ 改為「允許」，再重新整理 PlumeCore。'
+        : permissionState === 'prompt'
+          ? 'Chrome 尚未記住此網站的「回送網路」許可。請再次按「測試連線」，若出現本機網路存取提示，選擇「允許」。'
+          : permissionState === 'granted'
+            ? 'Chrome 的「回送網路」權限已允許；請接著檢查 Ollama 的 OLLAMA_ORIGINS 是否包含下方網站來源，並確認 Ollama 已在設定變更後重新啟動。'
+            : '請在 Chrome 網址列左側的網站設定中，允許此網站使用「回送網路」，再重新整理並測試。';
+      return [
+        '這是瀏覽器連往本機 AI 服務的網路錯誤，並不代表模型沒有下載成功。',
+        permissionHint,
+        `Ollama 的 OLLAMA_ORIGINS 必須允許網站來源：${origin}`,
+        '修改 OLLAMA_ORIGINS 後，請從 Windows 系統匣完全結束 Ollama，再重新開啟，讓新環境變數生效。',
+        '請保留 API 端點為 http://127.0.0.1:11434/v1/chat/completions；API Key 留白。'
+      ].join('\n');
+    }
+    return '請確認服務 API 已啟用、端點、模型 ID、API Key 與網路連線正確。若使用 Ollama，請確認模型已下載且 Ollama 服務正在執行。';
+  }
+
   function loadSavedSettings() {
     const fallback = { provider: 'openai', endpoint: PROVIDER_PRESETS.openai.endpoint, model: PROVIDER_PRESETS.openai.model };
     try {
@@ -214,8 +267,10 @@
         : name === 'openrouter'
           ? 'OpenRouter 可在同一端點切換多家模型；需輸入 OpenRouter API Key。'
           : name === 'ollama'
-            ? '本機 Ollama 是選用模式；不選它也能直接使用雲端 AI。'
+            ? '本機 Ollama 使用 OpenAI 相容 Chat Completions API；GitHub Pages 連線需要 Chrome「回送網路」權限，並須在 OLLAMA_ORIGINS 允許此網站來源。'
             : '輸入支援 Chat Completions 與 function calling 的 OpenAI 相容 API 端點。';
+    const loopbackHelp = byId('plumeAILoopbackHelp');
+    if (loopbackHelp) loopbackHelp.hidden = name !== 'ollama';
     persistSettings(name, byId('plumeAIEndpoint')?.value.trim() || '', byId('plumeAIModel')?.value.trim() || '');
     return preset;
   }
@@ -758,7 +813,7 @@
         } catch (error) { reject(error); }
       });
     }
-    return fetch(urlText, { method: 'POST', headers, body });
+    return fetch(urlText, buildBrowserFetchOptions(urlText, headers, body));
   }
 
   async function readApiJson(response) {
@@ -939,23 +994,25 @@
   async function testConnection() {
     const button = byId('plumeAITestButton'); if (button) { button.disabled = true; button.textContent = '測試中…'; }
     setStatus('正在測試 AI 連線…');
+    let config = null;
     try {
+      config = currentConfig();
       const answer = await requestCompletion([
         { role: 'system', content: 'You are a connection test. Reply only: PlumeCoreAI READY' },
         { role: 'user', content: 'Ping' }
-      ], true);
+      ], true, config);
       appendMessage('system', `AI 連線成功：${answer.trim().slice(0, 160)}`);
       setStatus('AI 連線測試成功。', true);
       return true;
     } catch (error) {
-      appendMessage('assistant', `連線失敗：${error.message}\n\n請確認目前選擇的雲端／自訂服務已啟用 API，模型 ID 和 API Key 正確。只有選擇 Ollama 時，才需要本機 Ollama 正在執行。`, true);
+      const guidance = await getConnectionTroubleshooting(error, config);
+      appendMessage('assistant', `連線失敗：${error.message}\n\n${guidance}`, true);
       setStatus(`連線失敗：${error.message}`, false);
       return false;
     } finally {
       if (button) { button.disabled = false; button.textContent = '測試連線'; }
     }
   }
-
   function renderPendingPatch(preview) {
     const panel = byId('plumeAIPendingPatch'); if (!panel) return;
     panel.replaceChildren(); panel.hidden = false;
@@ -1100,7 +1157,8 @@
         setStatus(`已完成回覆 · ${config.model}`, true);
       }
     } catch (error) {
-      appendMessage('assistant', `AI 請求失敗：${error.message}\n\n請檢查端點、模型名稱、API Key 與網路連線。若是本機 Ollama，確認該模型已下載，且 Ollama 的 OpenAI 相容 API 可正常存取。`, true);
+      const guidance = await getConnectionTroubleshooting(error, config);
+      appendMessage('assistant', `AI 請求失敗：${error.message}\n\n${guidance}`, true);
       setStatus(`請求失敗：${error.message}`, false);
     } finally {
       busy = false;
@@ -1137,6 +1195,7 @@
     init, open, close, toggleSettings, refreshContext, askProjectAnalysis, askSelectedAnalysis,
     testConnection, send, undoLastApply, undoEngineSourceApply, discardPendingPatch, discardPendingEnginePatch, updatePermission, getPermissions,
     normalizeEndpoint, normalizeResponsesEndpoint, loadSavedSettings, applyProviderPreset,
+    isLoopbackEndpoint, buildBrowserFetchOptions, getLoopbackPermissionState, getConnectionTroubleshooting,
     buildProjectContext, parseActionDocument, parseEngineActionDocument, previewPatch, previewEngineSourcePatch, assertActionPermissions,
     executeEngineTool, ENGINE_TOOLS, PROVIDER_PRESETS, DEFAULT_PERMISSIONS,
     get systemPrompt() { return SYSTEM_PROMPT; }

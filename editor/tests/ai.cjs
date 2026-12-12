@@ -76,6 +76,16 @@ assert.equal(AI.PROVIDER_PRESETS.openai.apiMode, 'responses');
 assert.equal(AI.PROVIDER_PRESETS.openai.endpoint, 'https://api.openai.com/v1/responses');
 assert.equal(AI.PROVIDER_PRESETS.gemini.model, 'gemini-3.8-flash');
 assert.equal(AI.PROVIDER_PRESETS.openrouter.model, 'openrouter/auto');
+assert.equal(AI.PROVIDER_PRESETS.ollama.model, 'qwen3:8b', 'Ollama preset should use the Qwen3 model installed for local testing');
+assert.equal(AI.isLoopbackEndpoint('http://127.0.0.1:11434/v1/chat/completions'), true);
+assert.equal(AI.isLoopbackEndpoint('http://localhost:11434/v1/chat/completions'), true);
+assert.equal(AI.isLoopbackEndpoint('http://[::1]:11434/v1/chat/completions'), true);
+assert.equal(AI.isLoopbackEndpoint('https://api.openai.com/v1/responses'), false);
+const loopbackFetchOptions = AI.buildBrowserFetchOptions('http://127.0.0.1:11434/v1/chat/completions', { 'Content-Type': 'application/json' }, '{}');
+assert.equal(loopbackFetchOptions.mode, 'cors');
+assert.equal(loopbackFetchOptions.targetAddressSpace, 'loopback', 'Browser calls to local Ollama must declare loopback address space for Chrome LNA');
+const cloudFetchOptions = AI.buildBrowserFetchOptions('https://api.openai.com/v1/responses', {}, '{}');
+assert.equal(cloudFetchOptions.targetAddressSpace, undefined, 'Cloud endpoints must not be marked as loopback');
 assert.ok(AI.ENGINE_TOOLS.some(tool => tool.name === 'inspect_scene'));
 assert.ok(AI.ENGINE_TOOLS.some(tool => tool.name === 'set_play_mode'));
 

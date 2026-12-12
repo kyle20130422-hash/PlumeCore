@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#11131b">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.2.7 + PlumeCore3D 0.3.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.2.8 + PlumeCore3D 0.3.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -414,6 +414,7 @@
             <button id="plumeAITestButton" class="plume-ai-secondary" onclick="PlumeCoreAI.testConnection()">測試連線</button>
           </div>
           <div class="plume-ai-settings-note" id="plumeAIProviderNote">OpenAI 雲端使用 Responses API 與原生工具呼叫；需輸入 API Key。</div>
+          <div class="plume-ai-settings-note" id="plumeAILoopbackHelp" hidden>GitHub Pages 連線到這台電腦的 Ollama 時，Chrome 需要「回送網路」權限。首次按「測試連線」若出現權限提示，請選「允許」。若曾封鎖，請開啟網址列左側網站控制項 → 網站設定 →「回送網路」→「允許」，再重新整理。Ollama 的 OLLAMA_ORIGINS 必須包含 https://kyle20130422-hash.github.io；修改環境變數後，請完全結束並重新開啟 Ollama。</div>
           <div class="plume-ai-settings-note">API Key 只保留在目前頁面的記憶體，不會儲存到專案或瀏覽器本機設定。雲端 API 會依供應商計費；不要把自己的 Key 寫入公開網站。</div>
         </div>
 

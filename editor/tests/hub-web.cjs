@@ -34,7 +34,7 @@ if (!core.includes("rename-project") || !core.includes("hubProjectChannel")) thr
 if (!sql.includes('enable row level security') || !sql.includes('(select auth.uid()) = user_id')) throw new Error('Cloud project table must enforce row-level ownership.');
 if (!hub.includes('https://lwoitoddgblhfjapyhym.supabase.co') || !hub.includes('sb_publishable_fHaTUsXFaE2pN9ZSDIklFA_2WvTlbO3')) throw new Error('Hub must carry the configured Supabase URL and publishable key.');
 if (!hubHtml.includes('id="supabaseProjectRef"') || hubHtml.includes('id="saveCloudConfig"') || hubHtml.includes('id="supabaseKey"')) throw new Error('Hub must use automatic cloud configuration instead of per-browser manual key entry.');
-if (!hub.includes('engine_version:\'12.2.7\'')) throw new Error('Cloud sync must record the current Engine version.');
+if (!hub.includes('engine_version:\'12.2.8\'')) throw new Error('Cloud sync must record the current Engine version.');
 
 const accountRenderer = hub.slice(hub.indexOf('function renderAccount()'), hub.indexOf('async function login()'));
 if (!accountRenderer.includes("'匿名'") || !accountRenderer.includes("'帳號資訊已隱藏'") || !accountRenderer.includes("user_metadata?.display_name")) throw new Error('Signed-in Hub accounts must display the saved anonymous name.');

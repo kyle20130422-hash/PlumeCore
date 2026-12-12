@@ -13,6 +13,10 @@ for (const type of ['Object', 'Player', 'Trigger']) {
 assert.ok(core.includes("objectType: nodeType === 'rect' ? (String(name).toLowerCase() === 'player' ? 'Player' : 'Object') : undefined"), 'Rectangle main objects must receive a persistent Object/Player definition.');
 assert.ok(core.includes('function updateObjectDefinition()'), 'The main-object definition selector must persist changes.');
 assert.ok(core.includes('function ensureTriggerDefinition(obj)'), 'Trigger objects must create and enable their trigger-range components.');
+assert.ok(core.includes("if (obj.objectType === 'Trigger') ensureTriggerDefinition(obj)"), 'Existing saved Trigger objects must re-create their managed sensor components when selected.');
+assert.ok(core.includes("triggerHint.style.display = next === 'Trigger' ? 'block' : 'none'"), 'The Trigger collision-range hint must follow the selected item definition.');
+assert.ok(core.includes("options.solidOnly || obj.objectType !== 'Trigger'"), 'Trigger sensor geometry must not replace a Player/Object solid collider when both exist.');
+
 assert.ok(core.includes("collider.isTrigger = true"), 'Trigger collision box must be marked as a sensor.');
 assert.ok(core.includes("area.enabled = true"), 'Trigger definition must enable area detection.');
 assert.ok(core.includes("if (obj.objectType === 'Trigger') return;"), 'Trigger objects must be excluded from solid object collision resolution.');

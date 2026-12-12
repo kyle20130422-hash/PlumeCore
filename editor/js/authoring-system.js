@@ -375,6 +375,16 @@
     });
     syncDetailColorReplaceControls(shape);drawDetailCanvas();markChanged();
   }
+  const detailColorReplaceControlIds = new Set([
+    'detailColorReplaceEnabled','detailColorReplaceSource','detailColorReplaceTarget',
+    'detailColorReplaceStrength','detailColorReplaceOpacity'
+  ]);
+  const handleDetailColorReplaceInput = event => {
+    if (detailColorReplaceControlIds.has(event.target?.id)) updateDetailColorReplace();
+  };
+  document.addEventListener('input', handleDetailColorReplaceInput);
+  document.addEventListener('change', handleDetailColorReplaceInput);
+
   function toggleDetailColorSampling() {
     const shape=detailShape();
     if(!shape?.appearanceData){alert('請先上傳圖片或影片，再使用滴管取色。');return;}
@@ -638,7 +648,6 @@
     $('colliderCanvas')?.addEventListener('pointerup',()=>colliderDrag=null);
     $('colliderCanvas')?.addEventListener('pointercancel',()=>colliderDrag=null);
     ['detailShapeX','detailShapeY','detailShapeW','detailShapeH','detailShapeColor','detailShapeAppearanceFit'].forEach(id=>$(id)?.addEventListener('input',updateDetailShapeBasic));
-    ['detailColorReplaceEnabled','detailColorReplaceSource','detailColorReplaceTarget','detailColorReplaceStrength','detailColorReplaceOpacity'].forEach(id=>$(id)?.addEventListener('input',updateDetailColorReplace));
     ['addComponentModal','detailEditorModal','colliderEditorModal'].forEach(id=>$(id)?.addEventListener('mousedown',e=>{if(e.target===$(id)){if(id==='addComponentModal')closeAddComponentModal();if(id==='detailEditorModal')closeDetailEditor();if(id==='colliderEditorModal')closeCollisionEditor();}}));
   });
 

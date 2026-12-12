@@ -1825,6 +1825,35 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (opacity) opacity.textContent = Math.round(settings.targetOpacity) + '%';
     }
 
+    function updateAppearanceColorReplace() {
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance') return false;
+      const enabled = document.getElementById('propAppColorReplaceEnabled');
+      const source = document.getElementById('propAppSourceColor');
+      const target = document.getElementById('propAppTargetColor');
+      const strength = document.getElementById('propAppColorStrength');
+      const opacity = document.getElementById('propAppTargetOpacity');
+      if (!enabled || !source || !target || !strength || !opacity) return false;
+      obj.colorReplace = PlumeColorReplace.normalize({
+        enabled: enabled.checked, sourceColor: source.value, targetColor: target.value,
+        strength: Number(strength.value), targetOpacity: Number(opacity.value)
+      });
+      syncAppearanceColorReplaceControls(obj);
+      [obj._imgEl, obj._videoEl].forEach(media => { if (media) PlumeColorReplace.clearCache(media); });
+      markProjectDirty();
+      if (!isPlaying) renderScene();
+      return true;
+    }
+    const appearanceColorReplaceControlIds = new Set([
+      'propAppColorReplaceEnabled','propAppSourceColor','propAppTargetColor',
+      'propAppColorStrength','propAppTargetOpacity'
+    ]);
+    const handleAppearanceColorReplaceInput = event => {
+      if (appearanceColorReplaceControlIds.has(event.target?.id)) updateAppearanceColorReplace();
+    };
+    document.addEventListener('input', handleAppearanceColorReplaceInput);
+    document.addEventListener('change', handleAppearanceColorReplaceInput);
+
     function toggleAppearanceColorSampling() {
       const obj = findObject(selectedObjId);
       if (!obj || obj.nodeType !== 'appearance' || !obj.srcData) { log('請先上傳圖片或影片，再使用滴管取色。', 'warn'); return; }
@@ -3575,6 +3604,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     window.updateMaterialModel = updateMaterialModel;
     window.updateMaterialProps = updateMaterialProps;
+    window.updateAppearanceColorReplace = updateAppearanceColorReplace;
     window.createNewObject = createNewObject;
     window.selectGameObject = selectGameObject;
     window.selectPlumeCoreAI = selectPlumeCoreAI;

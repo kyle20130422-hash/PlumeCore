@@ -14,6 +14,12 @@ const exactResult=ColorReplace.processPixels(exact,{
 assert.equal(exactResult.matched,1);
 assert.deepEqual([...exact],[255,0,255,128]);
 
+const fullyTransparent=new Uint8ClampedArray([128,255,128,255]);
+ColorReplace.processPixels(fullyTransparent,{
+  enabled:true,sourceColor:'#80ff80',targetColor:'#ff00ff',strength:0,targetOpacity:0
+});
+assert.deepEqual([...fullyTransparent],[255,0,255,0],'target opacity 0% must write fully transparent pixels');
+
 const darkGreen=new Uint8ClampedArray([0,80,0,255]);
 const narrow=ColorReplace.processPixels(new Uint8ClampedArray(darkGreen),{
   enabled:true,sourceColor:'#80ff80',targetColor:'#ff0000',strength:0,targetOpacity:100

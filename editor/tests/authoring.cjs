@@ -74,4 +74,7 @@ if (!authoring.includes('PlumeCore.SingleComponent') || !authoring.includes('exp
 if (!authoring.includes('global.PlumeColorReplace.sampleFromElement') || !authoring.includes('appearanceType=\'video\'')) throw new Error('細部編輯圖片／影片取色與影片支援未連接。');
 if (!core.includes('obj.colorReplace = PlumeColorReplace.normalize(raw.colorReplace)')) throw new Error('外觀組件顏色替換設定無法從專案 JSON 還原。');
 
-console.log('PASS: 細部圖形、弧線取樣、碰撞凸包、SAT、Key Component 按鍵優先權與組件 JSON 匯入／匯出連接。');
+if (!authoring.includes('detailColorReplaceControlIds') || !authoring.includes("document.addEventListener('input', handleDetailColorReplaceInput)")) throw new Error('細部編輯器顏色替換滑桿沒有直接事件綁定。');
+if (!core.includes('appearanceColorReplaceControlIds') || !core.includes('window.updateAppearanceColorReplace = updateAppearanceColorReplace')) throw new Error('外觀組件顏色替換滑桿沒有專用更新事件。');
+
+console.log('PASS: 細部圖形、弧線取樣、碰撞凸包、SAT、Key Component、顏色替換控制與組件 JSON 匯入／匯出連接。');

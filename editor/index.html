@@ -71,7 +71,7 @@
           <div class="lighting-panel-row"><label>陰影投射</label><input type="checkbox" id="lightingShadows" checked onchange="updateLightingSettings()"></div>
           <div class="lighting-panel-hint">物件可在材質中關閉投影；半透明物件會透出部分光線。</div>
         </div>
-        <button class="tool-btn" id="screenEffectsSettingsBtn" onclick="toggleScreenEffectsPanel()">📺 畫面特效</button>
+        <button class="tool-btn" id="screenEffectsSettingsBtn" onclick="toggleScreenEffectsPanel()">📺 畫面特效</button><button class="tool-btn" id="mouseCursorSettingsBtn" onclick="toggleMouseCursorPanel()">🖱 滑鼠游標</button>
         <div id="screenEffectsPanel" class="viewport-popover">
           <div class="lighting-panel-title">攝影機畫面特效</div>
           <div class="lighting-panel-row"><label for="screenEffectsEnabled">啟用特效</label><input type="checkbox" id="screenEffectsEnabled" onchange="updateScreenEffectsSettings()"></div>
@@ -81,6 +81,15 @@
           <div class="screen-effects-actions"><button class="tool-btn" onclick="applyScreenEffectPreset()">套用預設</button><button class="tool-btn" onclick="clearScreenEffects()">無特效</button><button class="tool-btn" onclick="importScreenEffects()">匯入特效</button><button class="tool-btn" onclick="exportScreenEffects()">匯出特效</button></div>
           <pre id="screenEffectsList" class="screen-effects-list">尚未加入特效</pre>
           <div class="lighting-panel-hint">特效只處理遊戲畫面層；UI 畫布位於特效層上方，不會被濾鏡或掃描線影響。</div>
+        </div>
+        <div id="mouseCursorPanel" class="viewport-popover">
+          <div class="lighting-panel-title">滑鼠游標設定</div>
+          <div class="lighting-panel-row"><label for="mouseCursorType">圖案</label><select id="mouseCursorType" onchange="updateMouseCursorSettings()"><option value="default">預設箭頭</option><option value="pointer">手指</option><option value="crosshair">十字準星</option><option value="move">移動</option><option value="grab">抓取</option><option value="grabbing">抓住</option><option value="wait">等待</option><option value="help">說明</option><option value="text">文字選取</option><option value="not-allowed">禁止</option><option value="zoom-in">放大</option><option value="zoom-out">縮小</option><option value="cell">儲存格</option><option value="copy">複製</option><option value="custom">自訂圖片</option></select></div>
+          <div class="lighting-panel-row"><label for="mouseCursorHidden">隱藏游標</label><input id="mouseCursorHidden" type="checkbox" onchange="updateMouseCursorSettings()"></div>
+          <label class="cursor-upload-label">上傳自訂圖案（PNG／JPG／WebP）<input id="mouseCursorUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="uploadMouseCursorImage(event)"></label>
+          <div class="cursor-preview-row"><img id="mouseCursorPreview" alt="自訂滑鼠游標預覽" hidden><span id="mouseCursorImageStatus">尚未上傳自訂圖案</span></div>
+          <div class="lighting-panel-row"><label for="mouseCursorHotspotX">熱點 X</label><input id="mouseCursorHotspotX" type="number" min="0" max="31" value="0" oninput="updateMouseCursorSettings()"><label for="mouseCursorHotspotY">Y</label><input id="mouseCursorHotspotY" type="number" min="0" max="31" value="0" oninput="updateMouseCursorSettings()"></div>
+          <div class="lighting-panel-hint">設定只作用於遊戲畫布，不會隱藏編輯器按鈕與 Inspector 的滑鼠。自訂圖案會縮放並保存為 32 × 32 PNG，熱點座標範圍為 0～31。</div>
         </div>
       </div>
       <div id="canvasStage">
@@ -539,7 +548,8 @@
     <div class="menu-item" onclick="addNodeComponent('state_machine')">⇄ 狀態機</div>
     <div class="menu-item" onclick="addNodeComponent('object_pool')">▦ 物件池</div>
     <div class="menu-item" onclick="addNodeComponent('audio')">♫ 音效</div>
-    <div class="menu-item" onclick="addNodeComponent('room_portal')">🚪 房間傳送</div>
+    <div class="menu-item" onclick="addNodeComponent('room_portal')">🚪 房間傳送（碰撞觸發）</div>
+    <div class="menu-item" onclick="addNodeComponent('click_teleport')">⇢ 點擊傳送（滑鼠左鍵）</div>
 
     <div class="menu-divider"></div>
     <div class="menu-header">☀ 光源 / 材質</div>

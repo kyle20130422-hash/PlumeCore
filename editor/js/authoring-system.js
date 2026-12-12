@@ -49,6 +49,7 @@
     {type:'appearance', label:'外觀組件', category:'外觀', icon:'◈', description:'圖片／影片外觀與按鍵切換'},
     {type:'world_bounds', label:'世界邊界', category:'世界', icon:'▦', description:'設定世界範圍'},
     {type:'camera_follow', label:'攝影機跟隨', category:'世界', icon:'⌖', description:'讓攝影機跟隨父節點'},
+    {type:'click_teleport', label:'點擊傳送', category:'事件', icon:'⇢', description:'點擊父物件，將 Player 傳送到指定物件或座標'},
     {type:'light_point', label:'2D 點光源', category:'光影', icon:'☀', description:'建立可調整顏色、範圍與強度的柔光光源'},
     {type:'ui_canvas', label:'UI 畫布', category:'UI 介面', icon:'▤', description:'建立獨立於攝影機與世界座標的遊戲介面畫布'},
     {type:'ui_panel', label:'UI 面板', category:'UI 介面', icon:'▱', description:'建立 HUD 面板與容器'},

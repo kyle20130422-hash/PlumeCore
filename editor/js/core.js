@@ -132,6 +132,81 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let worldWidth = 0, worldHeight = 0;
     let renderSettings = PlumeLighting.defaultSettings();
     let postProcessSettings = PlumePostProcess.defaults();
+    const MOUSE_CURSOR_PRESETS = new Set(['default','pointer','crosshair','move','grab','grabbing','wait','help','text','not-allowed','zoom-in','zoom-out','cell','copy']);
+    function normalizeMouseCursorSettings(raw) {
+      const value = raw && typeof raw === 'object' ? raw : {};
+      const cursorType = MOUSE_CURSOR_PRESETS.has(value.cursorType) || value.cursorType === 'custom' ? value.cursorType : 'default';
+      const imageData = typeof value.imageData === 'string' && value.imageData.startsWith('data:image/png;base64,') ? value.imageData : '';
+      return { cursorType, hidden: !!value.hidden, imageData, hotspotX: Math.max(0, Math.min(31, Math.round(Number(value.hotspotX) || 0))), hotspotY: Math.max(0, Math.min(31, Math.round(Number(value.hotspotY) || 0))) };
+    }
+    let mouseCursorSettings = normalizeMouseCursorSettings(null);
+    function applyMouseCursorSettings(forceDefault = false) {
+      const active = isPlaying || isGameMode;
+      if (!active && !forceDefault) return;
+      const settings = normalizeMouseCursorSettings(mouseCursorSettings);
+      let cursor = 'default';
+      if (active && settings.hidden) cursor = 'none';
+      else if (active && settings.cursorType === 'custom' && settings.imageData) cursor = 'url("' + settings.imageData + '") ' + settings.hotspotX + ' ' + settings.hotspotY + ', auto';
+      else if (active && settings.cursorType !== 'custom') cursor = settings.cursorType;
+      ['canvasStage','gameCanvas','postProcessCanvas','uiCanvas','threeDCanvas'].forEach(id => {
+        const target = document.getElementById(id);
+        if (target) target.style.cursor = cursor;
+      });
+    }
+    function syncMouseCursorUI() {
+      const type = document.getElementById('mouseCursorType'), hidden = document.getElementById('mouseCursorHidden');
+      const hotspotX = document.getElementById('mouseCursorHotspotX'), hotspotY = document.getElementById('mouseCursorHotspotY');
+      const preview = document.getElementById('mouseCursorPreview'), status = document.getElementById('mouseCursorImageStatus');
+      if (type) type.value = mouseCursorSettings.cursorType;
+      if (hidden) hidden.checked = mouseCursorSettings.hidden;
+      if (hotspotX) hotspotX.value = mouseCursorSettings.hotspotX;
+      if (hotspotY) hotspotY.value = mouseCursorSettings.hotspotY;
+      if (preview) { preview.src = mouseCursorSettings.imageData || ''; preview.hidden = !mouseCursorSettings.imageData; }
+      if (status) status.textContent = mouseCursorSettings.imageData ? '已載入自訂游標 PNG（32 × 32）' : '尚未上傳自訂圖案';
+    }
+    function updateMouseCursorSettings() {
+      mouseCursorSettings = normalizeMouseCursorSettings({
+        cursorType: document.getElementById('mouseCursorType')?.value || 'default',
+        hidden: !!document.getElementById('mouseCursorHidden')?.checked,
+        imageData: mouseCursorSettings.imageData,
+        hotspotX: document.getElementById('mouseCursorHotspotX')?.value,
+        hotspotY: document.getElementById('mouseCursorHotspotY')?.value
+      });
+      syncMouseCursorUI(); applyMouseCursorSettings(); markProjectDirty();
+    }
+    function uploadMouseCursorImage(event) {
+      const file = event?.target?.files?.[0];
+      if (event?.target) event.target.value = '';
+      if (!file) return;
+      if (!String(file.type || '').startsWith('image/')) { alert('請選擇圖片檔。'); return; }
+      if (file.size > 2 * 1024 * 1024) { alert('游標圖片不可超過 2 MB。'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const image = new Image();
+        image.onload = () => {
+          const bitmap = document.createElement('canvas'); bitmap.width = 32; bitmap.height = 32;
+          const scale = Math.min(32 / image.width, 32 / image.height);
+          const width = Math.max(1, image.width * scale), height = Math.max(1, image.height * scale);
+          const context = bitmap.getContext('2d');
+          context.clearRect(0, 0, 32, 32);
+          context.drawImage(image, (32 - width) / 2, (32 - height) / 2, width, height);
+          mouseCursorSettings.imageData = bitmap.toDataURL('image/png');
+          mouseCursorSettings.cursorType = 'custom';
+          syncMouseCursorUI(); applyMouseCursorSettings(); markProjectDirty();
+        };
+        image.onerror = () => alert('游標圖片無法解碼。');
+        image.src = String(reader.result || '');
+      };
+      reader.onerror = () => alert('無法讀取游標圖片。');
+      reader.readAsDataURL(file);
+    }
+    function toggleMouseCursorPanel() {
+      const panel = document.getElementById('mouseCursorPanel');
+      document.getElementById('cameraPanel')?.classList.remove('open');
+      document.getElementById('lightingPanel')?.classList.remove('open');
+      document.getElementById('screenEffectsPanel')?.classList.remove('open');
+      panel?.classList.toggle('open'); syncMouseCursorUI();
+    }
 
     let isDragging = false;
     let isResizing = false;
@@ -208,6 +283,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         iconData: window.PlumeProjectMeta?.iconData || '',
         iconName: window.PlumeProjectMeta?.iconName || '',
         renderSettings: PlumeLighting.normalizeSettings(renderSettings),
+        mouseCursorSettings: normalizeMouseCursorSettings(mouseCursorSettings),
         cameraSettings: { editorZoom: editorCameraZoom, gameZoom: gameCameraZoom },
         postProcessSettings: PlumePostProcess.normalizeSettings(postProcessSettings),
         actionMap: typeof PlumeComponentSystem !== 'undefined' ? PlumeComponentSystem.actionMap : {},
@@ -617,6 +693,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       window.PlumeEngineSuite?.load?.(data.engineSuite || {});
       window.PlumeWorldStreaming?.load?.(data.worldStreaming || {});
       renderSettings = PlumeLighting.normalizeSettings(data.renderSettings);
+      mouseCursorSettings = normalizeMouseCursorSettings(data.mouseCursorSettings);
       postProcessSettings = PlumePostProcess.normalizeSettings(data.postProcessSettings);
       editorCameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(data.cameraSettings?.editorZoom) || 1));
       gameCameraZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(data.cameraSettings?.gameZoom) || 1));
@@ -624,6 +701,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       syncLightingUI();
       syncScreenEffectsUI();
       syncCameraZoomUI();
+      syncMouseCursorUI();
+      applyMouseCursorSettings();
       if (typeof PlumePriority !== 'undefined') PlumePriority.clearConflicts('已載入另一份專案');
       if (typeof RoomSystem !== 'undefined') {
         RoomSystem.load(data.rooms, data.activeRoomId);
@@ -1046,29 +1125,30 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }, { passive: false });
 
     canvas.addEventListener('click', (e) => {
-      if (!isPlaying) return;
+      if (!isPlaying && !isGameMode) return;
       if (window.PlumeUISystem?.handleClick(e, canvas, (typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects))) { e.preventDefault(); return; }
       if (e.button !== 0) return;
       const wm = getWorldMouse(e);
       for (let i = gameObjects.length - 1; i >= 0; i--) {
         const obj = gameObjects[i];
-        if (!obj.clickTrigger) continue;
         if (!obj.visible) continue;
         if (obj.nodeType !== 'rect' && obj.nodeType !== 'shape_rect') continue;
+        const teleportComponents = getChildren(obj.id).filter(child => child.nodeType === 'click_teleport' && child.enabled !== false);
+        if (!obj.clickTrigger && teleportComponents.length === 0) continue;
         const pos = getGlobalPos(obj);
-        if (wm.x >= pos.x && wm.x <= pos.x + obj.width &&
-            wm.y >= pos.y && wm.y <= pos.y + obj.height) {
-          if (obj.runtime && obj.runtime.onUpdate) {
+        if (wm.x >= pos.x && wm.x <= pos.x + obj.width && wm.y >= pos.y && wm.y <= pos.y + obj.height) {
+          if (obj.clickTrigger && obj.runtime && obj.runtime.onUpdate) {
             try {
               obj.runtime.onUpdate.call(obj, obj, 0, Input, canvas, log, gameObjects);
             } catch(err) {
               if (!obj.runtime.error) {
                 obj.runtime.error = err.message;
-                log(`[${obj.name}] 點擊腳本錯誤: ${err.message}`, 'error');
+                log('[' + obj.name + '] 點擊腳本錯誤: ' + err.message, 'error');
                 refreshHierarchy();
               }
             }
           }
+          teleportComponents.forEach(component => executeClickTeleport(component, obj));
           break;
         }
       }
@@ -2520,6 +2600,41 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { x: c.x / cameraZoom + cameraX, y: c.y / cameraZoom + cameraY };
     }
 
+    function executeClickTeleport(component, triggerObject) {
+      if (!component || component.enabled === false || !triggerObject || typeof RoomSystem === 'undefined') return false;
+      const roots = gameObjects.filter(item => item.parentId == null && item.nodeType === 'rect' && item.objectType !== 'Trigger');
+      const targetName = String(component.targetName || '').trim();
+      const actor = targetName
+        ? roots.find(item => item.name === targetName)
+        : (roots.find(item => item.objectType === 'Player') || roots.find(item => String(item.name).toLowerCase() === 'player'));
+      if (!actor) { log('[' + triggerObject.name + '] 點擊傳送失敗：找不到 Player「' + targetName + '」。', 'warn'); return false; }
+
+      let destinationRoomId = String(actor.roomId || RoomSystem.activeRoomId());
+      let destinationX = Number(component.destinationX) || 0;
+      let destinationY = Number(component.destinationY) || 0;
+      if (component.destinationMode === 'object') {
+        const destinationName = String(component.destinationObjectName || '').trim();
+        const destination = destinationName ? roots.find(item => item.name === destinationName && item.id !== actor.id) : null;
+        if (!destination) { log('[' + triggerObject.name + '] 點擊傳送失敗：請指定有效的目的物件。', 'warn'); return false; }
+        destinationRoomId = destination.isGlobal ? String(actor.roomId || RoomSystem.activeRoomId()) : String(destination.roomId || RoomSystem.activeRoomId());
+        const worldPosition = getGlobalPos(destination);
+        const roomOffset = RoomSystem.getOffset(destinationRoomId);
+        destinationX = worldPosition.x - roomOffset.x + (Number(component.offsetX) || 0);
+        destinationY = worldPosition.y - roomOffset.y + (Number(component.offsetY) || 0);
+      } else destinationRoomId = String(component.destinationRoomId || actor.roomId || RoomSystem.activeRoomId());
+
+      const success = RoomSystem.teleportActor(actor, {
+        roomId: destinationRoomId, x: destinationX, y: destinationY,
+        preserveVelocity: component.preserveVelocity === true, reason: 'click-teleport'
+      });
+      if (!success) {
+        log('[' + triggerObject.name + '] 點擊傳送失敗：目的房間不存在或尚未載入（手動卸載的房間不可直接進入）。', 'warn');
+        return false;
+      }
+      log('已點擊傳送「' + actor.name + '」至「' + destinationRoomId + '」(' + Math.round(destinationX) + ', ' + Math.round(destinationY) + ')。', 'sys');
+      return true;
+    }
+
     function getHandles(obj) {
       const pos = getGlobalPos(obj);
       const x = pos.x, y = pos.y, w = obj.width, h = obj.height;
@@ -3662,6 +3777,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const editUI = !isPlaying && !isGameMode;
         PlumeUISystem.render(uiCtx, uiCanvas, visibleObjects, { editMode: editUI });
       }
+      if (isPlaying || isGameMode) applyMouseCursorSettings();
       if (uiCtx && window.PlumeEngineSuite) window.PlumeEngineSuite.renderDebugOverlay(uiCtx, uiCanvas, visibleObjects, !!(isPlaying || isGameMode));
     }
 
@@ -3730,6 +3846,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         btn.textContent = "⏹ Stop (停止並重置)";
         btn.className = "btn-play running";
         canvas.style.cursor = 'default';
+        applyMouseCursorSettings();
         clearConsole();
         log('遊戲開始運行！', 'sys');
 
@@ -3795,6 +3912,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.PlumeEngineSuite?.onPlayStop?.();
         window.PlumeWorldStreaming?.resetRuntime?.();
         restoreSnapshot();
+        applyMouseCursorSettings(true);
         cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
         renderScene();
         log('已回到遊戲初始狀態。', 'sys');
@@ -3934,6 +4052,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.importScreenEffects = importScreenEffects;
     window.exportScreenEffects = exportScreenEffects;
     window.clearScreenEffects = clearScreenEffects;
+    window.toggleMouseCursorPanel = toggleMouseCursorPanel;
+    window.updateMouseCursorSettings = updateMouseCursorSettings;
+    window.uploadMouseCursorImage = uploadMouseCursorImage;
 
     // PlumeCoreAI 引擎原始碼存取：僅允許既定模組清單，禁止任意路徑與任意命令。
     let plumeEngineSourceAccess = null;

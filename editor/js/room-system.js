@@ -267,6 +267,34 @@
     return true;
   }
 
+  function teleportActor(actor, destination = {}) {
+    if (!actor || !Array.isArray(gameObjects)) return false;
+    const roomId = String(destination.roomId || actor.roomId || currentId);
+    const nextRoom = getRoom(roomId);
+    if (!nextRoom || (!nextRoom.loaded && nextRoom.loadingPolicy === 'manual')) return false;
+    nextRoom.loaded = true;
+    reassignObjectTree(actor, roomId);
+    actor.x = finite(destination.x, finite(actor.x));
+    actor.y = finite(destination.y, finite(actor.y));
+    if (destination.preserveVelocity !== true) {
+      actor.vx = 0; actor.vy = 0;
+      actor.isGrounded = false; actor._prevJumpPressed = false;
+      actor._touchingWorld = false; actor._touchingWall = false;
+      actor._touchingWallNames?.clear?.();
+    }
+    const actorId = String(actor.id);
+    portalExitLocks.set(actorId, roomId);
+    portalTouchState.delete(actorId);
+    lastActorCenters.set(actorId, actorCenter(actor));
+    if (roomId !== currentId) switchRoom(roomId, { reason: destination.reason || 'teleport', actor });
+    else {
+      if (typeof renderScene === 'function') renderScene();
+      syncSelector();
+    }
+    markDirty();
+    return true;
+  }
+
   function hasMovementComponent(root) {
     const stack = [root], visited = new Set();
     while (stack.length) {
@@ -350,7 +378,7 @@
   global.RoomSystem = {
     activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
     visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom,
-    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, loadRoom, unloadRoom
+    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, teleportActor, loadRoom, unloadRoom
   };
   global.addRoom = promptAddRoom;
   global.editCurrentRoom = editCurrentRoom;

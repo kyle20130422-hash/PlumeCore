@@ -24,6 +24,7 @@
     char_collider: { label: '角色碰撞箱', category: '物理', defaults: { friction: 0.6 } },
     box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false, friction: 0.6 } },
     room_portal: { label: '房間傳送組件', category: '房間', defaults: { targetRoomId: '', transitionType: 'portal', destinationX: 0, destinationY: 0, preserveVelocity: false } },
+    click_teleport: { label: '點擊傳送組件', category: '事件', defaults: { enabled: true, targetName: '', destinationMode: 'position', destinationObjectName: '', destinationRoomId: '', destinationX: 0, destinationY: 0, offsetX: 0, offsetY: 0, preserveVelocity: false } },
     ui_canvas: { label: 'UI 畫布', category: 'UI', defaults: { width: 520, height: 340, designWidth: 520, designHeight: 340, inputEnabled: true, visible: true } },
     ui_panel: { label: 'UI 面板', category: 'UI', defaults: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 } },
     ui_text: { label: 'UI 文字', category: 'UI', defaults: { x: 20, y: 20, width: 180, height: 30, text: '文字標籤', fontSize: 18, color: '#ffffff', align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 } },
@@ -62,6 +63,7 @@
     char_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
     box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
     room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
+    click_teleport: [['enabled', '啟用點擊傳送', 'checkbox'], ['targetName', '要傳送的玩家', 'object'], ['destinationMode', '目的地類型', 'select', ['position', 'object']], ['destinationObjectName', '目的物件', 'object'], ['destinationRoomId', '座標目的房間', 'room'], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['offsetX', '額外 X 偏移', 'number'], ['offsetY', '額外 Y 偏移', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
     ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']]],
     ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','text'],['fontSize','字體大小','number'],['color','文字顏色','color'],['align','對齊','select',['left','center','right']],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']]],
@@ -100,12 +102,16 @@
       const row = document.createElement('div'); row.className = 'prop-row';
       const labelEl = document.createElement('label'); labelEl.textContent = labelText;
       let input;
-      if (type === 'select' || type === 'room') {
+      if (type === 'select' || type === 'room' || type === 'object') {
         input = document.createElement('select');
         if (type === 'room') {
-          const empty = document.createElement('option'); empty.value = ''; empty.textContent = '請選擇房間'; input.appendChild(empty);
+          const empty = document.createElement('option'); empty.value = ''; empty.textContent = '使用目前房間'; input.appendChild(empty);
           const rooms = typeof RoomSystem !== 'undefined' ? RoomSystem.getRooms() : [];
           rooms.forEach(room => { const op = document.createElement('option'); op.value = room.id; op.textContent = room.name; input.appendChild(op); });
+        } else if (type === 'object') {
+          const empty = document.createElement('option'); empty.value = ''; empty.textContent = key === 'targetName' ? '自動尋找 Player' : '不指定（使用座標）'; input.appendChild(empty);
+          const choices = Array.isArray(gameObjects) ? gameObjects.filter(item => item.parentId == null && item.nodeType === 'rect') : [];
+          choices.forEach(item => { const op = document.createElement('option'); op.value = item.name || ''; op.textContent = (item.name || '未命名') + (item.objectType === 'Player' ? '（Player）' : ''); input.appendChild(op); });
         } else {
           const translated = obj.nodeType === 'key_trigger' && key === 'action' ? {
             run_script: '執行父節點 JS', toggle_visibility: '切換顯示／隱藏',
@@ -130,6 +136,13 @@
     if (['wall_collider', 'char_collider', 'box_collider'].includes(obj.nodeType)) {
       const note = document.createElement('div'); note.className = 'hint';
       note.textContent = '摩擦係數 0～2.5；數值越高越不易打滑。接觸時會與另一側碰撞箱合併計算，坡面會依摩擦力保持貼合，並保留角色輸入的移動方向。';
+      fields.appendChild(note);
+    }
+    if (obj.nodeType === 'click_teleport') {
+      const note = document.createElement('div'); note.className = 'hint';
+      note.textContent = obj.destinationMode === 'object'
+        ? '點擊父物件時，將指定 Player 傳送到目的物件左上角，再套用額外偏移。目的物件所在房間會自動作為目的房間。'
+        : '點擊父物件時，將指定 Player 傳送到所選房間的 X/Y 座標；未指定房間時使用玩家目前房間。空白玩家欄位會自動尋找物件定義為 Player 的主物件。';
       fields.appendChild(note);
     }
     if (obj.nodeType === 'room_portal') {

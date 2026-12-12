@@ -122,7 +122,12 @@
 
         <div class="prop-group">
           <div class="prop-row"><label>名稱</label><input type="text" id="propName" oninput="updateCommonProps()"></div>
-          <div class="prop-row"><label>全域物件</label><input type="checkbox" id="propIsGlobal" onchange="updateCommonProps()" title="全域物件會跨房間保留並可被其他房間存取"></div>
+          <div class="prop-row"><label>全域物件</label><input type="checkbox" id="propIsGlobal" onchange="updateCommonProps()" title="全域物件可以跨房間出現，並可指定顯示房間"></div>
+          <div class="prop-group global-room-scope" id="globalRoomScopeGroup" style="display:none;">
+            <label>出現於房間</label>
+            <div id="globalRoomScopeOptions" class="global-room-scope-options"></div>
+            <div class="hint">勾選此全域物件要出現的房間；未勾選的房間不會顯示此物件。</div>
+          </div>
           <div class="comp-tip" id="propNodeTypeTip">類型：Node</div>
         </div>
 
@@ -177,6 +182,7 @@
         </div>
 
         <div class="prop-group" id="props-main-group" style="display:none;">
+          <div class="prop-row" id="item-definition-row"><label>物品定義</label><select id="propObjectDefinition" onchange="updateObjectDefinition()"><option value="Object">Object（一般物件）</option><option value="Player">Player（玩家）</option><option value="Trigger">Trigger（觸發器）</option></select></div>
           <div class="prop-row"><label>Local X</label><input type="number" id="propX" oninput="updateCurrentObj()"></div>
           <div class="prop-row"><label>Local Y</label><input type="number" id="propY" oninput="updateCurrentObj()"></div>
           <div class="prop-row"><label>Width</label><input type="number" id="propW" oninput="updateCurrentObj()"></div>
@@ -187,6 +193,8 @@
             <input type="checkbox" id="propClickTrigger" onchange="updateCurrentObj()" title="勾選後，遊戲中滑鼠左鍵點擊此物件會執行其 JS 腳本">
           </div>
           <div class="hint">🖱️ 勾選「點擊觸發」→ 遊戲中點擊此物件會執行它的腳本</div>
+          <button class="btn-file" id="editTriggerColliderBtn" type="button" style="display:none;width:100%;padding:7px;" onclick="openCollisionEditor()">⬡ 編輯 Trigger 觸發範圍</button>
+          <div class="hint" id="triggerColliderHint" style="display:none;">Trigger 的碰撞箱只負責偵測重疊，物件可直接穿透；拖曳角點可改變觸發範圍。</div>
         </div>
 
         <div class="prop-group" id="props-shapetext-group" style="display:none;">

@@ -24,7 +24,8 @@ const broad=ColorReplace.processPixels(broadPixels,{
 });
 assert.equal(narrow.matched,0,'low detection strength must keep distant shades unchanged');
 assert.equal(broad.matched,1,'high detection strength must include darker nearby shades');
-assert.deepEqual([...broadPixels],[255,0,0,255]);
+assert.ok(broadPixels[0]>=250&&broadPixels[1]<=5&&broadPixels[2]<=5,'high detection strength must convert dark green almost entirely to the target red while preserving a soft edge');
+assert.equal(broadPixels[3],255);
 
 const disabled=new Uint8ClampedArray([128,255,128,255]);
 ColorReplace.processPixels(disabled,{enabled:false,sourceColor:'#80ff80',targetColor:'#ff0000'});

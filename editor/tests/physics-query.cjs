@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const Physics=require('../js/physics-query.js');
+const objects=[
+ {id:'near',nodeType:'rect',x:10,y:10,width:20,height:20,visible:true},
+ {id:'far',nodeType:'shape_rect',x:100,y:10,width:20,height:20,visible:true},
+ {id:'hidden',nodeType:'rect',x:12,y:12,width:8,height:8,visible:false},
+ {id:'trigger',nodeType:'rect',objectType:'Trigger',x:10,y:10,width:5,height:5,visible:true}
+];
+const query=Physics.createSceneQuery({getObjects:()=>objects,getGlobalPos:o=>({x:o.x,y:o.y})});
+assert.deepEqual(query.overlapPoint({x:15,y:15}).map(o=>o.id),['near','trigger']);
+assert.deepEqual(query.overlapPoint({x:15,y:15},{includeInvisible:true}).map(o=>o.id),['near','hidden','trigger']);
+assert.deepEqual(query.overlapPoint({x:15,y:15},{includeTriggers:false}).map(o=>o.id),['near']);
+assert.deepEqual(query.overlapRect({x:18,y:18,width:4,height:4}).map(o=>o.id),['near','trigger']);
+assert.deepEqual(query.overlapCircle({x:0,y:0,radius:15}).map(o=>o.id),['near','trigger']);
+const hit=query.raycast({x:0,y:20},{x:1,y:0},200);
+assert.equal(hit.object.id,'near');
+assert.equal(hit.distance,10);
+assert.deepEqual(hit.normal,{x:-1,y:0});
+assert.equal(query.raycast({x:0,y:50},{x:1,y:0},50),null);
+assert.equal(query.raycast({x:0,y:0},{x:0,y:0},50),null);
+assert.equal(Physics.rayAabb({x:15,y:15},{x:1,y:0},Physics.normalizeRect({x:10,y:10,width:20,height:20})).distance,0);
+console.log('PASS: 2D Physics overlapPoint/Rect/Circle, visibility/trigger filters and deterministic raycast results.');

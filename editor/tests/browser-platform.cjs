@@ -27,6 +27,8 @@ assert.ok(core.includes("let startupProjectData = (window.__PC_BROWSER_GAME_DATA
 assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Native file access must remain guarded by NW.js detection.');
 assert.ok(platform.includes("'js/color-replace.js'"), 'Color replacement module is missing from standalone exports.');
 assert.ok(platform.includes("'js/contact-physics.js'"), 'Contact friction module is missing from standalone exports.');
+assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules must be included in standalone exports.');
+assert.ok(worker.includes('"editor/js/physics-query.js"') && worker.includes('"editor/js/asset-database.js"'), 'Service worker must precache Physics and the asset database.');
 assert.ok(platform.includes("'js/world-streaming-system.js'"), 'World streaming module is missing from standalone exports.');
 assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules are missing from standalone exports.');
 assert.ok(worker.includes('"editor/js/physics-query.js"') && worker.includes('"editor/js/asset-database.js"'), 'Service worker does not precache the new core modules.');
@@ -86,6 +88,7 @@ const colorReplaceSource = read('js/color-replace.js');
 assert.ok(colorReplaceSource.includes('function processPixels'), 'Color replacement pixel processor is missing.');
 assert.ok(colorReplaceSource.includes('function sampleFromElement'), 'Color replacement source-color sampling is missing.');
 const rendererSource = read('js/three-d-renderer.mjs');
+assert.ok(rendererSource.includes('new THREE.Frustum()') && rendererSource.includes('intersectsSphere'), '3D renderer must implement camera frustum culling.');
 const threeSource = read('vendor/three.core.js');
 assert.ok(rendererSource.includes("from '../vendor/three.module.js'"), 'WebGL renderer must use the bundled local Three.js runtime.');
 for (const token of ['new THREE.WebGLRenderer', 'new THREE.PerspectiveCamera', 'new THREE.BoxGeometry', 'new THREE.MeshPhysicalMaterial', 'new THREE.Raycaster', 'THREE.PCFShadowMap']) assert.ok(rendererSource.includes(token), 'WebGL renderer missing real 3D feature: ' + token);

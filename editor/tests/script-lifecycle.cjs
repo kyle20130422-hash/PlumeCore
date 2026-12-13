@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const core=fs.readFileSync(__dirname+'/../js/core.js','utf8');
+assert.ok(core.includes("const FIXED_DELTA = 1 / 60"),'Play loop must use a 60 Hz fixed timestep.');
+assert.ok(core.includes('const MAX_FIXED_STEPS = 5'),'Fixed-step catch-up must be bounded.');
+assert.ok(core.includes('invokeAllScriptHooks(\'onStart\', 0)'),'onStart must run once at Play start.');
+assert.ok(core.includes("invokeScriptHook(obj, 'onFixedUpdate', delta)"),'onFixedUpdate must run alongside fixed simulation updates.');
+assert.ok(core.includes("invokeAllScriptHooks('onStop', 0)"),'onStop must run before the scene snapshot is restored.');
+assert.ok(core.includes('window.PlumePhysics'),'2D scripts must receive a scene Physics query object.');
+assert.ok(core.includes('function setScriptLifecycle(objectId, hooks = {})'),'Lifecycle hooks must be configurable and persist in the scene object.');
+const renderer=fs.readFileSync(__dirname+'/../js/three-d-renderer.mjs','utf8');
+assert.ok(renderer.includes('new THREE.Frustum()')&&renderer.includes('this.frustum.intersectsSphere'),'3D renderer must cull meshes outside the camera frustum.');
+console.log('PASS: fixed-step runtime, bounded catch-up, script lifecycle API and 3D frustum culling contracts.');

@@ -1,0 +1,67 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../js/browser-platform.js'), 'utf8');
+const start = source.indexOf('  function zipCrc32(bytes) {');
+const end = source.indexOf('  async function exportStandaloneHtml(', start);
+assert.ok(start >= 0 && end > start, 'Browser export helpers must exist.');
+
+const sandbox = {
+  Blob, Uint8Array, ArrayBuffer, TextEncoder, DataView, Date, Math, String, Number, Error,
+  Map, Buffer, atob: value => Buffer.from(value, 'base64').toString('binary'),
+  CompressionStream: globalThis.CompressionStream, Response: globalThis.Response,
+  safeFileName: value => String(value || 'PlumeCore-Game').trim() || 'PlumeCore-Game'
+};
+vm.createContext(sandbox);
+vm.runInContext(source.slice(start, end) + '\nglobalThis.__collect = collectBrowserExportAssets; globalThis.__build = buildBrowserZip; globalThis.__nest = nestBrowserZipEntries;', sandbox);
+
+(async () => {
+  const imageBytes = Buffer.from('89504e470d0a1a0a00010203', 'hex');
+  const audioBytes = Buffer.from('4944330300000000', 'hex');
+  const videoBytes = Buffer.from('00000018667479706d703432', 'hex');
+  const dataUrl = (mime, bytes) => 'data:' + mime + ';base64,' + bytes.toString('base64');
+  const image = dataUrl('image/png', imageBytes);
+  const audio = dataUrl('audio/mpeg', audioBytes);
+  const video = dataUrl('video/mp4', videoBytes);
+  const sourceProject = {
+    name: 'Portable Assets Test',
+    iconData: image,
+    lowLevelCode: 'const original = ' + JSON.stringify(image) + ';',
+    objects: [
+      { id: 'hero', srcData: image, scriptText: 'const untouched = ' + JSON.stringify(image) + ';' },
+      { id: 'music', srcData: audio },
+      { id: 'cinematic', posterData: video }
+    ],
+    engineSuite: {
+      assets: [
+        { id: 'asset-image', name: 'hero.png', type: 'image', mime: 'image/png', size: imageBytes.length, data: image },
+        { id: 'asset-audio', name: 'theme.mp3', type: 'audio', mime: 'audio/mpeg', size: audioBytes.length, data: audio },
+        { id: 'asset-video', name: 'intro.mp4', type: 'other', mime: 'video/mp4', size: videoBytes.length, data: video }
+      ]
+    }
+  };
+  const result = sandbox.__collect(sourceProject);
+  assert.equal(result.files.length, 3, 'Identical image references must be deduplicated.');
+  assert.equal(result.manifest.assetCount, 3);
+  assert.equal(result.project.objects[0].srcData, result.project.iconData, 'Shared image references must point to the same file.');
+  assert.equal(result.project.objects[0].srcData, result.project.engineSuite.assets[0].data, 'Scene and asset database references must stay linked.');
+  assert.ok(result.project.objects[1].srcData.startsWith('assets/audio/'));
+  assert.ok(result.project.objects[2].posterData.startsWith('assets/videos/'));
+  assert.ok(result.project.engineSuite.assets[2].data.startsWith('assets/videos/'));
+  assert.ok(result.project.lowLevelCode.includes(image) && result.project.objects[0].scriptText.includes(image), 'User-authored code strings must not be rewritten.');
+  assert.deepEqual(Buffer.from(result.files.find(file => file.name === result.project.objects[0].srcData).data), imageBytes);
+  assert.deepEqual(Buffer.from(result.files.find(file => file.name === result.project.objects[1].srcData).data), audioBytes);
+  assert.deepEqual(Buffer.from(result.files.find(file => file.name === result.project.objects[2].posterData).data), videoBytes);
+
+  const entries = sandbox.__nest([
+    { name: 'index.html', data: '<!doctype html>' },
+    { name: 'data/project-data.js', data: 'window.__PC_BROWSER_GAME_DATA__=' + JSON.stringify(result.project) + ';' },
+    { name: 'assets/manifest.json', data: JSON.stringify(result.manifest) },
+    ...result.files
+  ], 'Portable Assets Test');
+  const zip = await sandbox.__build(entries);
+  assert.ok(zip.size > 0, 'ZIP archive must be generated.');
+  console.log('PASS: ZIP media are external files, byte-preserved, deduplicated and referenced relatively.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

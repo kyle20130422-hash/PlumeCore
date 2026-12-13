@@ -546,7 +546,8 @@
   }
 
   function normalizeAsset(raw) {
-    if (!raw || typeof raw !== 'object' || typeof raw.data !== 'string' || !raw.data.startsWith('data:')) return null;
+    const portablePath = typeof raw?.data === 'string' && /^assets\/(?:images|videos|audio|fonts|other)\/[A-Za-z0-9._/-]+$/i.test(raw.data) && !raw.data.split('/').includes('..');
+    if (!raw || typeof raw !== 'object' || typeof raw.data !== 'string' || (!raw.data.startsWith('data:') && !portablePath)) return null;
     const type = ['image', 'audio', 'font', 'other'].includes(raw.type) ? raw.type : 'other';
     return { id: String(raw.id || uid('asset')), name: String(raw.name || '未命名資源').slice(0, 120), type, mime: String(raw.mime || 'application/octet-stream').slice(0, 120), size: Math.max(0, Number(raw.size) || 0), data: raw.data };
   }

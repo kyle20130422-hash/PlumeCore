@@ -157,6 +157,140 @@
     }
     return nested;
   }
+  function decodeBrowserExportDataUrl(value) {
+    const input = String(value || '');
+    const comma = input.indexOf(',');
+    if (!input.startsWith('data:') || comma < 0) throw new Error('無效的媒體 Data URL。');
+    const header = input.slice(5, comma);
+    const mime = String(header.split(';')[0] || 'application/octet-stream').toLowerCase();
+    const payload = input.slice(comma + 1);
+    if (/;base64(?:;|$)/i.test(header)) {
+      const binary = atob(payload.replace(/\s/g, ''));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return { mime, bytes };
+    }
+    return { mime, bytes: new TextEncoder().encode(decodeURIComponent(payload)) };
+  }
+
+  function browserExportAssetFolder(mime) {
+    if (mime.startsWith('image/')) return 'images';
+    if (mime.startsWith('video/')) return 'videos';
+    if (mime.startsWith('audio/')) return 'audio';
+    if (/font|woff|truetype|opentype/i.test(mime)) return 'fonts';
+    return 'other';
+  }
+
+  function browserExportAssetExtension(mime, originalName) {
+    const known = {
+      'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/svg+xml':'svg','image/avif':'avif',
+      'video/mp4':'mp4','video/webm':'webm','video/ogg':'ogv','video/quicktime':'mov',
+      'audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/webm':'weba','audio/mp4':'m4a','audio/aac':'aac','audio/flac':'flac',
+      'font/woff':'woff','font/woff2':'woff2','application/font-woff':'woff','application/font-woff2':'woff2','application/vnd.ms-fontobject':'eot',
+      'application/x-font-ttf':'ttf','application/x-font-opentype':'otf'
+    };
+    if (known[mime]) return known[mime];
+    const match = String(originalName || '').match(/\.([a-z0-9]{1,8})$/i);
+    return match ? match[1].toLowerCase() : 'bin';
+  }
+
+  function browserExportAssetHash(bytes) {
+    let a = 2166136261, b = 0x9e3779b9;
+    for (let i = 0; i < bytes.length; i++) {
+      a = Math.imul(a ^ bytes[i], 16777619) >>> 0;
+      b = Math.imul(b ^ bytes[i], 2246822519) >>> 0;
+    }
+    return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+  }
+
+  function browserExportBytesEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  // Export a copied project with media stored as real files. Source projects retain their
+  // original Data URLs, so the editor, old projects and single-file HTML export are unchanged.
+  function collectBrowserExportAssets(sourceProject) {
+    const project = JSON.parse(JSON.stringify(sourceProject || {}));
+    const files = [], manifestAssets = [];
+    const byDataUrl = new Map(), bySignature = new Map();
+    const mediaKey = /^(?:srcData|imageData|iconData|cursorData|cursorImageData|posterData|fontData|textureData)$/i;
+    const codeKey = /^(?:scriptText|commandText|lowLevelCode|javascript|jsSource|codeText|script|code)$/i;
+
+    function register(value, metadata, decoded) {
+      if (byDataUrl.has(value)) return byDataUrl.get(value);
+      let mime = decoded.mime || String(metadata?.mime || 'application/octet-stream').toLowerCase();
+      if (mime === 'application/octet-stream' && metadata?.mime) mime = String(metadata.mime).toLowerCase();
+      const folder = browserExportAssetFolder(mime);
+      const hash = browserExportAssetHash(decoded.bytes);
+      const signature = folder + '|' + mime + '|' + decoded.bytes.length + '|' + hash;
+      const candidates = bySignature.get(signature) || [];
+      const duplicate = candidates.find(item => browserExportBytesEqual(item.bytes, decoded.bytes));
+      if (duplicate) {
+        if (metadata?.id && !duplicate.ids.includes(String(metadata.id))) duplicate.ids.push(String(metadata.id));
+        if (metadata?.name && !duplicate.names.includes(String(metadata.name))) duplicate.names.push(String(metadata.name));
+        const row = manifestAssets.find(item => item.path === duplicate.path);
+        if (row) { row.ids = [...duplicate.ids]; row.names = [...duplicate.names]; }
+        byDataUrl.set(value, duplicate.path);
+        return duplicate.path;
+      }
+      const extension = browserExportAssetExtension(mime, metadata?.name);
+      const prefix = folder === 'images' ? 'image' : folder === 'videos' ? 'video' : folder === 'audio' ? 'audio' : folder === 'fonts' ? 'font' : 'file';
+      const suffix = candidates.length ? '-' + (candidates.length + 1) : '';
+      const filePath = 'assets/' + folder + '/' + prefix + '-' + hash + suffix + '.' + extension;
+      const row = {
+        path: filePath, bytes: decoded.bytes, ids: metadata?.id ? [String(metadata.id)] : [],
+        names: metadata?.name ? [String(metadata.name)] : [], mime, size: decoded.bytes.length, hash
+      };
+      candidates.push(row);
+      bySignature.set(signature, candidates);
+      files.push({ name: filePath, data: decoded.bytes });
+      manifestAssets.push({
+        id: String(metadata?.id || 'asset-' + manifestAssets.length),
+        ids: [...row.ids], name: String(metadata?.name || prefix), names: [...row.names],
+        type: folder === 'images' ? 'image' : folder === 'videos' ? 'video' : folder === 'audio' ? 'audio' : folder === 'fonts' ? 'font' : 'other',
+        mime, size: decoded.bytes.length, hash, path: filePath
+      });
+      byDataUrl.set(value, filePath);
+      return filePath;
+    }
+
+    function visit(value, key, parent, insideCode) {
+      if (insideCode) return value;
+      if (typeof value === 'string') {
+        if (!value.startsWith('data:')) return value;
+        const decoded = decodeBrowserExportDataUrl(value);
+        const media = /^(?:image|audio|video)\//i.test(decoded.mime) || /font|woff|truetype|opentype/i.test(decoded.mime);
+        const assetRow = key === 'data' && parent && (parent.id || parent.type || parent.mime);
+        const binaryAsset = assetRow && !/^text\//i.test(decoded.mime);
+        if (!media && !binaryAsset && !mediaKey.test(String(key || ''))) return value;
+        return register(value, parent || {}, decoded);
+      }
+      if (Array.isArray(value)) return value.map(item => visit(item, '', null, insideCode));
+      if (value && typeof value === 'object') {
+        const output = {};
+        for (const [childKey, childValue] of Object.entries(value)) {
+          output[childKey] = visit(childValue, childKey, value, insideCode || codeKey.test(childKey));
+        }
+        return output;
+      }
+      return value;
+    }
+
+    const portableProject = visit(project, '', null, false);
+    return {
+      project: portableProject,
+      files,
+      manifest: {
+        format: 'PlumeCorePortableAssets', version: 1,
+        assetCount: manifestAssets.length,
+        totalBytes: manifestAssets.reduce((sum, item) => sum + item.size, 0),
+        assets: manifestAssets
+      }
+    };
+  }
+
   // DEFLATE text/code at export time; retain STORE for assets that do not get smaller.
   async function buildBrowserZip(entries) {
     const encoder = new TextEncoder(), localChunks = [], centralChunks = [];
@@ -308,9 +442,11 @@ ${embeddedScripts}
     const button = document.querySelector('#pcExportCenter [data-export-browser-zip]');
     if (button) { button.disabled = true; button.textContent = '正在建立 ZIP…'; }
     try {
-      const project = host.getProjectData();
+      const sourceProject = host.getProjectData();
+      sourceProject.isExportedGame = true;
+      const portableAssets = collectBrowserExportAssets(sourceProject);
+      const project = portableAssets.project;
       const projectName = safeFileName(project.name);
-      project.isExportedGame = true;
       const [css, logoBlob, logoSvgBlob, ...sources] = await Promise.all([
         readText('css/editor.css'),
         fetch('assets/plumecore.png').then(response => response.ok ? response.blob() : null),
@@ -353,7 +489,9 @@ ${embeddedScripts}
         { name: 'data/project-data.js', data: projectBootstrap },
         { name: 'css/editor.css', data: css },
         ...ENGINE_FILES.map((path, index) => ({ name: path, data: sources[index] })),
-        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n此版本使用 1920×1080 Full HD 渲染緩衝區，遊戲基準視野為精確 16:9；非 16:9 螢幕會擴展可視世界，不拉伸畫面。' }
+        { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n圖片、影片、音訊、字型等媒體會存放在 assets/ 對應資料夾；assets/manifest.json 是資源索引。資源以原始位元組封裝，不進行有損轉碼。\n\n此版本使用 1920×1080 Full HD 渲染緩衝區，遊戲基準視野為精確 16:9；非 16:9 螢幕會擴展可視世界，不拉伸畫面。' },
+        { name: 'assets/manifest.json', data: JSON.stringify(portableAssets.manifest, null, 2) },
+        ...portableAssets.files
       ];
       if (logoBlob) entries.push({ name: 'assets/plumecore.png', data: logoBlob });
       if (logoSvgBlob) entries.push({ name: 'assets/plumecore.svg', data: logoSvgBlob });
@@ -408,7 +546,7 @@ ${embeddedScripts}
       '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會將遊戲拆分為 HTML、CSS、JS 元件與場景資料，使用 DEFLATE 壓縮並集中放在專案資料夾；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
       '<div class="pc-export-options">' +
       '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
-      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾，再放入 index.html、CSS、JavaScript 元件、場景資料與資源，並使用 DEFLATE 壓縮。解壓後開啟資料夾內的 index.html，遊戲行為與單檔 HTML 相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
+      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾；圖片、影片、音訊與字型改以獨立檔案存放於 assets/，專案資料只保留相對路徑，重複二進位資源只封裝一份。程式碼使用 DEFLATE，媒體不做有損轉碼。解壓後開啟 index.html，遊戲呈現與功能維持相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
       '</div><div class="pc-export-foot"><span>Windows 打包需要在本機執行 PlumeCore Builder。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';

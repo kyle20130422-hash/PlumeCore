@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(__dirname + '/../js/engine-suite.js', 'utf8');
+const geometry = require(__dirname + '/../js/shape-geometry.js');
 new vm.Script(source, { filename: 'engine-suite.js' });
 const context = {
   console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON,
@@ -58,6 +59,17 @@ const broadphasePairs = suite.buildCollisionPairs([
   { x: 0, y: 80, width: 30, height: 30 }, { x: 200, y: 0, width: 20, height: 20 }
 ]);
 if (JSON.stringify(broadphasePairs) !== '[[0,1]]') throw new Error('Sweep-and-prune broadphase returned incorrect candidate pairs.');
+const extendedShape = geometry.normalizeShape({
+  points: [{ x: -0.5, y: 0 }, { x: 1.5, y: 0 }, { x: 1.5, y: 1 }, { x: -0.5, y: 1 }]
+});
+const extendedPolygon = geometry.sampleShape(extendedShape, 50, 50);
+const extendedBounds = geometry.bounds(extendedPolygon);
+if (extendedBounds.x !== -25 || extendedBounds.width !== 100) throw new Error('Collider polygon bounds must include custom geometry outside the parent object.');
+const colliderEdgePairs = suite.buildCollisionPairs([
+  { polygon: extendedPolygon },
+  { polygon: geometry.sampleShape(geometry.defaultRect(), 20, 50).map(point => ({ x: point.x + 70, y: point.y })) }
+], entry => geometry.bounds(entry.polygon));
+if (JSON.stringify(colliderEdgePairs) !== '[[0,1]]') throw new Error('Broadphase dropped a real SAT candidate whose custom collider extends beyond its parent rectangle.');
 const sparseScene = Array.from({ length: 600 }, (_, i) => ({ x: i * 300, y: (i % 7) * 300, width: 24, height: 24 }));
 if (suite.buildCollisionPairs(sparseScene).length !== 0) throw new Error('Sparse scenes should avoid unnecessary broadphase candidate pairs.');
 const largeOpenMap = {

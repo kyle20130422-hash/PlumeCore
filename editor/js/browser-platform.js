@@ -13,6 +13,8 @@
     'js/post-process-system.js',
     'js/shape-geometry.js',
     'js/contact-physics.js',
+    'js/physics-query.js',
+    'js/asset-database.js',
     'js/material-core.js',
     'js/color-replace.js',
     'js/material-renderer.js',

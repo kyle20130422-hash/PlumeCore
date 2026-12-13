@@ -13,7 +13,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, '..', 'manifest.webm
 const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
-  'js/browser-platform.js', 'js/browser-storage.js', 'js/world-streaming-system.js', 'js/core.js',
+  'js/browser-platform.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/core.js',
   'js/authoring-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
@@ -28,6 +28,8 @@ assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Nat
 assert.ok(platform.includes("'js/color-replace.js'"), 'Color replacement module is missing from standalone exports.');
 assert.ok(platform.includes("'js/contact-physics.js'"), 'Contact friction module is missing from standalone exports.');
 assert.ok(platform.includes("'js/world-streaming-system.js'"), 'World streaming module is missing from standalone exports.');
+assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules are missing from standalone exports.');
+assert.ok(worker.includes('"editor/js/physics-query.js"') && worker.includes('"editor/js/asset-database.js"'), 'Service worker does not precache the new core modules.');
 assert.ok(worker.includes('"editor/js/world-streaming-system.js"'), 'Service worker does not cache the world streaming module.');
 assert.ok(core.includes('worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null'), 'World streaming settings are not saved in project JSON.');
 assert.ok(core.includes('window.PlumeWorldStreaming?.load?.(data.worldStreaming || {})'), 'World streaming settings are not restored from project JSON.');

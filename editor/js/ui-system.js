@@ -58,8 +58,8 @@
       ui_progress_bar: { x: 20, y: 220, width: 190, height: 18, label: '', value: 35, maxValue: 100, showText: true, fillColor: '#42a5f5', backgroundColor: '#303942', borderColor: '#8b9aa5', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
       ui_checkbox: { x: 20, y: 255, width: 190, height: 28, label: '勾選項目', checked: false, boxSize: 18, fontSize: 15, color: '#ffffff', accentColor: '#39a7e8', anchor: 'top-left', zIndex: 20, eventName: 'UICheckboxChanged' },
       ui_slider: { x: 20, y: 290, width: 190, height: 24, label: '數值', min: 0, max: 100, value: 50, step: 1, trackColor: '#3b454d', fillColor: '#42a5f5', thumbColor: '#ffffff', showValue: true, anchor: 'top-left', zIndex: 20, eventName: 'UISliderChanged' },
-      ui_virtual_joystick: { x: 24, y: 24, width: 112, height: 112, anchor: 'bottom-left', opacity: 0.76, deadZone: 0.18, keyLeft: 'A', keyRight: 'D', keyUp: 'W', keyDown: 'S', backgroundColor: '#162b39', borderColor: '#9ac9df', knobColor: '#56b6dc', mobileOnly: true, zIndex: 100 },
-      ui_touch_button: { x: 28, y: 28, width: 76, height: 76, text: 'A', key: 'Space', fontSize: 24, anchor: 'bottom-right', opacity: 0.82, backgroundColor: '#176b9d', pressedColor: '#2c9eac', textColor: '#ffffff', borderColor: '#9ac9df', borderWidth: 2, radius: 38, mobileOnly: true, enabled: true, eventName: 'TouchButton', zIndex: 110 }
+      ui_virtual_joystick: { x: 24, y: 24, width: 112, height: 112, anchor: 'bottom-left', opacity: 0.76, deadZone: 0.18, keyLeft: 'A', keyRight: 'D', keyUp: 'W', keyDown: 'S', backgroundColor: '#162b39', borderColor: '#9ac9df', borderWidth: 2, knobColor: '#56b6dc', mobileOnly: false, desktopPreview: true, eventName: 'UIJoystick', zIndex: 100 },
+      ui_touch_button: { x: 28, y: 28, width: 76, height: 76, text: 'A', key: 'Space', fontSize: 24, anchor: 'bottom-right', opacity: 0.82, backgroundColor: '#176b9d', pressedColor: '#2c9eac', textColor: '#ffffff', borderColor: '#9ac9df', borderWidth: 2, radius: 38, mobileOnly: false, desktopPreview: true, enabled: true, eventName: 'TouchButton', zIndex: 110 }
     };
     return defaults[type] ? { ...defaults[type] } : {};
   }
@@ -288,7 +288,7 @@
         const list = childrenOf(objects, parent.id).sort((a,b) => (Number(a.zIndex)||0) - (Number(b.zIndex)||0));
         for (const obj of list) {
           const isTouchControl = obj.nodeType === 'ui_virtual_joystick' || obj.nodeType === 'ui_touch_button';
-          if (isTouchControl && !options.editMode && obj.mobileOnly !== false && options.mobileControls !== true && !isTouchDevice()) continue;
+          if (isTouchControl && !options.editMode && obj.mobileOnly === true && obj.desktopPreview === false && options.mobileControls !== true && !isTouchDevice()) continue;
           const rect = resolveRect(obj, parentRect);
           drawElement(ctx, obj, rect, objects, !!options.editMode);
           const record = {
@@ -534,8 +534,8 @@
       ui_progress_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['value','目前數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','填充色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
       ui_checkbox: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','文字','text'],['checked','預設勾選','checkbox'],['boxSize','勾選框大小','number'],['fontSize','字體大小','number'],['color','文字顏色','color'],['accentColor','勾選顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
       ui_slider: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['value','目前數值','number'],['step','每次變化','number'],['showValue','顯示數值','checkbox'],['trackColor','軌道顏色','color'],['fillColor','填充顏色','color'],['thumbColor','滑塊顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
-      ui_virtual_joystick: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['deadZone','死區比例','number'],['keyLeft','左移按鍵','text'],['keyRight','右移按鍵','text'],['keyUp','上移按鍵','text'],['keyDown','下移按鍵','text'],['backgroundColor','底盤顏色','color'],['borderColor','邊框顏色','color'],['knobColor','搖桿顏色','color'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示','checkbox'],['visible','顯示','checkbox']],
-      ui_touch_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['key','輸出按鍵','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕顏色','color'],['pressedColor','按下顏色','color'],['textColor','文字顏色','color'],['borderColor','邊框顏色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示','checkbox'],['enabled','啟用','checkbox'],['eventName','事件名稱前綴','text'],['visible','顯示','checkbox']]
+      ui_virtual_joystick: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['deadZone','死區比例','number'],['keyLeft','左移按鍵','text'],['keyRight','右移按鍵','text'],['keyUp','上移按鍵','text'],['keyDown','下移按鍵','text'],['backgroundColor','底盤顏色','color'],['borderColor','邊框顏色','color'],['borderWidth','邊框寬度','number'],['knobColor','搖桿顏色','color'],['opacity','不透明度','number'],['eventName','事件名稱前綴','text'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示（桌面隱藏）','checkbox'],['visible','顯示','checkbox']],
+      ui_touch_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['key','輸出按鍵','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕顏色','color'],['pressedColor','按下顏色','color'],['textColor','文字顏色','color'],['borderColor','邊框顏色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示（桌面隱藏）','checkbox'],['enabled','啟用','checkbox'],['eventName','事件名稱前綴','text'],['visible','顯示','checkbox']]
     };
     return schemas[type] ? [...schemas[type], ...(type === 'ui_canvas' ? [] : common)] : [];
   }
@@ -548,75 +548,83 @@
     return { step:'any' };
   }
   function renderInspector(obj) {
-    const host = document.getElementById('uiDynamicInspectorFields');
-    if (!host) return;
-    host.replaceChildren();
+    const hosts = ['uiDynamicInspectorFields', 'uiEditorInspectorFields']
+      .map(id => document.getElementById(id)).filter(Boolean);
+    if (!hosts.length) return;
+    hosts.forEach(host => host.replaceChildren());
     if (!obj || !isUIObject(obj)) return;
     const fields = getEditorFields(obj.nodeType);
     if (!fields.length) return;
-    const heading = document.createElement('div');
-    heading.className = 'ui-inspector-heading';
-    heading.textContent = `UI 屬性 · ${obj.name || obj.nodeType}`;
-    host.appendChild(heading);
-    const grid = document.createElement('div'); grid.className = 'ui-inspector-grid';
-    for (const field of fields) {
-      const [key,label,type,options] = field;
-      const row = document.createElement('label'); row.className = `ui-inspector-field${type==='checkbox'?' checkbox':''}`;
-      const caption = document.createElement('span'); caption.textContent = label;
-      let input;
-      if (type === 'select') {
-        input = document.createElement('select');
-        (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; input.appendChild(option); });
-      } else if (type === 'textarea') {
-        input = document.createElement('textarea'); input.rows = 3;
-        input.style.minHeight = '64px'; input.style.resize = 'vertical'; input.style.width = '100%';
-      } else {
-        input = document.createElement('input'); input.type = type === 'text' ? 'text' : type;
+    for (const host of hosts) {
+      const heading = document.createElement('div');
+      heading.className = 'ui-inspector-heading';
+      heading.textContent = `UI 屬性 · ${obj.name || obj.nodeType}`;
+      host.appendChild(heading);
+      const grid = document.createElement('div'); grid.className = 'ui-inspector-grid';
+      for (const field of fields) {
+        const [key,label,type,options] = field;
+        const row = document.createElement('label'); row.className = `ui-inspector-field${type==='checkbox'?' checkbox':''}`;
+        const caption = document.createElement('span'); caption.textContent = label;
+        let input;
+        if (type === 'select') {
+          input = document.createElement('select');
+          (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; input.appendChild(option); });
+        } else if (type === 'textarea') {
+          input = document.createElement('textarea'); input.rows = 3;
+          input.style.minHeight = '64px'; input.style.resize = 'vertical'; input.style.width = '100%';
+        } else {
+          input = document.createElement('input'); input.type = type === 'text' ? 'text' : type;
+        }
+        input.dataset.uiProperty = key;
+        if (type === 'checkbox') input.checked = !!obj[key];
+        else if (type === 'select') input.value = obj[key] == null || obj[key] === '' ? String((options || [])[0] || '') : String(obj[key]);
+        else input.value = obj[key] == null ? '' : String(obj[key]);
+        if (type === 'number') Object.assign(input, fieldNumberRules(key));
+        const commit = () => {
+          let value;
+          if (type === 'checkbox') value = !!input.checked;
+          else if (type === 'number') {
+            if (input.value.trim() === '') return;
+            value = Number(input.value); if (!Number.isFinite(value)) return;
+            if (key === 'opacity' || key === 'deadZone') value = clamp(value,0,1,1);
+            if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) value = Math.max(1,value);
+            if (['borderWidth','radius'].includes(key)) value = Math.max(0,value);
+          } else value = input.value;
+          obj[key] = value;
+          if (key === 'mobileOnly') obj.desktopPreview = !value;
+          if (key === 'min' && Number(obj.max) < value) obj.max = value;
+          if (key === 'max' && Number(obj.min) > value) obj.min = value;
+          global.markProjectDirty?.();
+          global.renderScene?.();
+          if (document.getElementById('uiEditorModal')?.classList.contains('open')) renderEditor();
+        };
+        input.addEventListener(type === 'checkbox' || type === 'select' || type === 'color' ? 'change' : 'input', commit);
+        if (type === 'checkbox') row.append(input,caption);
+        else row.append(caption,input);
+        grid.appendChild(row);
       }
-      input.dataset.uiProperty = key;
-      if (type === 'checkbox') input.checked = !!obj[key];
-      else if (type === 'select') input.value = obj[key] == null || obj[key] === '' ? String((options || [])[0] || '') : String(obj[key]);
-      else input.value = obj[key] == null ? '' : String(obj[key]);
-      if (type === 'number') Object.assign(input, fieldNumberRules(key));
-      const commit = () => {
-        let value;
-        if (type === 'checkbox') value = !!input.checked;
-        else if (type === 'number') {
-          if (input.value.trim() === '') return;
-          value = Number(input.value); if (!Number.isFinite(value)) return;
-          if (key === 'opacity') value = clamp(value,0,1,1);
-          if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) value = Math.max(1,value);
-          if (['borderWidth','radius'].includes(key)) value = Math.max(0,value);
-        } else value = input.value;
-        obj[key] = value;
-        if (key === 'min' && Number(obj.max) < value) obj.max = value;
-        if (key === 'max' && Number(obj.min) > value) obj.min = value;
-        global.markProjectDirty?.();
-        global.renderScene?.();
-        if (document.getElementById('uiEditorModal')?.classList.contains('open')) renderEditor();
-      };
-      input.addEventListener(type === 'checkbox' || type === 'select' || type === 'color' ? 'change' : 'input', commit);
-      if (type === 'checkbox') { row.append(input,caption); }
-      else { row.append(caption,input); }
-      grid.appendChild(row);
+      host.appendChild(grid);
+      const note=document.createElement('div');
+      note.className='ui-inspector-note';
+      note.textContent='位置使用 UI 畫布座標；可直接調整尺寸、錨點、輸入按鍵與外觀。';
+      host.appendChild(note);
     }
-    host.appendChild(grid);
-    const note=document.createElement('div');note.className='ui-inspector-note';note.textContent='位置使用 UI 畫布座標；畫面 UI 不受攝影機縮放與遊戲畫面特效影響。';host.appendChild(note);
   }
 
   function openEditor(rootId) {
     const objects = global.__plumeDebug?.getObjects?.() || [];
-    let root = findById(objects, rootId);
+    const requested = findById(objects, rootId);
+    let root = requested;
     if (!root || root.nodeType !== 'ui_canvas') root = objects.find(o => o.nodeType === 'ui_canvas');
     if (!root) {
       root = global.createNewObject?.(null, 'ui_canvas', 'UI 畫布', 0, 0, 520, 340, '#000000');
       if (!root) return;
     }
-    editorRootId = root.id; editorSelectedId = null;
+    editorRootId = root.id; editorSelectedId = requested && isUIElement(requested) ? requested.id : null;
     const modal = document.getElementById('uiEditorModal');
     if (!modal) return;
     modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
-    renderEditor();
+    renderEditor({ refreshInspector: true });
   }
   function closeEditor() {
     document.getElementById('uiEditorModal')?.classList.remove('open');
@@ -630,9 +638,9 @@
     const defaults = getDefaults(type);
     const label = ({ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'})[type] || type;
     const obj = global.createNewObject?.(root.id,type,label,defaults.x||0,defaults.y||0,defaults.width||120,defaults.height||30,'#ffffff');
-    if (obj) { Object.assign(obj, defaults); editorSelectedId = obj.id; global.selectGameObject?.(obj.id); global.markProjectDirty?.(); renderEditor(); }
+    if (obj) { Object.assign(obj, defaults); editorSelectedId = obj.id; global.selectGameObject?.(obj.id); renderInspector(obj); global.markProjectDirty?.(); renderEditor(); }
   }
-  function renderEditor() {
+  function renderEditor(options = {}) {
     const canvas = document.getElementById('uiDesignCanvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -646,13 +654,14 @@
       descendants.forEach(obj => {
         const button = document.createElement('button'); button.type='button'; button.className=`detail-shape-item${String(obj.id)===String(editorSelectedId)?' active':''}`;
         button.textContent = `${obj.name} · ${obj.nodeType.replace('ui_','')}`;
-        button.onclick = () => { editorSelectedId = obj.id; global.selectGameObject?.(obj.id); renderEditor(); };
+        button.onclick = () => { editorSelectedId = obj.id; global.selectGameObject?.(obj.id); renderInspector(obj); renderEditor(); };
         list.appendChild(button);
       });
     }
     const selected = findById(objects, editorSelectedId);
     const info = document.getElementById('uiDesignSelectedInfo');
-    if (info) info.textContent = selected ? `${selected.name}（${selected.width}×${selected.height}）` : '尚未選取 UI 元件';
+    if (info) info.textContent = selected ? `${selected.name}（${Math.round(selected.width||0)}×${Math.round(selected.height||0)}） · X ${Math.round(selected.x||0)} / Y ${Math.round(selected.y||0)}` : '尚未選取 UI 元件';
+    if (options.refreshInspector) renderInspector(selected);
   }
   function collectDescendants(objects, parentId) {
     const result=[];
@@ -665,27 +674,66 @@
   }
   function editorDown(event) {
     const canvas=document.getElementById('uiDesignCanvas'); if(!canvas)return;
-    const p=canvasPoint(event,canvas); const hit=[...lastLayout].reverse().find(item=>{const r=item.screenRect||item.rect;return p.x>=r.x&&p.x<=r.x+r.width&&p.y>=r.y&&p.y<=r.y+r.height;});
-    if (!hit) { editorSelectedId=null; renderEditor(); return; }
+    if (event?.button != null && event.button !== 0) return;
+    const p=canvasPoint(event,canvas);
+    const hit=[...lastLayout].reverse().find(item=>{const r=item.screenRect||item.rect;return p.x>=r.x&&p.x<=r.x+r.width&&p.y>=r.y&&p.y<=r.y+r.height;});
+    if (!hit) {
+      editorSelectedId=null; editorDrag=null;
+      global.selectGameObject?.(null);
+      renderInspector(null); renderEditor();
+      event.preventDefault?.();
+      return;
+    }
     const obj=findById(editorObjects(),hit.id); if(!obj)return;
-    editorSelectedId=obj.id; global.selectGameObject?.(obj.id);
-    const sx=editorDragScale(canvas, obj);
-    editorDrag={id:obj.id,start:p,origin:{x:Number(obj.x)||0,y:Number(obj.y)||0},scale:sx};
+    editorSelectedId=obj.id;
+    global.selectGameObject?.(obj.id);
+    renderInspector(obj);
+    const scale=editorDragScale(canvas,obj);
+    const pointerId=event.pointerId == null ? 'mouse' : String(event.pointerId);
+    editorDrag={id:obj.id,pointerId,start:p,origin:{x:Number(obj.x)||0,y:Number(obj.y)||0},scale};
+    try { if (event.pointerId != null) canvas.setPointerCapture?.(event.pointerId); } catch (_) {}
+    event.preventDefault?.();
     renderEditor();
   }
   function editorDragScale(canvas, obj) { const root=findRoot(obj,editorObjects()); return computeViewport(canvas.width,canvas.height,root?.designWidth||520,root?.designHeight||340); }
   function findRoot(obj,objects){let cur=obj,seen=new Set();while(cur&&cur.parentId!=null&&!seen.has(String(cur.id))){seen.add(String(cur.id));cur=findById(objects,cur.parentId);}return cur&&cur.nodeType==='ui_canvas'?cur:null;}
+  function syncInspectorPosition(obj) {
+    for (const id of ['uiDynamicInspectorFields','uiEditorInspectorFields']) {
+      const host=document.getElementById(id);
+      const inputs=host?.querySelectorAll?.('[data-ui-property="x"],[data-ui-property="y"]') || [];
+      inputs.forEach(input => { const key=input.dataset.uiProperty; input.value=String(Number(obj[key])||0); });
+    }
+  }
   function editorMove(event) {
     if(!editorDrag)return;
+    const pointerId=event.pointerId == null ? 'mouse' : String(event.pointerId);
+    if (editorDrag.pointerId !== pointerId) return;
     const canvas=document.getElementById('uiDesignCanvas'); const obj=findById(editorObjects(),editorDrag.id);if(!canvas||!obj)return;
-    const p=canvasPoint(event,canvas); const scale=Math.max(0.000001,editorDrag.scale.scale); obj.x=editorDrag.origin.x+(p.x-editorDrag.start.x)/scale; obj.y=editorDrag.origin.y+(p.y-editorDrag.start.y)/scale;
+    const p=canvasPoint(event,canvas); const scale=Math.max(0.000001,editorDrag.scale.scale);
+    obj.x=editorDrag.origin.x+(p.x-editorDrag.start.x)/scale; obj.y=editorDrag.origin.y+(p.y-editorDrag.start.y)/scale;
+    syncInspectorPosition(obj);
     global.markProjectDirty?.(); renderEditor();
+    event.preventDefault?.();
   }
-  function editorUp(){editorDrag=null;}
+  function editorUp(event) {
+    if (!editorDrag) return;
+    const pointerId=event?.pointerId == null ? 'mouse' : String(event.pointerId);
+    if (editorDrag.pointerId !== pointerId) return;
+    try {
+      const canvas=document.getElementById('uiDesignCanvas');
+      if (event?.pointerId != null && canvas?.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture?.(event.pointerId);
+    } catch (_) {}
+    editorDrag=null;
+  }
   function bindEditor() {
     const canvas=document.getElementById('uiDesignCanvas'); if(!canvas||canvas.dataset.bound)return;
-    canvas.dataset.bound='1'; canvas.addEventListener('mousedown',editorDown); canvas.addEventListener('mousemove',editorMove); window.addEventListener('mouseup',editorUp);
+    canvas.dataset.bound='1';
+    canvas.addEventListener('pointerdown',editorDown);
+    canvas.addEventListener('pointermove',editorMove);
+    window.addEventListener('pointerup',editorUp);
+    window.addEventListener('pointercancel',editorUp);
   }
+
   function focusSelectedInInspector() { if(editorSelectedId!=null) global.selectGameObject?.(editorSelectedId); closeEditor(); }
 
   global.PlumeUISystem = Object.freeze({

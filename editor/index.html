@@ -597,7 +597,7 @@
       </div>
       <div class="ui-editor-layout">
         <div class="ui-design-wrap"><canvas id="uiDesignCanvas" width="520" height="340"></canvas><div class="editor-hint">設計解析度預設 520 × 340；實際遊戲畫面會依畫面比例縮放。</div></div>
-        <aside class="ui-design-sidebar"><div class="side-title">UI 元件清單</div><div id="uiDesignElementList" class="detail-shape-list"></div><div class="side-title">目前選取</div><div id="uiDesignSelectedInfo" class="editor-hint">尚未選取 UI 元件</div><button class="tool-btn" onclick="PlumeUISystem.focusSelectedInInspector()">在右側 Inspector 編輯</button></aside>
+        <aside class="ui-design-sidebar"><section class="ui-editor-sidebar-section"><div class="side-title">UI 元件清單</div><div id="uiDesignElementList" class="detail-shape-list"></div><div class="side-title">目前選取</div><div id="uiDesignSelectedInfo" class="editor-hint">尚未選取 UI 元件</div></section><section class="ui-editor-sidebar-section ui-editor-property-section"><div class="side-title">元件屬性（直接編輯）</div><div id="uiEditorInspectorFields" class="ui-dynamic-inspector-fields"><div class="ui-inspector-note">選取畫布上的 UI 元件，即可在這裡調整所有屬性。</div></div></section><button class="tool-btn" onclick="PlumeUISystem.focusSelectedInInspector()">關閉編輯器並開啟完整 Inspector</button></aside>
       </div>
     </div>
   </div>

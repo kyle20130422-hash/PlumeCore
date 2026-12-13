@@ -41,8 +41,8 @@
     ui_progress_bar: { label: 'UI 進度條', category: 'UI', defaults: { x: 20, y: 220, width: 190, height: 18, label: '', value: 35, maxValue: 100, showText: true, fillColor: '#42a5f5', backgroundColor: '#303942', borderColor: '#8b9aa5', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 } },
     ui_checkbox: { label: 'UI 勾選框', category: 'UI', defaults: { x: 20, y: 255, width: 190, height: 28, label: '勾選項目', checked: false, boxSize: 18, fontSize: 15, color: '#ffffff', accentColor: '#39a7e8', anchor: 'top-left', zIndex: 20, eventName: 'UICheckboxChanged' } },
     ui_slider: { label: 'UI 滑桿', category: 'UI', defaults: { x: 20, y: 290, width: 190, height: 24, label: '數值', min: 0, max: 100, value: 50, step: 1, trackColor: '#3b454d', fillColor: '#42a5f5', thumbColor: '#ffffff', showValue: true, anchor: 'top-left', zIndex: 20, eventName: 'UISliderChanged' } },
-    ui_virtual_joystick: { label: '手機虛擬搖桿', category: 'UI', defaults: { x: 24, y: 24, width: 112, height: 112, anchor: 'bottom-left', opacity: 0.76, deadZone: 0.18, keyLeft: 'A', keyRight: 'D', keyUp: 'W', keyDown: 'S', backgroundColor: '#162b39', borderColor: '#9ac9df', knobColor: '#56b6dc', mobileOnly: true, zIndex: 100 } },
-    ui_touch_button: { label: '手機觸控按鈕', category: 'UI', defaults: { x: 28, y: 28, width: 76, height: 76, text: 'A', key: 'Space', fontSize: 24, anchor: 'bottom-right', opacity: 0.82, backgroundColor: '#176b9d', pressedColor: '#2c9eac', textColor: '#ffffff', borderColor: '#9ac9df', borderWidth: 2, radius: 38, mobileOnly: true, enabled: true, eventName: 'TouchButton', zIndex: 110 } }
+    ui_virtual_joystick: { label: '手機虛擬搖桿', category: 'UI', defaults: { x: 24, y: 24, width: 112, height: 112, anchor: 'bottom-left', opacity: 0.76, deadZone: 0.18, keyLeft: 'A', keyRight: 'D', keyUp: 'W', keyDown: 'S', backgroundColor: '#162b39', borderColor: '#9ac9df', borderWidth: 2, knobColor: '#56b6dc', mobileOnly: false, desktopPreview: true, eventName: 'UIJoystick', zIndex: 100 } },
+    ui_touch_button: { label: '手機觸控按鈕', category: 'UI', defaults: { x: 28, y: 28, width: 76, height: 76, text: 'A', key: 'Space', fontSize: 24, anchor: 'bottom-right', opacity: 0.82, backgroundColor: '#176b9d', pressedColor: '#2c9eac', textColor: '#ffffff', borderColor: '#9ac9df', borderWidth: 2, radius: 38, mobileOnly: false, desktopPreview: true, enabled: true, eventName: 'TouchButton', zIndex: 110 } }
   };
 
   const fieldSchema = {
@@ -104,6 +104,7 @@
     const title = document.getElementById('extensionComponentTitle');
     const fields = document.getElementById('extensionComponentFields');
     if (!group || !fields) return;
+    if (global.PlumeUISystem?.isUIObject(obj)) { group.style.display = 'none'; fields.replaceChildren(); return; }
     if (!has(obj.nodeType)) { group.style.display = 'none'; return; }
     group.style.display = 'flex'; title.textContent = `${label(obj.nodeType)}設定`;
     fields.innerHTML = '';

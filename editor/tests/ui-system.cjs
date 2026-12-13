@@ -27,7 +27,9 @@ assert.ok(UI.types.includes('ui_button') && UI.types.includes('ui_timer') && UI.
 assert.ok(UI.types.includes('ui_checkbox') && UI.types.includes('ui_slider'), 'checkbox and slider UI types must be registered');
 assert.ok(UI.types.includes('ui_virtual_joystick') && UI.types.includes('ui_touch_button'), 'mobile joystick and touch button UI types must be registered');
 assert.equal(UI.getDefaults('ui_virtual_joystick').keyLeft, 'A', 'virtual joystick must map its default left direction to A');
+assert.equal(UI.getDefaults('ui_virtual_joystick').mobileOnly, false, 'mobile joystick must be visible on desktop preview by default');
 assert.equal(UI.getDefaults('ui_touch_button').key, 'Space', 'touch button must output a configurable key');
+assert.equal(UI.getDefaults('ui_touch_button').mobileOnly, false, 'touch button must be visible on desktop preview by default');
 assert.ok(UI.getEditorFields('ui_virtual_joystick').some(([key]) => key === 'deadZone'), 'joystick Inspector must expose its dead zone');
 assert.equal(UI.getDefaults('ui_button').actionValue, 1, 'button action value default must exist');
 assert.ok(UI.getEditorFields('ui_slider').some(([key]) => key === 'step'), 'slider Inspector must expose step');
@@ -56,7 +58,9 @@ const random = { id: 'random', nodeType: 'ui_random_number', name: 'RNG', parent
 const joystick = { id: 'joystick', nodeType: 'ui_virtual_joystick', name: 'Mobile Move', parentId: 'hud', ...UI.getDefaults('ui_virtual_joystick') };
 const touchButton = { id: 'touch-button', nodeType: 'ui_touch_button', name: 'Mobile Jump', parentId: 'hud', ...UI.getDefaults('ui_touch_button') };
 const objects = [root, door, button, healButton, checkbox, slider, timer, healthBar, player, life, random, joystick, touchButton];
-UI.render(ctx, canvas, objects, { editMode: false, mobileControls: true });
+UI.render(ctx, canvas, objects, { editMode: false });
+assert.equal(UI.handlePointerDown({ pointerId: 20, button: 0, clientX: 80, clientY: 260, preventDefault() {} }, canvas, objects), true, 'default joystick must appear and accept desktop preview pointer input');
+UI.handlePointerUp({ pointerId: 20 });
 assert.ok(calls.some(call => call[0] === 'fillText'), 'UI canvas must draw text elements');
 
 assert.equal(UI.handleClick({ clientX: 25, clientY: 25 }, canvas, objects), true, 'UI button should receive clicks');

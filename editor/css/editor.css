@@ -403,10 +403,13 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 .ui-editor-toolbar button:hover { background:#36576a; border-color:#68a5c2; }
 .ui-editor-toolbar button.mobile-ui-tool { border-color:#287f8c; color:#a9edf0; background:#1c4149; }
 .ui-editor-toolbar button.mobile-ui-tool:hover { background:#245765; border-color:#5bc3ca; }
-.ui-editor-layout { display:grid; grid-template-columns:minmax(0,1fr) 225px; gap:10px; padding:12px; min-height:0; overflow:auto; }
+.ui-editor-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,290px); gap:10px; padding:12px; min-height:0; overflow:auto; }
 .ui-design-wrap { min-width:0; display:flex; flex-direction:column; gap:7px; }
 #uiDesignCanvas { display:block; width:100%; height:auto; background:#151719; border:1px solid #41484e; touch-action:none; cursor:crosshair; }
-.ui-design-sidebar { display:flex; flex-direction:column; gap:8px; min-width:0; padding:9px; background:#25282b; border:1px solid #3b4146; }
+.ui-design-sidebar { display:flex; flex-direction:column; gap:8px; min-width:0; max-height:min(68vh,720px); overflow:auto; padding:9px; background:#25282b; border:1px solid #3b4146; }
+.ui-editor-sidebar-section { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ui-editor-property-section { min-height:180px; border-top:1px solid #3a454c; padding-top:8px; }
+.ui-editor-property-section .ui-dynamic-inspector-fields { max-height:36vh; }
 .ui-design-sidebar .tool-btn { min-height:30px; }
 #props-ui-edit-group { border-top:1px solid #3c3c3c; padding-top:8px; }
 @media (max-width:760px) { .ui-editor-layout { grid-template-columns:1fr; } .ui-design-sidebar { max-height:190px; overflow:auto; } #viewport-toolbar { left:8px; right:8px; justify-content:flex-end; } }

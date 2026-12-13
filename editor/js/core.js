@@ -3200,8 +3200,23 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const trig = checkParticleTrigger(obj, parent);
 
         if (obj.particleMode === 'burst') {
-          if (trig.fired && !obj._wasTriggered) spawnParticles(obj);
-          obj._wasTriggered = trig.fired;
+          const contactTrigger = ['touchWorld', 'touchWall', 'touchWallNamed'].includes(trig.trigger.type);
+          if (trig.fired) {
+            // Emit only on the first contact edge. Keep the latch while contact jitters
+            // around a collider boundary; require a short, stable release before re-arming.
+            if (!obj._wasTriggered) spawnParticles(obj);
+            obj._wasTriggered = true;
+            obj._triggerReleaseTime = 0;
+          } else if (obj._wasTriggered && contactTrigger) {
+            obj._triggerReleaseTime = (obj._triggerReleaseTime || 0) + delta;
+            if (obj._triggerReleaseTime >= 0.12) {
+              obj._wasTriggered = false;
+              obj._triggerReleaseTime = 0;
+            }
+          } else {
+            obj._wasTriggered = false;
+            obj._triggerReleaseTime = 0;
+          }
         } else if (obj.particleMode === 'continuous') {
           let isActive = false;
           if (trig.trigger.type === 'none') {

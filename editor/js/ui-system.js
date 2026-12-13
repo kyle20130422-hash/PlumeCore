@@ -4,7 +4,8 @@
 
   const TYPES = new Set([
     'ui_canvas', 'ui_panel', 'ui_text', 'ui_button', 'ui_timer',
-    'ui_health_bar', 'ui_random_number', 'ui_progress_bar', 'ui_checkbox', 'ui_slider'
+    'ui_health_bar', 'ui_random_number', 'ui_progress_bar', 'ui_checkbox', 'ui_slider',
+    'ui_virtual_joystick', 'ui_touch_button'
   ]);
   let lastLayout = [];
   let editorRootId = null;
@@ -12,6 +13,7 @@
   let editorDrag = null;
   let sliderPointer = null;
   let suppressSliderClick = null;
+  const activeControlPointers = new Map();
 
   const clamp = (value, min, max, fallback) => {
     const n = Number(value);
@@ -55,7 +57,9 @@
       ui_random_number: { x: 20, y: 180, width: 150, height: 30, label: '隨機', min: 1, max: 100, value: 0, rollOnStart: true, autoRoll: false, rollInterval: 1, fontSize: 18, color: '#ffd36a', anchor: 'top-left', zIndex: 10 },
       ui_progress_bar: { x: 20, y: 220, width: 190, height: 18, label: '', value: 35, maxValue: 100, showText: true, fillColor: '#42a5f5', backgroundColor: '#303942', borderColor: '#8b9aa5', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
       ui_checkbox: { x: 20, y: 255, width: 190, height: 28, label: '勾選項目', checked: false, boxSize: 18, fontSize: 15, color: '#ffffff', accentColor: '#39a7e8', anchor: 'top-left', zIndex: 20, eventName: 'UICheckboxChanged' },
-      ui_slider: { x: 20, y: 290, width: 190, height: 24, label: '數值', min: 0, max: 100, value: 50, step: 1, trackColor: '#3b454d', fillColor: '#42a5f5', thumbColor: '#ffffff', showValue: true, anchor: 'top-left', zIndex: 20, eventName: 'UISliderChanged' }
+      ui_slider: { x: 20, y: 290, width: 190, height: 24, label: '數值', min: 0, max: 100, value: 50, step: 1, trackColor: '#3b454d', fillColor: '#42a5f5', thumbColor: '#ffffff', showValue: true, anchor: 'top-left', zIndex: 20, eventName: 'UISliderChanged' },
+      ui_virtual_joystick: { x: 24, y: 24, width: 112, height: 112, anchor: 'bottom-left', opacity: 0.76, deadZone: 0.18, keyLeft: 'A', keyRight: 'D', keyUp: 'W', keyDown: 'S', backgroundColor: '#162b39', borderColor: '#9ac9df', knobColor: '#56b6dc', mobileOnly: true, zIndex: 100 },
+      ui_touch_button: { x: 28, y: 28, width: 76, height: 76, text: 'A', key: 'Space', fontSize: 24, anchor: 'bottom-right', opacity: 0.82, backgroundColor: '#176b9d', pressedColor: '#2c9eac', textColor: '#ffffff', borderColor: '#9ac9df', borderWidth: 2, radius: 38, mobileOnly: true, enabled: true, eventName: 'TouchButton', zIndex: 110 }
     };
     return defaults[type] ? { ...defaults[type] } : {};
   }
@@ -230,6 +234,27 @@
       roundRect(ctx, x, by, size, size, 3); ctx.stroke();
       if (obj.checked) { ctx.fillStyle = obj.accentColor || '#42a5f5'; roundRect(ctx, x + 1, by + 1, size - 2, size - 2, 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + size * .22, by + size * .52); ctx.lineTo(x + size * .43, by + size * .73); ctx.lineTo(x + size * .8, by + size * .27); ctx.stroke(); }
       ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 7, 80, 15)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(obj.label || '', x + size + 8, y + h / 2, Math.max(0, w - size - 8));
+    } else if (obj.nodeType === 'ui_virtual_joystick') {
+      const radius = Math.min(w, h) * 0.46, cx = x + w / 2, cy = y + h / 2;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = obj.backgroundColor || '#162b39'; ctx.fill();
+      ctx.lineWidth = Math.max(1, Number(obj.borderWidth) || 2); ctx.strokeStyle = obj.borderColor || '#9ac9df'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, radius * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(210,235,246,.24)'; ctx.lineWidth = 1; ctx.stroke();
+      const nx = clamp(obj._stickX, -1, 1, 0), ny = clamp(obj._stickY, -1, 1, 0);
+      const knobRadius = radius * 0.4, knobLimit = radius * 0.48;
+      const length = Math.hypot(nx, ny) || 1, factor = Math.min(1, 1 / length);
+      ctx.beginPath(); ctx.arc(cx + nx * knobLimit * factor, cy + ny * knobLimit * factor, knobRadius, 0, Math.PI * 2);
+      ctx.fillStyle = obj.knobColor || '#56b6dc'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+    } else if (obj.nodeType === 'ui_touch_button') {
+      const pressed = Number(obj._touchPressCount) > 0;
+      roundRect(ctx, x, y, w, h, obj.radius ?? Math.min(w, h) / 2);
+      ctx.fillStyle = pressed ? (obj.pressedColor || '#2c9eac') : (obj.backgroundColor || '#176b9d'); ctx.fill();
+      ctx.lineWidth = Math.max(0, Number(obj.borderWidth) || 0);
+      if (ctx.lineWidth > 0) { ctx.strokeStyle = obj.borderColor || '#9ac9df'; ctx.stroke(); }
+      ctx.fillStyle = obj.textColor || '#ffffff'; ctx.font = `700 ${clamp(obj.fontSize, 8, 100, 24)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(obj.text || 'A', x + w / 2, y + h / 2, w - 10);
     } else if (obj.nodeType === 'ui_slider') {
       const min = Number(obj.min) || 0, max = Math.max(min + 0.0001, Number(obj.max) || 100);
       const value = clamp(obj.value, min, max, min), ratio = (value - min) / (max - min);
@@ -262,6 +287,8 @@
       function visit(parent, parentRect) {
         const list = childrenOf(objects, parent.id).sort((a,b) => (Number(a.zIndex)||0) - (Number(b.zIndex)||0));
         for (const obj of list) {
+          const isTouchControl = obj.nodeType === 'ui_virtual_joystick' || obj.nodeType === 'ui_touch_button';
+          if (isTouchControl && !options.editMode && obj.mobileOnly !== false && options.mobileControls !== true && !isTouchDevice()) continue;
           const rect = resolveRect(obj, parentRect);
           drawElement(ctx, obj, rect, objects, !!options.editMode);
           const record = {
@@ -270,7 +297,7 @@
             rootId: root.id, designWidth: designW, designHeight: designH, viewport,
             inputEnabled: root.inputEnabled !== false
           };
-          if (['ui_button','ui_checkbox','ui_slider'].includes(obj.nodeType)) record.interactive = true;
+          if (['ui_button','ui_checkbox','ui_slider','ui_virtual_joystick','ui_touch_button'].includes(obj.nodeType)) record.interactive = true;
           lastLayout.push(record);
           if (obj.nodeType === 'ui_panel') visit(obj, rect);
         }
@@ -306,6 +333,7 @@
     if (!hit) return false;
     const button = findById(objects, hit.id);
     if (!button || button.enabled === false) return true;
+    if (button.nodeType === 'ui_virtual_joystick' || button.nodeType === 'ui_touch_button') return true;
     const localX = toDesignPoint(px, py, hit.viewport || computeViewport(canvas.width, canvas.height, hit.designWidth, hit.designHeight)).x;
     if (button.nodeType === 'ui_checkbox') {
       button.checked = !button.checked;
@@ -357,34 +385,141 @@
     return { hit, localX: point.x };
   }
 
-  function handlePointerDown(event, canvas) {
+  function isTouchDevice() {
+    try {
+      return !!(global.matchMedia?.('(pointer: coarse)')?.matches ||
+        Number(global.navigator?.maxTouchPoints) > 0 || ('ontouchstart' in global));
+    } catch (_) { return false; }
+  }
+
+  function pointerKey(event) { return event?.pointerId == null ? 'mouse' : String(event.pointerId); }
+
+  function eventDesignPoint(event, canvas, record) {
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    return toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
+  }
+
+  function findMobileControlHit(event, canvas) {
+    if (!event || !canvas) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    return [...lastLayout].reverse().find(record => {
+      if (!record.interactive || !record.inputEnabled ||
+          !['ui_virtual_joystick', 'ui_touch_button'].includes(record.nodeType)) return false;
+      const point = toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
+      return point.x >= record.rect.x && point.x <= record.rect.x + record.rect.width &&
+        point.y >= record.rect.y && point.y <= record.rect.y + record.rect.height;
+    }) || null;
+  }
+
+  function setControlKey(key, pressed, source) {
+    if (!key) return;
+    global.PlumeInput?.setVirtualKey?.(key, !!pressed, source);
+  }
+
+  function updateJoystickControl(pointer, event, canvas) {
+    const point = eventDesignPoint(event, canvas, pointer.record);
+    const rect = pointer.record.rect;
+    const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+    const nx = (point.x - cx) / Math.max(1, rect.width * 0.43);
+    const ny = (point.y - cy) / Math.max(1, rect.height * 0.43);
+    let dx = nx, dy = ny;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 1) { dx /= distance; dy /= distance; }
+    pointer.object._stickX = dx;
+    pointer.object._stickY = dy;
+    const deadZone = clamp(pointer.object.deadZone, 0, 0.9, 0.18);
+    const activeX = Math.abs(dx) >= deadZone, activeY = Math.abs(dy) >= deadZone;
+    setControlKey(pointer.object.keyLeft || 'A', activeX && dx < 0, pointer.source);
+    setControlKey(pointer.object.keyRight || 'D', activeX && dx > 0, pointer.source);
+    setControlKey(pointer.object.keyUp || 'W', activeY && dy < 0, pointer.source);
+    setControlKey(pointer.object.keyDown || 'S', activeY && dy > 0, pointer.source);
+    emitEvent(pointer.object.eventName || 'UIJoystickMoved', pointer.object, { x: dx, y: dy, magnitude: Math.min(1, Math.hypot(dx, dy)) });
+    return true;
+  }
+
+  function releaseMobileControl(pointer) {
+    const object = pointer.object;
+    if (pointer.record.nodeType === 'ui_touch_button') {
+      setControlKey(object.key || 'Space', false, pointer.source);
+      object._touchPressCount = Math.max(0, Number(object._touchPressCount) - 1);
+      emitEvent((object.eventName || 'TouchButton') + 'Up', object, { key: object.key || 'Space', pressed: false });
+    } else {
+      [object.keyLeft || 'A', object.keyRight || 'D', object.keyUp || 'W', object.keyDown || 'S']
+        .forEach(key => setControlKey(key, false, pointer.source));
+      object._stickX = 0; object._stickY = 0;
+      emitEvent((object.eventName || 'UIJoystick') + 'End', object, { x: 0, y: 0 });
+    }
+  }
+
+  function clearTouchInput() {
+    for (const pointer of activeControlPointers.values()) releaseMobileControl(pointer);
+    activeControlPointers.clear();
+    if (sliderPointer?.moved) suppressSliderClick = { id: sliderPointer.id, until: Date.now() + 500 };
+    sliderPointer = null;
+    global.PlumeInput?.clearVirtualInputs?.();
+  }
+
+  function handlePointerDown(event, canvas, objects) {
     if (event?.button != null && event.button !== 0) return false;
+    const controlHit = findMobileControlHit(event, canvas);
+    if (controlHit) {
+      const object = findById(objects || [], controlHit.id);
+      if (!object || object.enabled === false) return true;
+      const id = pointerKey(event);
+      const pointer = { id, record: controlHit, object, source: 'ui:' + String(object.id) + ':' + id };
+      activeControlPointers.set(id, pointer);
+      if (controlHit.nodeType === 'ui_touch_button') {
+        object._touchPressCount = Math.max(0, Number(object._touchPressCount) || 0) + 1;
+        setControlKey(object.key || 'Space', true, pointer.source);
+        emitEvent((object.eventName || 'TouchButton') + 'Down', object, { key: object.key || 'Space', pressed: true });
+      } else updateJoystickControl(pointer, event, canvas);
+      event.preventDefault?.();
+      return true;
+    }
     const result = getPointerHit(event, canvas);
     if (!result) return false;
-    sliderPointer = { id: result.hit.id, moved: false, canvas };
+    sliderPointer = { id: pointerKey(event), objectId: result.hit.id, moved: false, canvas };
     suppressSliderClick = null;
+    event.preventDefault?.();
     return true;
   }
 
   function handlePointerMove(event, canvas, objects) {
-    if (!sliderPointer) return false;
-    const item = lastLayout.find(record => String(record.id) === String(sliderPointer.id));
-    const slider = findById(objects || [], sliderPointer.id);
+    const id = pointerKey(event);
+    const control = activeControlPointers.get(id);
+    if (control) return updateJoystickControl(control, event, canvas);
+    if (!sliderPointer || String(sliderPointer.id) !== id) return false;
+    const item = lastLayout.find(record => String(record.id) === String(sliderPointer.objectId));
+    const slider = findById(objects || [], sliderPointer.objectId);
     if (!item || !slider || slider.nodeType !== 'ui_slider') { sliderPointer = null; return false; }
-    const bounds = canvas.getBoundingClientRect();
-    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
-    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
-    const localX = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight)).x;
-    const changed = applySliderValue(slider, localX, item.rect);
+    const point = eventDesignPoint(event, canvas, item);
+    const changed = applySliderValue(slider, point.x, item.rect);
     sliderPointer.moved = true;
     if (changed && typeof global.markProjectDirty === 'function' && !global.__plumeIsPlaying?.()) global.markProjectDirty();
     return changed;
   }
 
-  function handlePointerUp() {
-    if (sliderPointer?.moved) suppressSliderClick = { id: sliderPointer.id, until: Date.now() + 500 };
-    sliderPointer = null;
+  function handlePointerUp(event) {
+    const id = pointerKey(event);
+    const control = activeControlPointers.get(id);
+    if (control) {
+      releaseMobileControl(control);
+      activeControlPointers.delete(id);
+      return true;
+    }
+    if (sliderPointer && String(sliderPointer.id) === id) {
+      if (sliderPointer.moved) suppressSliderClick = { id: sliderPointer.objectId, until: Date.now() + 500 };
+      sliderPointer = null;
+      return true;
+    }
+    return false;
   }
+
+  function handlePointerCancel(event) { return handlePointerUp(event); }
 
   function getEditorFields(type) {
     const common = [['zIndex','顯示層級','number']];
@@ -398,13 +533,15 @@
       ui_random_number: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['rollOnStart','開始時抽取','checkbox'],['autoRoll','自動重抽','checkbox'],['rollInterval','重抽間隔','number'],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
       ui_progress_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['value','目前數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','填充色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
       ui_checkbox: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','文字','text'],['checked','預設勾選','checkbox'],['boxSize','勾選框大小','number'],['fontSize','字體大小','number'],['color','文字顏色','color'],['accentColor','勾選顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
-      ui_slider: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['value','目前數值','number'],['step','每次變化','number'],['showValue','顯示數值','checkbox'],['trackColor','軌道顏色','color'],['fillColor','填充顏色','color'],['thumbColor','滑塊顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']]
+      ui_slider: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['value','目前數值','number'],['step','每次變化','number'],['showValue','顯示數值','checkbox'],['trackColor','軌道顏色','color'],['fillColor','填充顏色','color'],['thumbColor','滑塊顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
+      ui_virtual_joystick: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['deadZone','死區比例','number'],['keyLeft','左移按鍵','text'],['keyRight','右移按鍵','text'],['keyUp','上移按鍵','text'],['keyDown','下移按鍵','text'],['backgroundColor','底盤顏色','color'],['borderColor','邊框顏色','color'],['knobColor','搖桿顏色','color'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示','checkbox'],['visible','顯示','checkbox']],
+      ui_touch_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['key','輸出按鍵','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕顏色','color'],['pressedColor','按下顏色','color'],['textColor','文字顏色','color'],['borderColor','邊框顏色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-right','bottom-left','bottom-right','center']],['mobileOnly','僅觸控裝置顯示','checkbox'],['enabled','啟用','checkbox'],['eventName','事件名稱前綴','text'],['visible','顯示','checkbox']]
     };
     return schemas[type] ? [...schemas[type], ...(type === 'ui_canvas' ? [] : common)] : [];
   }
 
   function fieldNumberRules(key) {
-    if (['opacity'].includes(key)) return { min:0, max:1, step:0.01 };
+    if (['opacity','deadZone'].includes(key)) return { min:0, max:1, step:0.01 };
     if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) return { min:1, max:10000, step:1 };
     if (['borderWidth','radius'].includes(key)) return { min:0, max:500, step:0.5 };
     if (['zIndex'].includes(key)) return { step:1 };
@@ -491,7 +628,7 @@
   function addEditorElement(type) {
     const root = findById(editorObjects(), editorRootId); if (!root) return;
     const defaults = getDefaults(type);
-    const label = ({ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿'})[type] || type;
+    const label = ({ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'})[type] || type;
     const obj = global.createNewObject?.(root.id,type,label,defaults.x||0,defaults.y||0,defaults.width||120,defaults.height||30,'#ffffff');
     if (obj) { Object.assign(obj, defaults); editorSelectedId = obj.id; global.selectGameObject?.(obj.id); global.markProjectDirty?.(); renderEditor(); }
   }
@@ -553,7 +690,7 @@
 
   global.PlumeUISystem = Object.freeze({
     types: [...TYPES], isUIObject, isUIElement, getDefaults, getEditorFields,
-    tick, render, handleClick, handlePointerDown, handlePointerMove, handlePointerUp, resetForPlay, rollRandom, resetTimer, computeViewport,
+    tick, render, handleClick, handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel, clearTouchInput, resetForPlay, rollRandom, resetTimer, computeViewport,
     openEditor, closeEditor, addEditorElement, renderEditor, renderInspector, focusSelectedInInspector, bindEditor
   });
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', bindEditor);

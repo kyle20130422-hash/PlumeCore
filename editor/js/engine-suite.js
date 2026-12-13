@@ -28,7 +28,7 @@
     busVolumes: { master: 1, music: 0.75, sfx: 1 },
     events: new Map(),
     stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, droppedSimulationTime: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
-    ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null, collisionPreview: { layerA: 'Player', layerB: 'Enemy', maskA: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'], maskB: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'] } },
+    ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null, collisionPreview: { objectA: '', objectB: '', layerA: 'Player', layerB: 'Enemy', maskA: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'], maskB: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'] } },
     installed: false
   };
 
@@ -1237,6 +1237,7 @@
       '#plume-engine-suite .pc-collision-preview label{display:flex;flex-direction:column;gap:5px}',
       '#plume-engine-suite .pc-collision-preview select{width:100%}',
       '#plume-engine-suite .pc-preview-mask-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 12px}',
+      '#plume-engine-suite .pc-preview-side{display:flex;flex-direction:column;gap:8px;min-width:0}',
       '#plume-engine-suite .pc-preview-mask{display:flex!important;flex-direction:row!important;align-items:center;gap:5px!important;padding:5px;background:#17242b;border:1px solid #2c424d;border-radius:2px;font-size:9px!important}',
       '#plume-engine-suite .pc-preview-mask input{margin:0;accent-color:#5bc6ad}',
       '#plume-engine-suite .pc-preview-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}',
@@ -1432,20 +1433,60 @@
     return '<h2>2D 物理工作區</h2><p>v12 加入可設定質量、重力倍率、阻尼、摩擦力與彈性係數的剛體。既有 gravity／jump／WASD 組件仍可照常使用；剛體可與既有碰撞箱及 Tilemap 碰撞一起運作。</p><div class="pc-note">目前選取：' + escapeHtml(object ? object.name : '尚未選取物件') + '</div><div class="pc-field-grid"><label>世界重力 X<input data-setting="gravityX" type="number" step="10" value="' + state.settings.physics.gravityX + '"></label><label>世界重力 Y<input data-setting="gravityY" type="number" step="10" value="' + state.settings.physics.gravityY + '"></label><label>最大速度<input data-setting="maxVelocity" type="number" min="100" max="10000" step="50" value="' + state.settings.physics.maxVelocity + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-physics">套用物理世界</button><button class="pc-action" data-action="add-rigidbody" ' + (object && !body ? '' : 'disabled') + '>＋ 加入 2D 剛體</button><button class="pc-action" data-action="add-box-collider" ' + (object && !collider ? '' : 'disabled') + '>＋ 加入盒狀碰撞體</button></div>' + (body ? '<div class="pc-field-grid"><label>剛體類型<select id="pc-body-type"><option value="dynamic"' + (body.bodyType === 'dynamic' ? ' selected' : '') + '>動態</option><option value="static"' + (body.bodyType === 'static' ? ' selected' : '') + '>靜態</option><option value="kinematic"' + (body.bodyType === 'kinematic' ? ' selected' : '') + '>運動學</option></select></label><label>質量<input id="pc-body-mass" type="number" min="0.01" step="0.1" value="' + body.mass + '"></label><label>重力倍率<input id="pc-body-gravity" type="number" min="-20" max="20" step="0.1" value="' + body.gravityScale + '"></label><label>阻尼<input id="pc-body-drag" type="number" min="0" max="1" step="0.01" value="' + body.drag + '"></label><label>摩擦力<input id="pc-body-friction" type="number" min="0" max="1" step="0.01" value="' + body.friction + '"></label><label>彈性<input id="pc-body-restitution" type="number" min="0" max="1" step="0.01" value="' + body.restitution + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-body">儲存剛體</button></div>' : '<div class="pc-empty">選取一個場景物件，再加入剛體與碰撞體。</div>') + '<div class="pc-note">物理核心為固定 Delta 的 2D 離散剛體／AABB 碰撞工作流，不是 Box2D 或連續碰撞偵測。高速物件仍應使用較小速度、較大碰撞體或自訂腳本限制位移。</div>';
   }
 
+  function getCollisionPreviewTargets() {
+    const objects = getObjects();
+    const validTypes = new Set(['wall_collider', 'char_collider', 'box_collider', 'trigger_area']);
+    return objects.filter(item => item && (
+      item.nodeType === 'tilemap' || validTypes.has(item.nodeType) ||
+      (item.collisionLayer != null || item.collisionMask != null)
+    )).map(item => {
+      const parent = item.parentId == null ? null : objects.find(object => String(object.id) === String(item.parentId));
+      const owner = parent || item;
+      const typeLabel = item.nodeType === 'tilemap' ? 'Tilemap' :
+        item.nodeType === 'trigger_area' ? 'Trigger Area' :
+        item.nodeType === 'wall_collider' ? '碰撞箱' :
+        item.nodeType === 'char_collider' ? '角色碰撞箱' :
+        item.nodeType === 'box_collider' ? '盒狀碰撞體' : '碰撞資料';
+      return {
+        id: String(item.id),
+        label: String(owner.name || '未命名物件') + ' / ' + String(item.name || typeLabel) + ' · ' + typeLabel,
+        item
+      };
+    });
+  }
+
   function renderCollisionPreview(filter, layers) {
     const preview = state.ui.collisionPreview || (state.ui.collisionPreview = {
-      layerA: 'Player', layerB: 'Enemy', maskA: [...filter.ALL_MASK], maskB: [...filter.ALL_MASK]
+      objectA: '', objectB: '', layerA: 'Player', layerB: 'Enemy',
+      maskA: [...filter.ALL_MASK], maskB: [...filter.ALL_MASK]
     });
+    const targets = getCollisionPreviewTargets();
+    const targetA = targets.find(target => target.id === String(preview.objectA)) || null;
+    const targetB = targets.find(target => target.id === String(preview.objectB)) || null;
+    const layerA = targetA ? filter.layerOf(targetA.item) : filter.normalizeLayer(preview.layerA);
+    const layerB = targetB ? filter.layerOf(targetB.item) : filter.normalizeLayer(preview.layerB);
+    const maskA = targetA ? filter.maskOf(targetA.item) : filter.normalizeMask(preview.maskA);
+    const maskB = targetB ? filter.maskOf(targetB.item) : filter.normalizeMask(preview.maskB);
+    const result = targetA && targetB
+      ? filter.inspectPair(targetA.item, targetB.item)
+      : filter.inspectLayers(layerA, layerB, maskA, maskB);
     const layerOptions = selected => layers.map(layer =>
       '<option value="' + escapeHtml(layer.id) + '"' + (selected === layer.id ? ' selected' : '') + '>' +
       escapeHtml(layer.label + ' · ' + layer.id) + '</option>'
+    ).join('');
+    const objectOptions = selected => '<option value="">手動測試（不指定場景物件）</option>' + targets.map(target =>
+      '<option value="' + escapeHtml(target.id) + '"' + (selected === target.id ? ' selected' : '') + '>' + escapeHtml(target.label) + '</option>'
     ).join('');
     const maskOptions = (side, selected) => layers.map(layer =>
       '<label class="pc-preview-mask"><input type="checkbox" data-collision-preview-mask="' + side + '" value="' +
       escapeHtml(layer.id) + '"' + (selected.includes(layer.id) ? ' checked' : '') + '>' +
       '<span>' + escapeHtml(layer.label) + '</span></label>'
     ).join('');
-    const result = filter.inspectLayers(preview.layerA, preview.layerB, preview.maskA, preview.maskB);
+    const manualSide = (side, target, layer, mask) => target
+      ? '<div class="pc-note">使用場景真實設定：<b>' + escapeHtml(target.label) + '</b><br>Layer：' +
+        escapeHtml(layer) + '<br>Mask：' + escapeHtml(mask.map(id => layers.find(item => item.id === id)?.label || id).join('、') || '（空白）') + '</div>'
+      : '<label>測試物件 ' + side.toUpperCase() + ' 的 Layer<select data-collision-preview-layer="' + side + '">' + layerOptions(layer) + '</select></label>' +
+        '<div><b>物件 ' + side.toUpperCase() + ' 的 Collision Mask</b><div class="pc-preview-mask-grid">' + maskOptions(side, mask) + '</div></div>';
     const status = value => value ? '允許' : '阻擋';
     const blockerText = {
       matrix: '專案碰撞矩陣已關閉這組圖層配對。',
@@ -1457,13 +1498,13 @@
       : '<li>全域矩陣與雙方 Collision Mask 均允許這組配對。</li>';
     return '<section class="pc-collision-preview">' +
       '<h3>即時碰撞關係預覽</h3>' +
-      '<p>選擇兩個 Layer，並分別調整假設物件 A／B 的 Mask。這裡只做規則試算，不會修改場景或實際碰撞體。</p>' +
+      '<p>可直接選取場景中的 Tilemap、碰撞箱或 Trigger Area；也能改用手動測試。選取真實物件只讀取設定，不會更動原物件。</p>' +
       '<div class="pc-collision-preview-grid">' +
-      '<label>測試物件 A 的 Layer<select data-collision-preview-layer="a">' + layerOptions(preview.layerA) + '</select></label>' +
-      '<label>測試物件 B 的 Layer<select data-collision-preview-layer="b">' + layerOptions(preview.layerB) + '</select></label>' +
+      '<label>場景物件 A<select data-collision-preview-object="a">' + objectOptions(preview.objectA) + '</select></label>' +
+      '<label>場景物件 B<select data-collision-preview-object="b">' + objectOptions(preview.objectB) + '</select></label>' +
       '</div>' +
-      '<div class="pc-collision-preview-grid"><div><b>物件 A 的 Collision Mask</b><div class="pc-preview-mask-grid">' + maskOptions('a', preview.maskA) + '</div></div>' +
-      '<div><b>物件 B 的 Collision Mask</b><div class="pc-preview-mask-grid">' + maskOptions('b', preview.maskB) + '</div></div></div>' +
+      '<div class="pc-collision-preview-grid"><div class="pc-preview-side">' + manualSide('a', targetA, layerA, maskA) + '</div>' +
+      '<div class="pc-preview-side">' + manualSide('b', targetB, layerB, maskB) + '</div></div>' +
       '<div class="pc-preview-checks">' +
       '<div class="pc-preview-check">全域矩陣<strong>' + status(result.allowedByMatrix) + '</strong></div>' +
       '<div class="pc-preview-check">A Mask → B Layer<strong>' + status(result.allowedByMaskA) + '</strong></div>' +
@@ -1857,6 +1898,12 @@
     if (event.target.id === 'pc-asset-input') {
       importFiles(event.target.files).then(() => { event.target.value = ''; renderTab(); }).catch(error => alert(error.message));
     }
+    if (event.target.matches('[data-collision-preview-object]')) {
+      const side = event.target.dataset.collisionPreviewObject;
+      if (side === 'a' || side === 'b') state.ui.collisionPreview['object' + side.toUpperCase()] = event.target.value;
+      renderTab();
+      return;
+    }
     if (event.target.matches('[data-collision-preview-layer]')) {
       const side = event.target.dataset.collisionPreviewLayer;
       if (side === 'a' || side === 'b') state.ui.collisionPreview['layer' + side.toUpperCase()] = event.target.value;
@@ -1950,6 +1997,7 @@
     addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
     createPrefab, instantiatePrefab, removePrefab, getPrefabs,
     getActionMap, setActionBinding, removeActionBinding,
+    getCollisionPreviewTargets,
     serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations,
     playAudio, playMusic, stopAudio, stopMusic, stopAllAudio, setBusVolume,
     setPhysicsSettings, setCollisionMatrix, setCollisionPair, setCollisionPreset,

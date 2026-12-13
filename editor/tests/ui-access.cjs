@@ -9,4 +9,6 @@ assert.match(html,/<div class="prop-group" id="props-ui-edit-group"/,'UI inspect
 assert.match(html,/<div id="uiDynamicInspectorFields"/,'dynamic UI inspector fields host exists');
 assert.ok(ui.includes('function renderInspector(obj)'), 'UI properties must be rendered into the right Inspector');
 assert.ok(ui.includes('renderInspector, focusSelectedInInspector'), 'dynamic UI inspector renderer is exposed to core');
+assert.ok(html.includes("addEditorElement('ui_virtual_joystick')"),'UI designer must expose the virtual joystick tool');
+assert.ok(html.includes("addEditorElement('ui_touch_button')"),'UI designer must expose the touch button tool');
 console.log('PASS: UI 編輯器入口、UI Inspector、UI 畫布與全部 UI 元件均可從介面存取。');

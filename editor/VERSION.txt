@@ -1,4 +1,4 @@
-PlumeCore2D 12.5.10
+PlumeCore2D 12.5.11
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。
@@ -20,3 +20,6 @@ isTrigger 感應碰撞：標記為 isTrigger 的碰撞組件會執行重疊偵�
 專案級碰撞矩陣：引擎工作區新增 8×8 Layer 碰撞矩陣，支援全部允許、平台跳躍、PvE、俯視角、全部停用預設；點擊任一格會同步更新對稱格，矩陣與物理設定一起保存至 Engine Suite 專案資料。全域矩陣與各碰撞體 Collision Mask 共同決定是否產生接觸；舊專案沒有矩陣時全部預設允許。
 
 碰撞矩陣即時預覽：可分別選擇測試 A／B 的 Layer 與 Collision Mask；立即顯示專案矩陣、A Mask→B Layer、B Mask→A Layer 三項判定，最終輸出允許或忽略及明確阻擋原因。預覽為唯讀試算，不會修改場景物件、矩陣或碰撞體。
+
+碰撞預覽實體選擇：碰撞矩陣可直接選取場景中的 Tilemap、碰撞箱、角色碰撞箱、盒狀碰撞體、Trigger Area 與帶有碰撞資料的物件；選取後唯讀讀取真實 Layer／Mask 並依同一套碰撞規則顯示判定。
+手機觸控 UI：UI 細部編輯器新增虛擬搖桿與觸控按鈕。搖桿可自訂四方向輸出按鍵及死區；按鈕可輸出 Space、E、Q 等按鍵。預設僅觸控裝置顯示，編輯器可預覽及設定；支援多指同時按住、按鍵來源計數、PointerUp／Cancel、視窗失焦及停止遊戲時清除輸入，並共用既有鍵盤、WASD、Jump、Skill 與命令系統。

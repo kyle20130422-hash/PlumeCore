@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.5.10';
+    const ENGINE_VERSION = '12.5.11';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -127,6 +127,79 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     const physicsDebugCandidatePairs = new Map();
     const physicsDebugContactPairs = new Map();
     const keys = {};
+    const physicalKeyStates = new Set();
+    const virtualKeySources = new Map();
+    function normalizeInputKey(key) {
+      const raw = String(key ?? '');
+      if (raw === ' ') return ' ';
+      const value = raw.trim();
+      if (!value) return '';
+      if (value.toLowerCase() === 'space') return ' ';
+      if (/^key[a-z]$/i.test(value)) return value.slice(3).toLowerCase();
+      return value.toLowerCase();
+    }
+    function inputKeyAliases(key) {
+      const normalized = normalizeInputKey(key);
+      if (!normalized) return [];
+      const aliases = [normalized, normalized.toUpperCase()];
+      if (normalized === ' ') aliases.push('Space', 'space');
+      else if (normalized.startsWith('arrow')) {
+        const direction = normalized.slice(5);
+        aliases.push('Arrow' + direction.charAt(0).toUpperCase() + direction.slice(1));
+      } else if (/^[a-z]$/.test(normalized)) aliases.push('Key' + normalized.toUpperCase());
+      else if (normalized === 'shift') aliases.push('Shift');
+      else if (normalized === 'control') aliases.push('Control');
+      else if (normalized === 'alt') aliases.push('Alt');
+      return [...new Set(aliases)];
+    }
+    function refreshInputKey(key) {
+      const normalized = normalizeInputKey(key);
+      if (!normalized) return;
+      const pressed = physicalKeyStates.has(normalized) || !!virtualKeySources.get(normalized)?.size;
+      inputKeyAliases(normalized).forEach(alias => { keys[alias] = pressed; });
+    }
+    function setPhysicalInput(event, pressed) {
+      [event?.key, event?.code].filter(Boolean).forEach(key => {
+        keys[String(key)] = !!pressed;
+        const normalized = normalizeInputKey(key);
+        if (!normalized) return;
+        if (pressed) physicalKeyStates.add(normalized);
+        else physicalKeyStates.delete(normalized);
+        refreshInputKey(normalized);
+      });
+    }
+    function setVirtualInput(key, pressed, sourceId = 'touch') {
+      const normalized = normalizeInputKey(key);
+      if (!normalized) return false;
+      let sources = virtualKeySources.get(normalized);
+      if (!sources) { sources = new Set(); virtualKeySources.set(normalized, sources); }
+      const source = String(sourceId || 'touch');
+      if (pressed) sources.add(source);
+      else sources.delete(source);
+      if (!sources.size) virtualKeySources.delete(normalized);
+      refreshInputKey(normalized);
+      return true;
+    }
+    function clearVirtualInputSource(sourceId) {
+      const source = String(sourceId || 'touch');
+      for (const [key, sources] of virtualKeySources) {
+        sources.delete(source);
+        if (!sources.size) virtualKeySources.delete(key);
+        refreshInputKey(key);
+      }
+    }
+    function clearVirtualInputs() {
+      const all = [...virtualKeySources.keys()];
+      virtualKeySources.clear();
+      all.forEach(refreshInputKey);
+    }
+    window.PlumeInput = Object.freeze({
+      setVirtualKey: setVirtualInput,
+      clearVirtualSource: clearVirtualInputSource,
+      clearVirtualInputs,
+      isPressed: key => !!keys[key] || !!keys[String(key).toLowerCase()] || !!keys[String(key).toUpperCase()],
+      getPressedKeys: () => [...new Set([...physicalKeyStates, ...virtualKeySources.keys()])]
+    });
 
     let cameraX = 0, cameraY = 0;
     let cameraZoom = 1.0;
@@ -1082,14 +1155,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     window.addEventListener('keydown', e => {
       if (isGameMode) {
-        keys[e.key] = true; keys[e.code] = true;
+        setPhysicalInput(e, true);
         if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault();
         }
         return;
       }
 
-      keys[e.key] = true; keys[e.code] = true; keys[String(e.key).toLowerCase()] = true; keys[String(e.key).toUpperCase()] = true;
+      setPhysicalInput(e, true);
       if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         const target = e.target;
         if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') e.preventDefault();
@@ -1140,9 +1213,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
     });
     window.addEventListener('keyup', e => {
-      keys[e.key] = false; keys[e.code] = false; keys[String(e.key).toLowerCase()] = false; keys[String(e.key).toUpperCase()] = false;
+      setPhysicalInput(e, false);
       if (isGameMode) return;
     });
+    const clearTouchInputs = () => { window.PlumeUISystem?.clearTouchInput?.(); clearVirtualInputs(); };
+    window.addEventListener('blur', clearTouchInputs);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTouchInputs(); });
     window.addEventListener('mousedown', e => { if (e.button === 0) keys.MouseLeft = true; if (e.button === 2) keys.MouseRight = true; });
     window.addEventListener('mouseup', e => { if (e.button === 0) keys.MouseLeft = false; if (e.button === 2) keys.MouseRight = false; });
 
@@ -2973,17 +3049,21 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
     });
 
-    canvas.addEventListener('mousedown', e => {
-      if (!isPlaying || !window.PlumeUISystem) return;
+    canvas.addEventListener('pointerdown', e => {
+      if ((!isPlaying && !isGameMode) || !window.PlumeUISystem) return;
       const objects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
-      window.PlumeUISystem.handlePointerDown(e, canvas, objects);
+      if (window.PlumeUISystem.handlePointerDown(e, canvas, objects)) {
+        e.preventDefault();
+        try { canvas.setPointerCapture?.(e.pointerId); } catch (_) {}
+      }
     });
-    window.addEventListener('mousemove', e => {
-      if (!isPlaying || !window.PlumeUISystem) return;
+    window.addEventListener('pointermove', e => {
+      if ((!isPlaying && !isGameMode) || !window.PlumeUISystem) return;
       const objects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
       if (window.PlumeUISystem.handlePointerMove(e, canvas, objects)) renderScene();
     });
-    window.addEventListener('mouseup', () => window.PlumeUISystem?.handlePointerUp());
+    window.addEventListener('pointerup', e => window.PlumeUISystem?.handlePointerUp(e));
+    window.addEventListener('pointercancel', e => window.PlumeUISystem?.handlePointerCancel?.(e));
 
     function toggleGrid() {
       showGrid = !showGrid;
@@ -4267,7 +4347,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.PlumeWorldStreaming?.resetRuntime?.();
         window.PlumeEngineSuite?.onPlayStart?.(gameObjects);
         cameraZoom = gameCameraZoom;
-        if (window.PlumeUISystem) PlumeUISystem.resetForPlay(gameObjects);
+        if (window.PlumeUISystem) { PlumeUISystem.clearTouchInput?.(); PlumeUISystem.resetForPlay(gameObjects); }
         PlumeCommands.reset(); PlumeLowCode.reset();
         gameObjects.filter(obj => !obj.__runtimeGenerated).forEach(obj => compileScript(obj));
         invokeAllScriptHooks('onStart', 0);
@@ -4322,6 +4402,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         animationId = requestAnimationFrame(loop);
 
       } else {
+        window.PlumeUISystem?.clearTouchInput?.();
+        clearVirtualInputs();
         btn.textContent = "▶ Play (播放遊戲)";
         btn.className = "btn-play";
         if (animationId) cancelAnimationFrame(animationId);

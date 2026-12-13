@@ -3,11 +3,20 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const dispatched = [];
+const virtualKeySources = new Map();
 const window = {
   RoomSystem: { visible: () => true },
   dispatchEvent(event) { dispatched.push(event); },
   markProjectDirty() {},
-  __plumeIsPlaying: () => true
+  __plumeIsPlaying: () => true,
+  PlumeInput: {
+    setVirtualKey(key, pressed, source) {
+      const sources = virtualKeySources.get(String(key)) || new Set();
+      if (pressed) sources.add(String(source)); else sources.delete(String(source));
+      if (sources.size) virtualKeySources.set(String(key), sources); else virtualKeySources.delete(String(key));
+    },
+    clearVirtualInputs() { virtualKeySources.clear(); }
+  }
 };
 class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
 const context = { window, CustomEvent, Math, Number, Object, String, Array, Set, Date, document: undefined };
@@ -16,6 +25,10 @@ vm.runInContext(fs.readFileSync(__dirname + '/../js/ui-system.js', 'utf8'), cont
 const UI = window.PlumeUISystem;
 assert.ok(UI.types.includes('ui_button') && UI.types.includes('ui_timer') && UI.types.includes('ui_health_bar') && UI.types.includes('ui_random_number'), 'required UI types must be registered');
 assert.ok(UI.types.includes('ui_checkbox') && UI.types.includes('ui_slider'), 'checkbox and slider UI types must be registered');
+assert.ok(UI.types.includes('ui_virtual_joystick') && UI.types.includes('ui_touch_button'), 'mobile joystick and touch button UI types must be registered');
+assert.equal(UI.getDefaults('ui_virtual_joystick').keyLeft, 'A', 'virtual joystick must map its default left direction to A');
+assert.equal(UI.getDefaults('ui_touch_button').key, 'Space', 'touch button must output a configurable key');
+assert.ok(UI.getEditorFields('ui_virtual_joystick').some(([key]) => key === 'deadZone'), 'joystick Inspector must expose its dead zone');
 assert.equal(UI.getDefaults('ui_button').actionValue, 1, 'button action value default must exist');
 assert.ok(UI.getEditorFields('ui_slider').some(([key]) => key === 'step'), 'slider Inspector must expose step');
 
@@ -40,8 +53,10 @@ const healthBar = { id: 'hpbar', nodeType: 'ui_health_bar', name: 'HP Bar', pare
 const player = { id: 'player', nodeType: 'rect', name: 'Player', visible: true, x: 0, y: 0, width: 20, height: 20 };
 const life = { id: 'life', nodeType: 'life', name: '生命', parentId: 'player', maxHP: 100, currentHP: 42 };
 const random = { id: 'random', nodeType: 'ui_random_number', name: 'RNG', parentId: 'hud', min: 2, max: 8, rollOnStart: true, autoRoll: false };
-const objects = [root, door, button, healButton, checkbox, slider, timer, healthBar, player, life, random];
-UI.render(ctx, canvas, objects, { editMode: false });
+const joystick = { id: 'joystick', nodeType: 'ui_virtual_joystick', name: 'Mobile Move', parentId: 'hud', ...UI.getDefaults('ui_virtual_joystick') };
+const touchButton = { id: 'touch-button', nodeType: 'ui_touch_button', name: 'Mobile Jump', parentId: 'hud', ...UI.getDefaults('ui_touch_button') };
+const objects = [root, door, button, healButton, checkbox, slider, timer, healthBar, player, life, random, joystick, touchButton];
+UI.render(ctx, canvas, objects, { editMode: false, mobileControls: true });
 assert.ok(calls.some(call => call[0] === 'fillText'), 'UI canvas must draw text elements');
 
 assert.equal(UI.handleClick({ clientX: 25, clientY: 25 }, canvas, objects), true, 'UI button should receive clicks');
@@ -60,6 +75,24 @@ UI.handleClick({ clientX: 160, clientY: 120 }, canvas, objects);
 assert.equal(slider.value, 75, 'post-drag click must not alter the slider twice');
 assert.ok(dispatched.some(event => event.detail?.name === 'UICheckboxChanged'), 'checkbox should publish its UI event');
 assert.ok(dispatched.some(event => event.detail?.name === 'UISliderChanged'), 'slider should publish its UI event');
+
+// 虛擬搖桿持續輸出方向按鍵，移動到另一側後會正確切換，放開則清除。
+assert.equal(UI.handlePointerDown({ pointerId: 21, button: 0, clientX: 104, clientY: 260, preventDefault() {} }, canvas, objects), true, 'virtual joystick should capture touch pointer');
+assert.ok(virtualKeySources.has('D'), 'joystick right direction must hold D');
+assert.equal(UI.handlePointerMove({ pointerId: 21, clientX: 56, clientY: 260 }, canvas, objects), true, 'joystick pointer move should update directional input');
+assert.ok(virtualKeySources.has('A') && !virtualKeySources.has('D'), 'joystick direction change must release the previous key and press the new key');
+assert.equal(UI.handlePointerUp({ pointerId: 21 }), true, 'joystick pointer up should be handled');
+assert.equal(virtualKeySources.has('A'), false, 'joystick must release keys when the finger is lifted');
+
+// 觸控按鈕按住輸出 Space，放開會立即歸還按鍵狀態。
+assert.equal(UI.handlePointerDown({ pointerId: 22, button: 0, clientX: 454, clientY: 274, preventDefault() {} }, canvas, objects), true, 'touch button should capture pointer');
+assert.ok(virtualKeySources.has('Space'), 'touch button must hold its configured key');
+assert.equal(touchButton._touchPressCount, 1, 'touch button should render a pressed state while held');
+assert.equal(UI.handlePointerUp({ pointerId: 22 }), true, 'touch button pointer up should be handled');
+assert.equal(virtualKeySources.has('Space'), false, 'touch button must release its key on pointer up');
+assert.equal(touchButton._touchPressCount, 0, 'touch button pressed state should reset on release');
+assert.ok(dispatched.some(event => event.detail?.name === 'TouchButtonDown'), 'touch button should publish a pressed event');
+assert.ok(dispatched.some(event => event.detail?.name === 'TouchButtonUp'), 'touch button should publish a released event');
 
 UI.resetForPlay(objects);
 const before = timer._timerRemaining;
@@ -88,4 +121,4 @@ assert.equal(wideDoor.visible, false, 'letterboxed UI click should map back to t
 // Health-bar rendering resolves the target object and its attached life component.
 UI.render(ctx, canvas, objects, { editMode: false });
 assert.ok(calls.some(call => call[0] === 'fillRect' || call[0] === 'fillText'), 'health bar must render through the runtime UI pass');
-console.log('PASS: UI Canvas、互動、等比例縮放、寬螢幕點擊映射、計時器、血條、隨機數字、勾選框與滑桿。');
+console.log('PASS: UI Canvas、桌面互動、等比例縮放、計時器、血條、隨機數字、勾選框、滑桿、虛擬搖桿與多指觸控按鈕。');

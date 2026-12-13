@@ -337,6 +337,8 @@
             object._touchingWall = true;
             if (!object._touchingWallNames) object._touchingWallNames = new Set();
             object._touchingWallNames.add(map.name + ' Tilemap');
+            if (!(object._touchingWallContacts instanceof Map)) object._touchingWallContacts = new Map();
+            object._touchingWallContacts.set(String(map.id), String(map.name || 'Tilemap') + ' Tilemap');
             contacts++;
           }
         }

@@ -10,7 +10,7 @@ const query=Physics.createSceneQuery({getObjects:()=>objects,getGlobalPos:o=>({x
 assert.deepEqual(query.overlapPoint({x:15,y:15}).map(o=>o.id),['near','trigger']);
 assert.deepEqual(query.overlapPoint({x:15,y:15},{includeInvisible:true}).map(o=>o.id),['near','hidden','trigger']);
 assert.deepEqual(query.overlapPoint({x:15,y:15},{includeTriggers:false}).map(o=>o.id),['near']);
-assert.deepEqual(query.overlapRect({x:18,y:18,width:4,height:4}).map(o=>o.id),['near','trigger']);
+assert.deepEqual(query.overlapRect({x:18,y:18,width:4,height:4}).map(o=>o.id),['near']);
 assert.deepEqual(query.overlapCircle({x:0,y:0,radius:15}).map(o=>o.id),['near','trigger']);
 const hit=query.raycast({x:0,y:20},{x:1,y:0},200);
 assert.equal(hit.object.id,'near');

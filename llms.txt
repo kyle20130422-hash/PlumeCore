@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.45.
+- PlumeCore Web: 1.4.46.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.5.6. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.5.7. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -173,10 +173,16 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - Set a particle component to `continuous` mode and leave `particleTrigger` empty to emit continuously from Play start. A blank trigger is intentional and is preserved by the Inspector.
 - `particleInterval` is the time in seconds between emission batches; `particleCount` controls particles per batch; `particleLifetime` controls how long each particle remains alive.
 
-### Burst particle contact trigger (12.5.6)
+### Burst particle contact trigger (12.5.7)
 - Burst-mode contact triggers (`[Touch]`, `[Touch the wall]`, `[Touch the wall(Name)]`) use collider-entry events, not a continuously true touching flag. Entering a new wall collider emits once even while the player remains grounded; staying on the same collider does not repeat, and leaving then re-entering emits again. Standard colliders, Tilemaps, and world boundaries provide stable contact identities.
 - The Sweep-and-Prune broadphase uses the actual SAT polygon AABB instead of the parent rectangle, so custom or detail collider shapes extending beyond the parent object's width/height are not discarded before SAT.
 
-### Physics Debug view (12.5.6)
+### Physics Debug view (12.5.7)
 - Use the 物理除錯 button in the 2D viewport toolbar to show collider outlines, Trigger sensors, solid Tilemap cells, amber broadphase candidate links, green SAT-confirmed contact links, and world-boundary contact sides.
 - The overlay is editor-only, can be used during Play, does not enter exported games, and is not saved into project JSON. It does not modify collision behavior.
+
+### Unified contact events (12.5.7)
+- Contact state uses one shared Enter/Stay/Exit pipeline across rigid body pairs, Tilemap contacts, world bounds, and Trigger Area sensors.
+- JavaScript: `PlumeContactEvents.on('enter', handler)` or `PlumeEvents.on('ContactEnter', handler)`; event types are ContactEnter, ContactStay, ContactExit.
+- Command and low-level code conditions: `ContactEnter`, `ContactStay`, `ContactExit`; optional target filters accept `ContactEnter(@Player,@Wall)`.
+- Contact pairs are tracked independently, and inactive-room contact state is isolated by simulation scope.

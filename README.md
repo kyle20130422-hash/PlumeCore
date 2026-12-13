@@ -86,3 +86,6 @@ GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例
 
 ## 2D 物理除錯
 PlumeCore2D 12.5.6 在 2D 視窗工具列新增「物理除錯」開關，可於 Play 中檢視碰撞體形狀、Trigger、Tilemap 實心格、Broadphase 候選配對、SAT 接觸與世界邊界接觸方向。此功能只繪製編輯器診斷圖層，不會改變碰撞結果或寫入專案設定。
+
+## 通用碰撞事件（12.5.7）
+引擎使用同一套接觸追蹤器產生 `ContactEnter`、`ContactStay`、`ContactExit`。來源包含實體碰撞、Tilemap、世界邊界與 Trigger Area；每組物件配對各自追蹤，分房間模擬也彼此隔離。JavaScript 可透過 `PlumeContactEvents.on('enter', handler)` 或 `PlumeEvents.on('ContactEnter', handler)` 監聽；命令及底層代碼可使用 `ContactEnter`、`ContactStay`、`ContactExit`，並可寫成 `ContactEnter(@Player,@Wall)` 限定物件。

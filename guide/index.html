@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.3.2 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.4.0 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.3.2</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.4.0</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.37</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -176,6 +176,16 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 </section>
 
 <section class="doc" id="suite">
+<h3>12.4.0 輕量化執行期補強</h3>
+<ul>
+<li>2D 物理先以 X 軸 Sweep-and-Prune 找出可能重疊的碰撞配對，再交給既有 SAT 計算實際碰撞；稀疏場景可減少無效多邊形測試。</li>
+<li>Tilemap 碰撞及剛體更新會建立每次更新所需的節點索引，避免為每個物件反覆掃描整個場景。</li>
+<li>A* 尋路的開放集合使用二元最小堆，減少大型格狀地圖的排序成本。</li>
+<li>Profiler 可顯示 Broadphase 候選配對與 SAT 實際測試數量。</li>
+<li>3D 基礎幾何由多個 Mesh 共用；行動裝置採較低像素比上限，陰影貼圖由 2048 降至 1024，降低 GPU 記憶體使用。</li>
+</ul>
+<div class="note">這些最佳化不會把 2D 離散物理變成完整 Box2D，也不代表 3D 物理已完成。專案 JSON 維持 v9，舊專案不需要轉檔。</div>
+
 <h2>9. Engine Suite：資源、Tilemap、動畫、音訊與工具</h2>
 <div class="grid">
 <div class="card"><h3>專案資源庫</h3><p>匯入圖片、音訊、字型及其他資源，將 Data URL 資料保存至專案並套用到場景節點。限制：最多 100 個資源、單一 20 MB、總量 80 MB。</p></div>
@@ -351,7 +361,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.37 · 2D Engine 12.3.2 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.37 · 2D Engine 12.4.0 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

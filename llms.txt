@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.37.
+- PlumeCore Web: 1.4.38.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.3.2. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.4.0. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -75,6 +75,13 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Mirror/glass are Canvas 2D screen-space approximations, not ray tracing or real 3D PBR.
 - Camera post-process effects include CRT, scanlines, line gaps, vignette, noise, grayscale, sepia, chromatic aberration, blur and glitch.
 - UI Canvas sits above the post-process game output layer.
+
+### Lightweight runtime improvements (12.4.0)
+- 2D collision uses X-axis sweep-and-prune to generate likely-overlapping pairs before the existing SAT narrow phase; sparse scenes avoid testing every possible object pair.
+- Tilemap collision and rigid-body updates build per-tick scene indexes instead of repeatedly scanning the entire scene.
+- Grid A* uses a binary min-heap for its open set instead of sorting and shifting the full list on each node expansion.
+- 3D primitive geometries are shared across meshes and released together; the WebGL renderer uses a device-aware pixel-ratio cap and a 1024 shadow map.
+- Project JSON remains version 9, and no large runtime dependency was added.
 
 ### Engine Suite
 - Asset library for image/audio/font assets. Limits: max 100 assets, 20 MB each, 80 MB total.

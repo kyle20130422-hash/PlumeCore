@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.5.5';
+    const ENGINE_VERSION = '12.5.6';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -123,6 +123,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let playRoomSnapshot = null;
     let playRenderSettingsSnapshot = null;
     let showGrid = true;
+    let physicsDebugEnabled = false;
+    const physicsDebugCandidatePairs = new Map();
+    const physicsDebugContactPairs = new Map();
     const keys = {};
 
     let cameraX = 0, cameraY = 0;
@@ -1254,9 +1257,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function getCollisionPolygon(obj, options = {}) {
       const colliders = getChildren(obj.id).filter(c => c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
-      const collider = options.solidOnly || obj.objectType !== 'Trigger'
+      const requestedCollider = options.collider && colliders.includes(options.collider) ? options.collider : null;
+      const collider = requestedCollider || (options.solidOnly || obj.objectType !== 'Trigger'
         ? (colliders.find(c => !c.isTrigger) || colliders[0])
-        : (colliders.find(c => c.isTrigger) || colliders[0]);
+        : (colliders.find(c => c.isTrigger) || colliders[0]));
       let shape = collider?.customShape || null;
       if (!shape && Array.isArray(obj.detailShapes) && obj.detailShapes.length && window.PlumeShapeGeometry) {
         shape = PlumeShapeGeometry.shapeFromPrimitives(obj.detailShapes, obj.width, obj.height);
@@ -1268,6 +1272,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return convex.map(point => ({ x: pos.x + point.x, y: pos.y + point.y }));
     }
     window.getCollisionPolygon = getCollisionPolygon;
+
+    function recordPhysicsDebugPair(target, aId, bId) {
+      if (!target || aId == null || bId == null || String(aId) === String(bId)) return;
+      const left = String(aId), right = String(bId);
+      const key = left < right ? left + '|' + right : right + '|' + left;
+      target.set(key, { aId: left, bId: right });
+    }
 
     const SCRIPT_ARGUMENTS = ['self', 'dt', 'Input', 'canvas', 'log', 'gameObjects', 'Physics'];
     const SCRIPT_HOOKS = ['onStart', 'onFixedUpdate', 'onStop'];
@@ -2912,6 +2923,23 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       renderScene();
     }
 
+    function togglePhysicsDebug(force) {
+      if (isGameMode) return false;
+      physicsDebugEnabled = typeof force === 'boolean' ? force : !physicsDebugEnabled;
+      if (physicsDebugEnabled) {
+        physicsDebugCandidatePairs.clear();
+        physicsDebugContactPairs.clear();
+      }
+      const button = document.getElementById('physicsDebugToggle');
+      if (button) {
+        button.classList.toggle('active', physicsDebugEnabled);
+        button.setAttribute('aria-pressed', physicsDebugEnabled ? 'true' : 'false');
+        button.textContent = physicsDebugEnabled ? '☑ 物理除錯' : '⌗ 物理除錯';
+      }
+      renderScene();
+      return physicsDebugEnabled;
+    }
+
     function syncCameraZoomUI() {
       const readout = document.getElementById('cameraZoomReadout');
       const editorInput = document.getElementById('editorCameraZoom');
@@ -3277,6 +3305,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const boundRect = getBoundRect();
       const allVisibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
       const worldSimulationScope = !!window.PlumeWorldStreaming?.isInSimulationScope?.();
+      if (physicsDebugEnabled && !simulationRoomId && !worldSimulationScope) {
+        physicsDebugCandidatePairs.clear();
+        physicsDebugContactPairs.clear();
+      }
       if (window.PlumeUISystem && !worldSimulationScope) PlumeUISystem.tick(allVisibleObjects, delta, !!(isPlaying || isGameMode));
       const sceneObjects = allVisibleObjects.filter(obj => !window.PlumeUISystem?.isUIObject(obj));
       const scopedObjects = window.PlumeWorldStreaming?.filterSimulationObjects?.(sceneObjects) || sceneObjects;
@@ -3472,11 +3504,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           if (A.isDynamic && B.isDynamic) { moveA = 0.5; moveB = 0.5; }
           else if (A.isDynamic) { moveA = 1; moveB = 0; }
           else { moveA = 0; moveB = 1; }
+          if (physicsDebugEnabled) recordPhysicsDebugPair(physicsDebugCandidatePairs, A.obj.id, B.obj.id);
           const polyA = getCollisionPolygon(A.obj, { solidOnly: true });
           const polyB = getCollisionPolygon(B.obj, { solidOnly: true });
           satTests++;
           const hit = window.PlumeShapeGeometry?.sat(polyA, polyB, { contactTolerance: COLLISION_CONTACT_TOLERANCE });
           if (!hit) continue;
+          if (physicsDebugEnabled) recordPhysicsDebugPair(physicsDebugContactPairs, A.obj.id, B.obj.id);
           if (B.hasWallCollider) {
             A.obj._touchingWall = true;
             if (!A.obj._touchingWallNames) A.obj._touchingWallNames = new Set();
@@ -3566,6 +3600,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if ((!simulationRoomId || worldSimulationScope) && window.PlumeEngineSuite) {
         const collisionObjects = worldSimulationScope ? scopedObjects : allVisibleObjects;
         window.PlumeEngineSuite.resolveTilemapCollisions(scopedObjects, collisionObjects);
+        if (physicsDebugEnabled) {
+          scopedObjects.forEach(object => {
+            if (!(object._touchingWallContacts instanceof Map)) return;
+            object._touchingWallContacts.forEach((name, otherId) => recordPhysicsDebugPair(physicsDebugContactPairs, object.id, otherId));
+          });
+        }
         window.PlumeEngineSuite.afterPhysics(collisionObjects);
       }
 
@@ -4151,6 +4191,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.addNodeComponent = addNodeComponent;
     window.refreshHierarchy = refreshHierarchy;
     window.renderScene = renderScene;
+    window.togglePhysicsDebug = togglePhysicsDebug;
     window.getSelectedObjectId = () => selectedObjId;
     window.__plumeIsPlaying = () => isPlaying;
     window.PlumeScriptLifecycle = Object.freeze({ set: setScriptLifecycle, compile: compileScript });

@@ -148,6 +148,9 @@ function toggleMode(force){
   }
   ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
   const c=canvas();if(c)c.hidden=!state.active;
+  const physicsDebugButton=$('physicsDebugToggle');
+  if(physicsDebugButton)physicsDebugButton.hidden=state.active;
+  if(state.active)root.togglePhysicsDebug?.(false);
   if(button){button.classList.toggle('active',state.active);button.textContent=state.active?'返回 2D 工作區':'◇ 3D 工作區';}
   draw();return state.active;
 }

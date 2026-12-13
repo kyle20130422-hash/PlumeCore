@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,follow">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.5.5 + PlumeCore3D 0.3.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.5.6 + PlumeCore3D 0.3.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -61,6 +61,7 @@
           <div class="screen-effects-actions"><button class="tool-btn" onclick="resetGameCameraZoom()">重置遊戲縮放</button></div>
           <div class="lighting-panel-hint">編輯視角與遊戲視角分開保存；滾輪／＋－控制編輯視角，遊戲視角在執行時使用。</div>
         </div>
+        <button class="tool-btn" id="physicsDebugToggle" onclick="togglePhysicsDebug()" aria-pressed="false" title="顯示碰撞形狀、候選配對、實際接觸與世界邊界">⌗ 物理除錯</button>
         <button class="tool-btn active" id="gridToggle" onclick="toggleGrid()">📐 網格</button>
         <button class="tool-btn" id="lightingToggle" onclick="toggleLighting()">☀ 光照關閉</button>
         <button class="tool-btn" id="lightingSettingsBtn" onclick="toggleLightingPanel()">光照設定</button>

@@ -1,0 +1,24 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = __dirname + '/..';
+const core = fs.readFileSync(root + '/js/core.js', 'utf8');
+const html = fs.readFileSync(root + '/index.html', 'utf8');
+const css = fs.readFileSync(root + '/css/editor.css', 'utf8');
+const threeD = fs.readFileSync(root + '/js/three-d-system.js', 'utf8');
+
+assert.ok(html.includes('id="physicsDebugToggle"') && html.includes('onclick="togglePhysicsDebug()"'), 'Viewport toolbar must expose the Physics Debug toggle.');
+assert.ok(core.includes('function togglePhysicsDebug(force)'), 'Physics Debug needs a callable on/off toggle.');
+assert.ok(core.includes('function renderPhysicsDebugOverlay('), 'Physics Debug overlay renderer is missing.');
+assert.ok(core.includes('window.togglePhysicsDebug = togglePhysicsDebug;'), 'Physics Debug toggle must be available to the toolbar.');
+assert.ok(core.includes('options.collider && colliders.includes(options.collider)'), 'Debug rendering must be able to draw each configured collider independently.');
+assert.ok(core.includes('physicsDebugCandidatePairs') && core.includes('physicsDebugContactPairs'), 'Broadphase candidates and confirmed contacts must be tracked separately.');
+assert.ok(core.includes('recordPhysicsDebugPair(physicsDebugCandidatePairs, A.obj.id, B.obj.id)'), 'Collision candidate pairs must be captured from the actual solver.');
+assert.ok(core.includes('recordPhysicsDebugPair(physicsDebugContactPairs, A.obj.id, B.obj.id)'), 'Confirmed SAT contacts must be captured from the actual solver.');
+assert.ok(core.includes('window.PlumeEngineSuite?.normalizeTilemapObject(tilemap)'), 'Tilemap debug drawing must use normalized Tilemap data.');
+assert.ok(core.includes('solidIds.has(data.cells[row * data.columns + col])'), 'Only solid Tilemap cells should be shown as physical geometry.');
+assert.ok(core.includes('object._touchingWorldSides instanceof Set'), 'World-boundary contact sides must be visible.');
+assert.ok(core.includes('renderPhysicsDebugOverlay(uiCtx, uiCanvas, visibleObjects)'), 'Physics Debug must render on the editor overlay, above post-processing and UI.');
+assert.ok(!core.includes('markProjectDirty();\n      renderScene();\n      return physicsDebugEnabled;'), 'Toggling a diagnostic view must not dirty or modify the project.');
+assert.ok(threeD.includes("if(physicsDebugButton)physicsDebugButton.hidden=state.active;") && threeD.includes("root.togglePhysicsDebug?.(false)"), 'Physics Debug must hide and deactivate when switching to the 3D workspace.');
+assert.ok(css.includes('#physicsDebugToggle.active') && css.includes('body.game-mode #physicsDebugToggle'), 'The toggle needs an active state and must stay out of exported game UI.');
+console.log('PASS: Physics Debug view exposes collider geometry, broadphase candidates, contacts, Tilemap solids and world-boundary diagnostics.');

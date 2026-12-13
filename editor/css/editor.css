@@ -483,3 +483,7 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 .global-room-option input:disabled { cursor:not-allowed; }
 .global-room-option span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #editTriggerColliderBtn { border-color:#b37a34; color:#ffd28c; background:#392918; }
+
+/* 物理除錯只切換編輯器診斷繪圖，不改變遊戲畫布或碰撞結果。 */
+#physicsDebugToggle.active { background:#503b18; border-color:#d6a23f; color:#ffe5a3; }
+body.game-mode #physicsDebugToggle { display:none !important; }

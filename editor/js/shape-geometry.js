@@ -109,6 +109,19 @@
     return sampleShape(shape, parent.width, parent.height).map(p => ({x:pos.x+p.x, y:pos.y+p.y}));
   }
 
+  function bounds(points) {
+    if (!Array.isArray(points) || !points.length) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const point of points) {
+      const x = Number(point?.x), y = Number(point?.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return null;
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  }
+
   function sat(a, b) {
     if (!a || !b || a.length < 3 || b.length < 3) return null;
     let smallest = Infinity, best = null;
@@ -136,5 +149,5 @@
     return {depth:smallest, axis:best};
   }
 
-  return {defaultRect, normalizeShape, sampleShape, convexHull, shapeFromPrimitives, worldPolygon, sat, primitivePoints};
+  return {defaultRect, normalizeShape, sampleShape, convexHull, shapeFromPrimitives, worldPolygon, bounds, sat, primitivePoints};
 });

@@ -3,6 +3,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(__dirname + '/../js/component-system.js', 'utf8');
 const contactSource = fs.readFileSync(__dirname + '/../js/contact-event-system.js', 'utf8');
+const collisionSource = fs.readFileSync(__dirname + '/../js/collision-filter-system.js', 'utf8');
 const bounds = polygon => ({
   left: Math.min(...polygon.map(point => point.x)),
   top: Math.min(...polygon.map(point => point.y)),
@@ -45,6 +46,7 @@ const context = {
 };
 context.window = context;
 vm.createContext(context);
+vm.runInContext(collisionSource, context, { filename: 'collision-filter-system.js' });
 vm.runInContext(contactSource, context, { filename: 'contact-event-system.js' });
 vm.runInContext(source, context, { filename: 'component-system.js' });
 const tick = () => {
@@ -59,6 +61,11 @@ if (context.PlumeComponentEvents.has('PlayerEntered')) {
   throw new Error('Trigger used the parent rectangle instead of its edited collision range.');
 }
 player.polygon = [{x:20,y:5},{x:35,y:5},{x:35,y:20},{x:20,y:20}];
+player.collisionLayer = 'Player';
+player.collisionMask = ['Default'];
+tick();
+if (areaComponent.lastTriggered === true) throw new Error('Trigger Area must respect the player collision mask.');
+player.collisionMask = ['Sensor'];
 const enteredContacts = tick();
 if (!enteredContacts.entered.some(item => item.source === 'trigger_area' && item.aId === trigger.id && item.bId === player.id)) {
   throw new Error('Trigger Area must register its sensor pair in the unified contact event system.');

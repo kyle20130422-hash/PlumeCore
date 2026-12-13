@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(__dirname + '/../js/engine-suite.js', 'utf8');
 const geometry = require(__dirname + '/../js/shape-geometry.js');
+const collisionFilter = require(__dirname + '/../js/collision-filter-system.js');
 new vm.Script(source, { filename: 'engine-suite.js' });
 const context = {
   console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON,
@@ -19,6 +20,7 @@ const context = {
     };
   })(),
   PlumeComponentSystem: { actionMap: { Skill1: 'Q' } },
+  PlumeCollisionFilter: collisionFilter,
   getObjects() { return this.objects; },
   getGlobalPos(object) { return { x: Number(object.x) || 0, y: Number(object.y) || 0 }; },
   markProjectDirty() {},
@@ -151,6 +153,14 @@ const colliderTwo = { id: 'player-two-collider', parentId: 'player-two', nodeTyp
 const rigidBodyTwo = { id: 'player-two-rigidbody', parentId: 'player-two', nodeType: 'rigid_body', bodyType: 'dynamic', enabled: true };
 const contactsTwo = suite.resolveTilemapCollisions([playerTwo], [playerTwo, colliderTwo, rigidBodyTwo, wallMap]);
 if (contactsTwo < 1) throw new Error('Indexed Tilemap collision lookup missed a valid solid contact.');
+const filteredPlayer = { id: 'filtered-player', nodeType: 'rect', x: 4, y: 4, width: 10, height: 10, vx: 10, vy: 10 };
+const filteredCollider = { id: 'filtered-collider', parentId: filteredPlayer.id, nodeType: 'box_collider', isTrigger: false, collisionLayer: 'Player', collisionMask: ['Player'] };
+const filteredBody = { id: 'filtered-body', parentId: filteredPlayer.id, nodeType: 'rigid_body', bodyType: 'dynamic', enabled: true };
+const filteredContacts = suite.resolveTilemapCollisions([filteredPlayer], [filteredPlayer, filteredCollider, filteredBody, wallMap]);
+if (filteredContacts !== 0 || filteredPlayer.x !== 4 || filteredPlayer.y !== 4) throw new Error('Tilemap collisions must respect the collider layer mask.');
+filteredCollider.collisionMask = ['Environment'];
+const allowedContacts = suite.resolveTilemapCollisions([filteredPlayer], [filteredPlayer, filteredCollider, filteredBody, wallMap]);
+if (allowedContacts < 1) throw new Error('Tilemap collision must resume when the Environment layer is allowed.');
 
 const prefabRoot = { id: 'prefab-root', parentId: null, nodeType: 'rect', name: 'Chest', x: 8, y: 12, width: 24, height: 24, color: '#aa8844' };
 const prefabChild = { id: 'prefab-child', parentId: 'prefab-root', nodeType: 'life', name: 'Chest Life', maxHP: 50, currentHP: 50 };

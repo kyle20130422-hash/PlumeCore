@@ -1,4 +1,6 @@
-PlumeCore2D 12.5.13
+PlumeCore2D 12.5.14
+外部工具中心：編輯器頂端新增可搜尋分類工具庫，提供官方網站、素材匯入捷徑及每種交換格式的能力限制；圖片／音訊／字型直達 Engine Suite 資源庫，3D 工作區可匯入 OBJ 網格。
+PlumeCore3D 0.4.0：Wavefront OBJ 支援正／負頂點索引與多邊形扇形三角化，正規化網格、保存於 3D 場景 JSON；不含 UV、貼圖、材質、骨架與動畫。
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。

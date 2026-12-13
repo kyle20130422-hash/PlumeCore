@@ -24,13 +24,80 @@ function material(m){
   return {model:MATERIALS.includes(m.model)?m.model:'standard',opacity:clamp(m.opacity??1,0,1),roughness:clamp(m.roughness??.55,0,1),metalness:clamp(m.metalness??0,0,1),emissive:clamp(m.emissive??0,0,8)};
 }
 function newObject(type='cube',name){
-  const isPlane=type==='plane';
+  const safeType=['cube','sphere','plane','mesh'].includes(type)?type:'cube';
+  const isPlane=safeType==='plane';
   return {
-    id:'3d-'+state.nextId++,name:name||({cube:'立方體',sphere:'球體',plane:'平面'}[type]||'3D 物件'),
-    type:['cube','sphere','plane'].includes(type)?type:'cube',
-    position:vec(),rotation:vec(),scale:isPlane?vec(5,1,5):type==='sphere'?vec(1.15,1.15,1.15):vec(1,1,1),
-    color:'#4b9ed1',visible:true,material:material(),scriptText:'',commandText:'',components:[]
+    id:'3d-'+state.nextId++,name:name||({cube:'立方體',sphere:'球體',plane:'平面',mesh:'匯入模型'}[safeType]||'3D 物件'),
+    type:safeType,
+    position:vec(),rotation:vec(),scale:isPlane?vec(5,1,5):safeType==='sphere'?vec(1.15,1.15,1.15):vec(1,1,1),
+    color:'#4b9ed1',visible:true,material:material(),meshData:null,scriptText:'',commandText:'',components:[]
   };
+}
+function normalizeMeshData(raw){
+  if(!raw||!Array.isArray(raw.positions)||raw.positions.length<9||raw.positions.length>900000||raw.positions.length%3!==0)return null;
+  const positions=new Array(raw.positions.length);
+  for(let i=0;i<raw.positions.length;i++){
+    const n=Number(raw.positions[i]);
+    if(!Number.isFinite(n)||Math.abs(n)>1000000)return null;
+    positions[i]=n;
+  }
+  const dimensions=raw.sourceDimensions&&typeof raw.sourceDimensions==='object'?raw.sourceDimensions:{};
+  const readDimension=key=>{const n=Number(dimensions[key]);return Number.isFinite(n)&&n>=0&&n<=1000000?n:0;};
+  return {id:String(raw.id||'mesh-'+positions.length).slice(0,100),positions,sourceFormat:'obj',sourceDimensions:{x:readDimension('x'),y:readDimension('y'),z:readDimension('z')}};
+}
+function parseOBJ(source){
+  const input=String(source??'');
+  if(!input.trim())throw new Error('OBJ 檔案是空的。');
+  if(input.length>20*1024*1024)throw new Error('OBJ 文字不可超過 20 MB。');
+  const vertices=[],positions=[];
+  const lines=input.replace(/^\uFEFF/,'').split(/\r?\n/);
+  for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
+    const line=lines[lineIndex].trim();
+    if(!line||line[0]==='#')continue;
+    const fields=line.split(/\s+/),kind=fields[0];
+    if(kind==='v'){
+      if(fields.length<4)continue;
+      const vertex=fields.slice(1,4).map(Number);
+      if(!vertex.every(Number.isFinite))throw new Error('OBJ 第 '+(lineIndex+1)+' 行含有無效頂點。');
+      vertices.push(vertex);
+      if(vertices.length>300000)throw new Error('OBJ 頂點數量超過 300,000 上限。');
+    }else if(kind==='f'){
+      if(fields.length<4)continue;
+      const indices=fields.slice(1).map(token=>{
+        const raw=Number.parseInt(token.split('/')[0],10);
+        if(!Number.isInteger(raw)||raw===0)throw new Error('OBJ 第 '+(lineIndex+1)+' 行含有無效面索引。');
+        const index=raw<0?vertices.length+raw:raw-1;
+        if(index<0||index>=vertices.length)throw new Error('OBJ 第 '+(lineIndex+1)+' 行引用不存在的頂點。');
+        return index;
+      });
+      for(let i=1;i<indices.length-1;i++){
+        for(const index of [indices[0],indices[i],indices[i+1]])positions.push(...vertices[index]);
+        if(positions.length>900000)throw new Error('OBJ 三角面頂點數量超過 300,000 上限。');
+      }
+    }
+  }
+  if(positions.length<9)throw new Error('OBJ 沒有可匯入的三角面。請確認檔案包含 v 與 f 資料。');
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<positions.length;i+=3)for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],positions[i+axis]);max[axis]=Math.max(max[axis],positions[i+axis]);}
+  const center=min.map((value,axis)=>(value+max[axis])/2),dimensions=max.map((value,axis)=>value-min[axis]);
+  const longest=Math.max(...dimensions);
+  if(!Number.isFinite(longest)||longest<=0)throw new Error('OBJ 模型尺寸無效。');
+  const factor=2/longest;
+  for(let i=0;i<positions.length;i+=3)for(let axis=0;axis<3;axis++)positions[i+axis]=(positions[i+axis]-center[axis])*factor;
+  return {id:'obj-mesh-'+state.nextId+'-'+positions.length,positions,sourceFormat:'obj',sourceDimensions:{x:dimensions[0],y:dimensions[1],z:dimensions[2]}};
+}
+function importOBJText(source,name){
+  const meshData=normalizeMeshData(parseOBJ(source));
+  if(!meshData)throw new Error('OBJ 模型資料無效或超出支援範圍。');
+  const object=newObject('mesh',String(name||'匯入 OBJ 模型').replace(/\.obj$/i,'').slice(0,80));
+  object.meshData=meshData;
+  object.position=vec(2,1,0);
+  object.scale=vec(1,1,1);
+  state.objects.push(object);
+  state.selectedId=object.id;
+  renderUI();draw();root.markProjectDirty?.();
+  root.log?.('已匯入 OBJ 網格「'+object.name+'」；模型尺寸已正規化，可在 Inspector 調整位置、旋轉、縮放與材質。','sys');
+  return object;
 }
 function getObject(id){return state.objects.find(o=>String(o.id)===String(id))||null;}
 function targetPosition(){return getObject(state.targetId)?.position||state.target;}
@@ -146,7 +213,7 @@ function toggleMode(force){
     if(twoD)twoD.style.display=state.previousInspectorDisplay||'none';
     if(threeD)threeD.hidden=true;
   }
-  ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
+  ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane','threeDImportObj'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
   const c=canvas();if(c)c.hidden=!state.active;
   const physicsDebugButton=$('physicsDebugToggle');
   if(physicsDebugButton)physicsDebugButton.hidden=state.active;
@@ -235,7 +302,7 @@ function serialize(){
     lighting:clone(state.lighting),
     objects:state.objects.map(o=>({
       id:o.id,name:o.name,type:o.type,position:clone(o.position),rotation:clone(o.rotation),scale:clone(o.scale),
-      color:o.color,visible:o.visible!==false,material:material(o.material),
+      color:o.color,visible:o.visible!==false,material:material(o.material),meshData:o.meshData?clone(o.meshData):null,
       scriptText:o.scriptText||'',commandText:o.commandText||'',components:o.components.slice()
     }))
   };
@@ -243,9 +310,11 @@ function serialize(){
 function load(data){
   if(!data||typeof data!=='object'){resetScene();return false;}
   state.objects=(Array.isArray(data.objects)?data.objects:[]).slice(0,10000).filter(o=>o&&typeof o==='object').map((raw,i)=>{
-    const o=newObject(raw.type,raw.name);
+    const meshData=raw.type==='mesh'?normalizeMeshData(raw.meshData):null;
+    const o=newObject(meshData?'mesh':raw.type,raw.name);
     o.id=String(raw.id||('3d-loaded-'+i));o.name=String(raw.name||'3D 物件').slice(0,80);
-    o.type=['cube','sphere','plane'].includes(raw.type)?raw.type:'cube';
+    o.type=meshData?'mesh':(['cube','sphere','plane'].includes(raw.type)?raw.type:'cube');
+    o.meshData=meshData;
     o.position=vec(raw.position?.x,raw.position?.y,raw.position?.z);
     o.rotation=vec(raw.rotation?.x,raw.rotation?.y,raw.rotation?.z);
     o.scale=vec(raw.scale?.x??1,raw.scale?.y??1,raw.scale?.z??1);
@@ -301,6 +370,15 @@ function init(){
   bind('threeDLightingAmbient',e=>setLighting('ambient',e.target.value));
   bind('threeDLightingIntensity',e=>setLighting('intensity',e.target.value));
   bind('threeDComponentAdd',()=>{const e=$('threeDComponentPicker');if(e?.value)attachComponent(e.value);},'click');
+  bind('threeDImportObj',()=> $('threeDModelInput')?.click(),'click');
+  bind('threeDModelInput',event=>{
+    const file=event.target.files?.[0];event.target.value='';if(!file)return;
+    if(file.size>20*1024*1024){root.alert?.('OBJ 檔案不可超過 20 MB。');return;}
+    const reader=new FileReader();
+    reader.onload=()=>{try{importOBJText(String(reader.result||''),file.name);}catch(error){root.alert?.('OBJ 匯入失敗：'+error.message);}};
+    reader.onerror=()=>root.alert?.('無法讀取 OBJ 檔案。');
+    reader.readAsText(file);
+  },'change');
   root.addEventListener('keydown',e=>key(e,true));root.addEventListener('keyup',e=>key(e,false));
   root.addEventListener('resize',draw);
   resetScene();
@@ -308,8 +386,8 @@ function init(){
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.3.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,
-  addCube:()=>addObject('cube'),addObject,selectObject,updateObjectField,updateFixed,
+  version:'0.4.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,
+  addCube:()=>addObject('cube'),addObject,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
   setLighting,attachComponent,resetScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed
 };

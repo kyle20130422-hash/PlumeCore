@@ -1283,6 +1283,63 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
     window.getCollisionPolygon = getCollisionPolygon;
 
+    function recordTriggerColliderContacts(objects, scope) {
+      const entries = [];
+      const colliderTypes = new Set(['wall_collider', 'char_collider', 'box_collider']);
+      const contactTolerance = 0.25;
+      for (const object of objects || []) {
+        if (!object || object.visible === false) continue;
+        const colliders = getChildren(object.id).filter(component => colliderTypes.has(component.nodeType));
+        let sensors = colliders.filter(component => component.isTrigger);
+        if (object.objectType === 'Trigger' && !sensors.length) sensors = [colliders[0] || null];
+        const solids = object.objectType === 'Trigger' ? [] : colliders.filter(component => !component.isTrigger);
+        for (const [sensor, list] of [[true, sensors], [false, solids]]) {
+          for (const collider of list) {
+            const polygon = getCollisionPolygon(object, { collider });
+            const bounds = window.PlumeShapeGeometry?.bounds(polygon);
+            if (!bounds || polygon.length < 3) continue;
+            entries.push({
+              object, collider, sensor, polygon,
+              bounds: {
+                x: bounds.x - contactTolerance,
+                y: bounds.y - contactTolerance,
+                width: bounds.width + contactTolerance * 2,
+                height: bounds.height + contactTolerance * 2
+              }
+            });
+          }
+        }
+      }
+      if (!entries.some(entry => entry.sensor) || entries.length < 2) return 0;
+      const pairs = window.PlumeEngineSuite?.buildCollisionPairs
+        ? window.PlumeEngineSuite.buildCollisionPairs(entries, entry => entry.bounds)
+        : entries.flatMap((_, i) => entries.slice(i + 1).map((__, offset) => [i, i + 1 + offset]));
+      let contacts = 0;
+      for (const [i, j] of pairs) {
+        const A = entries[i], B = entries[j];
+        if (!A.sensor && !B.sensor) continue;
+        if (String(A.object.id) === String(B.object.id)) continue;
+        if (A.object.parentId === B.object.id || B.object.parentId === A.object.id) continue;
+        const hit = window.PlumeShapeGeometry?.sat(A.polygon, B.polygon, { contactTolerance });
+        if (!hit) continue;
+        for (const [sensor, other, normal] of [
+          ...(A.sensor ? [[A, B, hit.axis]] : []),
+          ...(B.sensor ? [[B, A, { x: -hit.axis.x, y: -hit.axis.y }]] : [])
+        ]) {
+          window.PlumeContactEvents?.record({
+            aId: sensor.object.id, bId: other.object.id,
+            aName: sensor.object.name, bName: other.object.name,
+            source: 'trigger_collider',
+            channelId: sensor.collider?.id || 'object-trigger',
+            sensor: true, wallContact: false,
+            normal, depth: hit.depth
+          }, scope);
+          contacts++;
+        }
+      }
+      return contacts;
+    }
+
     function recordPhysicsDebugPair(target, aId, bId) {
       if (!target || aId == null || bId == null || String(aId) === String(bId)) return;
       const left = String(aId), right = String(bId);
@@ -3627,6 +3684,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         }
         window.PlumeEngineSuite.afterPhysics(collisionObjects);
       }
+      recordTriggerColliderContacts(scopedObjects, contactScope);
 
       scopedObjects.forEach(object => {
         if (object._touchingWallContacts instanceof Map) {

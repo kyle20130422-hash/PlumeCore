@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.5.2';
+    const ENGINE_VERSION = '12.5.3';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -554,29 +554,53 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { type: 'none', duration };
     }
 
+    function getParticleContactTransition(emitter, parent, trigger) {
+      let contacts = new Map();
+      if (trigger.type === 'touchWorld') {
+        const sides = parent._touchingWorldSides instanceof Set
+          ? parent._touchingWorldSides
+          : (parent._touchingWorld ? ['world'] : []);
+        contacts = new Map(Array.from(sides, side => [String(side), String(side)]));
+      } else {
+        const wallContacts = parent._touchingWallContacts instanceof Map
+          ? parent._touchingWallContacts
+          : new Map();
+        if (trigger.type === 'touchWallNamed') {
+          contacts = new Map(Array.from(wallContacts.entries())
+            .filter(([, wallName]) => String(wallName) === String(trigger.wallName)));
+        } else {
+          contacts = new Map(wallContacts);
+        }
+      }
+
+      const stateKey = trigger.type === 'touchWallNamed'
+        ? trigger.type + ':' + String(trigger.wallName)
+        : trigger.type;
+      if (!emitter._previousParticleContactSets) emitter._previousParticleContactSets = Object.create(null);
+      const previous = emitter._previousParticleContactSets[stateKey] || new Set();
+      const transition = window.PlumeParticleContactEvents.diff(contacts.keys(), previous);
+      emitter._previousParticleContactSets[stateKey] = transition.current;
+      return {
+        fired: contacts.size > 0,
+        entered: transition.entered.size > 0,
+        active: contacts.size > 0
+      };
+    }
+
     function checkParticleTrigger(emitter, parent) {
       const trigger = parseParticleTrigger(emitter.particleTrigger);
-      if (trigger.type === 'none') return { fired: false, active: false, trigger };
+      if (trigger.type === 'none') return { fired: false, entered: false, active: false, trigger };
 
       if (trigger.type === 'key') {
         const k = trigger.key;
         const claimed = typeof PlumeComponentSystem !== 'undefined' && PlumeComponentSystem.isKeyClaimed(parent.id, k);
         const pressed = !claimed && (keys[k] || keys[k.toLowerCase()]);
-        return { fired: pressed, active: pressed, trigger };
+        return { fired: pressed, entered: !!pressed && emitter._wasTriggered !== true, active: pressed, trigger };
       }
-      if (trigger.type === 'touchWorld') {
-        const t = parent._touchingWorld === true;
-        return { fired: t, active: t, trigger };
+      if (trigger.type === 'touchWorld' || trigger.type === 'touchWall' || trigger.type === 'touchWallNamed') {
+        return { ...getParticleContactTransition(emitter, parent, trigger), trigger };
       }
-      if (trigger.type === 'touchWall') {
-        const t = parent._touchingWall === true;
-        return { fired: t, active: t, trigger };
-      }
-      if (trigger.type === 'touchWallNamed') {
-        const t = parent._touchingWallNames && parent._touchingWallNames.has(trigger.wallName);
-        return { fired: t, active: t, trigger };
-      }
-      return { fired: false, active: false, trigger };
+      return { fired: false, entered: false, active: false, trigger };
     }
 
     function loadProject(data) {
@@ -667,6 +691,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           obj.particleOriginY = typeof raw.particleOriginY === 'number' ? raw.particleOriginY : 0;
           obj._particles = [];
           obj._wasTriggered = false;
+          obj._previousParticleContactSets = Object.create(null);
           obj._lastEmitTime = 0;
           obj._emitStartTime = undefined;
         }
@@ -1216,7 +1241,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             obj._wasPressed = false; obj._activeUntil = 0; obj._lastTriggerTime = 0;
           }
           if (obj.nodeType === 'particle') {
-            obj._particles = []; obj._wasTriggered = false; obj._lastEmitTime = 0;
+            obj._particles = []; obj._wasTriggered = false; obj._previousParticleContactSets = Object.create(null); obj._lastEmitTime = 0;
             obj._emitStartTime = undefined;
           }
           gameObjects.push(obj);
@@ -1445,6 +1470,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj.height = 20;
         obj._particles = [];
         obj._wasTriggered = false;
+        obj._previousParticleContactSets = Object.create(null);
         obj._lastEmitTime = 0;
         obj._emitStartTime = undefined;
       }
@@ -2616,6 +2642,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (newObj.nodeType === 'particle') {
           newObj._particles = [];
           newObj._wasTriggered = false;
+          newObj._previousParticleContactSets = Object.create(null);
           newObj._lastEmitTime = 0;
           newObj._emitStartTime = undefined;
         }
@@ -2964,6 +2991,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         _touchingWallNames: new Set(),
         _particles: obj.nodeType === 'particle' ? [] : obj._particles,
         _wasTriggered: false,
+        _previousParticleContactSets: Object.create(null),
         _lastEmitTime: 0,
         _emitStartTime: undefined,
         _wasPressed: false,
@@ -2993,6 +3021,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (newObj.nodeType === 'particle') {
           newObj._particles = [];
           newObj._wasTriggered = false;
+          newObj._previousParticleContactSets = Object.create(null);
           newObj._lastEmitTime = 0;
           newObj._emitStartTime = undefined;
         }
@@ -3200,23 +3229,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const trig = checkParticleTrigger(obj, parent);
 
         if (obj.particleMode === 'burst') {
-          const contactTrigger = ['touchWorld', 'touchWall', 'touchWallNamed'].includes(trig.trigger.type);
-          if (trig.fired) {
-            // Emit only on the first contact edge. Keep the latch while contact jitters
-            // around a collider boundary; require a short, stable release before re-arming.
-            if (!obj._wasTriggered) spawnParticles(obj);
-            obj._wasTriggered = true;
-            obj._triggerReleaseTime = 0;
-          } else if (obj._wasTriggered && contactTrigger) {
-            obj._triggerReleaseTime = (obj._triggerReleaseTime || 0) + delta;
-            if (obj._triggerReleaseTime >= 0.12) {
-              obj._wasTriggered = false;
-              obj._triggerReleaseTime = 0;
-            }
-          } else {
-            obj._wasTriggered = false;
-            obj._triggerReleaseTime = 0;
-          }
+          if (trig.entered) spawnParticles(obj);
+          obj._wasTriggered = trig.fired;
         } else if (obj.particleMode === 'continuous') {
           let isActive = false;
           if (trig.trigger.type === 'none') {
@@ -3284,6 +3298,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj._contactMoveIntent = { x: 0, y: 0 };
         obj._touchingWorld = false;
         obj._touchingWall = false;
+        obj._touchingWallContacts = new Map();
+        obj._touchingWorldSides = new Set();
         if (!obj._touchingWallNames) obj._touchingWallNames = new Set();
         else obj._touchingWallNames.clear();
       });
@@ -3448,11 +3464,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             A.obj._touchingWall = true;
             if (!A.obj._touchingWallNames) A.obj._touchingWallNames = new Set();
             A.obj._touchingWallNames.add(B.obj.name);
+            if (!(A.obj._touchingWallContacts instanceof Map)) A.obj._touchingWallContacts = new Map();
+            A.obj._touchingWallContacts.set(String(B.obj.id), String(B.obj.name || ''));
           }
           if (A.hasWallCollider) {
             B.obj._touchingWall = true;
             if (!B.obj._touchingWallNames) B.obj._touchingWallNames = new Set();
             B.obj._touchingWallNames.add(A.obj.name);
+            if (!(B.obj._touchingWallContacts instanceof Map)) B.obj._touchingWallContacts = new Map();
+            B.obj._touchingWallContacts.set(String(A.obj.id), String(A.obj.name || ''));
           }
           const dx = hit.axis.x * hit.depth, dy = hit.axis.y * hit.depth;
           A.obj.x -= dx * moveA; A.obj.y -= dy * moveA;
@@ -3497,23 +3517,25 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         const gpos = getGlobalPos(obj);
         let gx = gpos.x, gy = gpos.y;
         let touched = false;
+        const worldSides = new Set();
 
         if (hasBounce) {
-          if (gx < bx1) { gx = bx1; obj.vx = Math.abs(obj.vx || 0) || (bounceComp.speedX || 100); touched = true; }
-          else if (gx + obj.width > bx2) { gx = bx2 - obj.width; obj.vx = -(Math.abs(obj.vx || 0) || (bounceComp.speedX || 100)); touched = true; }
-          if (gy < by1) { gy = by1; obj.vy = Math.abs(obj.vy || 0) || (bounceComp.speedY || 0); touched = true; }
-          else if (gy + obj.height > by2) { gy = by2 - obj.height; obj.vy = -(Math.abs(obj.vy || 0) || (bounceComp.speedY || 0)); touched = true; }
+          if (gx < bx1) { gx = bx1; obj.vx = Math.abs(obj.vx || 0) || (bounceComp.speedX || 100); touched = true; worldSides.add('left'); }
+          else if (gx + obj.width > bx2) { gx = bx2 - obj.width; obj.vx = -(Math.abs(obj.vx || 0) || (bounceComp.speedX || 100)); touched = true; worldSides.add('right'); }
+          if (gy < by1) { gy = by1; obj.vy = Math.abs(obj.vy || 0) || (bounceComp.speedY || 0); touched = true; worldSides.add('top'); }
+          else if (gy + obj.height > by2) { gy = by2 - obj.height; obj.vy = -(Math.abs(obj.vy || 0) || (bounceComp.speedY || 0)); touched = true; worldSides.add('bottom'); }
         } else {
-          if (gx < bx1) { gx = bx1; obj.vx = 0; touched = true; }
-          else if (gx + obj.width > bx2) { gx = bx2 - obj.width; obj.vx = 0; touched = true; }
-          if (gy < by1) { gy = by1; obj.vy = 0; touched = true; }
+          if (gx < bx1) { gx = bx1; obj.vx = 0; touched = true; worldSides.add('left'); }
+          else if (gx + obj.width > bx2) { gx = bx2 - obj.width; obj.vx = 0; touched = true; worldSides.add('right'); }
+          if (gy < by1) { gy = by1; obj.vy = 0; touched = true; worldSides.add('top'); }
           else if (gy + obj.height > by2) {
-            gy = by2 - obj.height; obj.vy = 0; obj.isGrounded = true; touched = true;
+            gy = by2 - obj.height; obj.vy = 0; obj.isGrounded = true; touched = true; worldSides.add('bottom');
           }
         }
 
         if (touched) {
           obj._touchingWorld = true;
+          obj._touchingWorldSides = worldSides;
           obj.x += (gx - gpos.x);
           obj.y += (gy - gpos.y);
         }
@@ -3937,6 +3959,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           if (obj.nodeType === 'particle') {
             obj._particles = [];
             obj._wasTriggered = false;
+            obj._previousParticleContactSets = Object.create(null);
             obj._lastEmitTime = 0;
             obj._emitStartTime = undefined;
           }

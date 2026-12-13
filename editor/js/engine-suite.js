@@ -566,8 +566,12 @@
       const type = mime.startsWith('image/') ? 'image' : (mime.startsWith('audio/') ? 'audio' : (/font|woff|ttf|otf/i.test(mime + file.name) ? 'font' : 'other'));
       const reader = new FileReader();
       reader.onload = () => {
-        try { resolve(addAssetData({ id: uid('asset'), name: file.name, type, mime, size: file.size, data: String(reader.result || '') })); }
-        catch (error) { reject(error); }
+        try {
+          const asset = addAssetData({ id: uid('asset'), name: file.name, type, mime, size: file.size, data: String(reader.result || '') });
+          const stored = global.PlumeAssetDatabase?.put?.(asset.id, file, asset);
+          stored?.catch?.(error => global.log?.('資產庫暫存失敗：' + error.message, 'warn'));
+          resolve(asset);
+        } catch (error) { reject(error); }
       };
       reader.onerror = () => reject(reader.error || new Error('讀取資源失敗：' + file.name));
       reader.readAsDataURL(file);
@@ -579,6 +583,8 @@
     if (!asset) return false;
     state.assets = state.assets.filter(item => item.id !== asset.id);
     if (asset.type === 'audio') stopAudio(asset.id);
+    const removal = global.PlumeAssetDatabase?.remove?.(asset.id);
+    removal?.catch?.(() => {});
     dirty();
     return true;
   }

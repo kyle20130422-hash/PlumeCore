@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.6 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.12 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -28,6 +28,8 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 ## 瀏覽器編輯器
 
 - v12.5.6 碰撞／粒子修正：爆發模式改用逐一碰撞物的接觸進入事件；角色貼著地板時撞上另一面牆仍會觸發。Sweep-and-Prune 廣相位改用實際 SAT 多邊形 AABB，不再因自訂／細部碰撞形狀超出父物件矩形而漏掉碰撞配對。
+
+- v12.5.12 ZIP 資源封裝：瀏覽器 ZIP 會將圖片、影片、音訊、字型及其他媒體轉成 assets/ 下的獨立原始檔，並以 manifest 索引；相同二進位資源只封裝一次。程式碼使用 DEFLATE，已壓縮媒體不做有損轉碼。執行期接受 ZIP 相對資源路徑；原專案資料與單檔 HTML 的 Data URL 相容性保留。
 
 - v12.5.1 粒子系統修正：持續模式的觸發方式留空即可在 Play 後自動一直發射；Inspector 可保留空白觸發值。
 

@@ -59,6 +59,9 @@ class PlumeCore3DViewport {
     this.geometryCache = new Map();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
+    this.frustum = new THREE.Frustum();
+    this.projectionViewMatrix = new THREE.Matrix4();
+    this.scratchSphere = new THREE.Sphere();
     this.selectionHelper = null;
     this.selectedId = null;
     this.lastWidth = 0;
@@ -198,7 +201,8 @@ class PlumeCore3DViewport {
         Math.max(0.01, Number(object.scale?.y) || 1),
         Math.max(0.01, Number(object.scale?.z) || 1)
       );
-      mesh.visible = object.visible !== false && !(cameraMode === 'firstPerson' && id === String(targetId));
+      mesh.userData.plumeVisible = object.visible !== false && !(cameraMode === 'firstPerson' && id === String(targetId));
+      mesh.visible = mesh.userData.plumeVisible;
     }
     const showSelection = Boolean(selectedId) && !(cameraMode === 'firstPerson' && String(selectedId) === String(targetId));
     if (this.selectedId !== selectedId || Boolean(this.selectionHelper) !== showSelection) {
@@ -245,6 +249,17 @@ class PlumeCore3DViewport {
 
   render() {
     this.resize();
+    this.camera.updateMatrixWorld();
+    this.projectionViewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.projectionViewMatrix);
+    for (const entry of this.meshes.values()) {
+      const mesh = entry.mesh;
+      if (!mesh.userData.plumeVisible) { mesh.visible = false; continue; }
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      mesh.updateMatrixWorld();
+      this.scratchSphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      mesh.visible = this.frustum.intersectsSphere(this.scratchSphere);
+    }
     this.renderer.render(this.scene, this.camera);
   }
 

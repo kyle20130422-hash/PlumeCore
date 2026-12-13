@@ -102,6 +102,17 @@ if (!suite.playAnimation(clip.id, context.objects)) throw new Error('Animation c
 suite.tick(0.5, context.objects, false);
 if (Math.abs(target.x - 50) > 0.001) throw new Error('Keyframe interpolation is incorrect: ' + target.x);
 suite.stopAnimation();
+const machine=suite.createAnimationStateMachine({
+  id:'machine-1',name:'Player Locomotion',targetId:target.id,initialState:'Idle',
+  states:[
+    {name:'Idle',clips:[],transitions:[{event:'move',to:'Walk'}]},
+    {name:'Walk',clips:[clip.id],transitions:[{event:'stop',to:'Idle'}]}
+  ]
+},context.objects);
+if(machine.currentState!=='Idle')throw new Error('Animation state machine did not enter its initial state.');
+if(!suite.triggerAnimationEvent(machine.id,'move')||suite.getAnimationStateMachines()[0].currentState!=='Walk')throw new Error('Animation state machine did not transition on an event.');
+if(!suite.triggerAnimationEvent(machine.id,'stop')||suite.getAnimationStateMachines()[0].currentState!=='Idle')throw new Error('Animation state machine did not return to Idle.');
+
 
 let eventValue = null;
 const unsubscribe = context.PlumeEvents.on('TestEvent', value => { eventValue = value; });
@@ -146,5 +157,5 @@ if (context.PlumeSave.has('highscore')) throw new Error('Persistent game save re
 
 const saved = suite.serialize();
 suite.load(saved);
-if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1 || suite.getPrefabs().length !== 1) throw new Error('Engine Suite serialization did not preserve assets, animations and prefabs.');
+if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1 || suite.getAnimationStateMachines().length !== 1 || suite.getPrefabs().length !== 1) throw new Error('Engine Suite serialization did not preserve assets, animations and prefabs.');
 console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map and persistent game saves.');

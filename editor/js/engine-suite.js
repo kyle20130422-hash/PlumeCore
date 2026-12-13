@@ -19,6 +19,7 @@
   const state = {
     assets: [],
     animations: [],
+    animationMachines: [],
     prefabs: [],
     settings: { physics: { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, audio: { master: 1, music: 0.75, sfx: 1 }, debug: { overlay: false, collisions: false, grid: false } },
     activeAnimations: new Map(),
@@ -26,7 +27,7 @@
     musicPlayer: null,
     busVolumes: { master: 1, music: 0.75, sfx: 1 },
     events: new Map(),
-    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
+    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, droppedSimulationTime: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
     ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null },
     installed: false
   };
@@ -433,9 +434,88 @@
     previewRaf = global.requestAnimationFrame(frame);
   }
 
+  function normalizeAnimationMachine(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const source = Array.isArray(raw.states)
+      ? raw.states
+      : Object.entries(raw.states || {}).map(([name, value]) => Object.assign({ name }, value || {}));
+    const states = source.slice(0, 64).map(item => ({
+      name: String(item.name || '').trim().slice(0, 60),
+      clips: Array.isArray(item.clips) ? [...new Set(item.clips.map(String))].slice(0, 128) : [],
+      transitions: (Array.isArray(item.transitions) ? item.transitions : []).slice(0, 128).map(row => ({
+        event: String(row.event || '').trim().slice(0, 80),
+        to: String(row.to || '').trim().slice(0, 60)
+      })).filter(row => row.event && row.to)
+    })).filter(item => item.name);
+    if (!states.length) return null;
+    const names = new Set(states.map(item => item.name));
+    const initialState = names.has(String(raw.initialState || '')) ? String(raw.initialState) : states[0].name;
+    const currentState = names.has(String(raw.currentState || '')) ? String(raw.currentState) : initialState;
+    return {
+      id: String(raw.id || uid('animsm')),
+      name: String(raw.name || '動畫狀態機').slice(0, 80),
+      targetId: String(raw.targetId || ''),
+      initialState, currentState, states
+    };
+  }
+
+  function createAnimationStateMachine(raw, objects) {
+    const machine = normalizeAnimationMachine(raw);
+    if (!machine) throw new Error('動畫狀態機至少需要一個有效狀態。');
+    if (state.animationMachines.some(item => item.id === machine.id)) throw new Error('動畫狀態機 ID 重複。');
+    const validClipIds = new Set(state.animations.map(clip => clip.id));
+    machine.states.forEach(item => {
+      item.clips = item.clips.filter(id => validClipIds.has(id));
+      item.transitions = item.transitions.filter(row => machine.states.some(target => target.name === row.to));
+    });
+    state.animationMachines.push(machine);
+    setAnimationState(machine.id, machine.initialState, objects);
+    dirty();
+    return safeClone(machine);
+  }
+
+  function setAnimationState(machineId, stateName, objects) {
+    const machine = state.animationMachines.find(item => item.id === String(machineId));
+    if (!machine) return false;
+    const next = machine.states.find(item => item.name === String(stateName));
+    if (!next) return false;
+    const previous = machine.states.find(item => item.name === machine.currentState);
+    (previous?.clips || []).forEach(stopAnimation);
+    machine.currentState = next.name;
+    (next.clips || []).forEach(id => playAnimation(id, objects || getObjects()));
+    dirty();
+    return true;
+  }
+
+  function triggerAnimationEvent(machineId, eventName, objects) {
+    const machine = state.animationMachines.find(item => item.id === String(machineId));
+    if (!machine) return false;
+    const current = machine.states.find(item => item.name === machine.currentState);
+    const transition = current?.transitions.find(item => item.event === String(eventName));
+    return transition ? setAnimationState(machine.id, transition.to, objects) : false;
+  }
+
+  function removeAnimationStateMachine(machineId) {
+    const machine = state.animationMachines.find(item => item.id === String(machineId));
+    if (!machine) return false;
+    machine.states.forEach(item => item.clips.forEach(stopAnimation));
+    state.animationMachines = state.animationMachines.filter(item => item.id !== machine.id);
+    dirty();
+    return true;
+  }
+
   function startAnimationClips() {
     state.activeAnimations.clear();
     state.animations.filter(clip => clip.enabled && clip.autoplay).forEach(clip => state.activeAnimations.set(clip.id, { elapsed: 0, startedAt: Date.now() }));
+    for (const machine of state.animationMachines) {
+      const active = machine.states.find(item => item.name === machine.currentState) || machine.states.find(item => item.name === machine.initialState);
+      if (!active) continue;
+      machine.currentState = active.name;
+      active.clips.forEach(id => {
+        const clip = state.animations.find(item => item.id === id && item.enabled);
+        if (clip) state.activeAnimations.set(clip.id, { elapsed: 0, startedAt: Date.now() });
+      });
+    }
   }
 
   function tickAnimations(delta, objects) {
@@ -974,6 +1054,7 @@
       version: 1,
       assets: state.assets.map(item => ({ ...item })),
       animations: state.animations.map(clip => safeClone(clip)),
+      animationMachines: state.animationMachines.map(machine => safeClone(machine)),
       prefabs: state.prefabs.map(prefab => safeClone(prefab)),
       settings: safeClone(state.settings)
     };
@@ -983,6 +1064,9 @@
     const data = raw && typeof raw === 'object' ? raw : {};
     state.assets = (Array.isArray(data.assets) ? data.assets : []).map(normalizeAsset).filter(Boolean).slice(0, MAX_ASSETS);
     state.animations = (Array.isArray(data.animations) ? data.animations : []).map(normalizeClip).filter(Boolean).slice(0, 256);
+    state.animationMachines = (Array.isArray(data.animationMachines) ? data.animationMachines : []).map(normalizeAnimationMachine).filter(Boolean).slice(0, 128);
+    const validClipIds = new Set(state.animations.map(clip => clip.id));
+    state.animationMachines.forEach(machine => machine.states.forEach(item => { item.clips = item.clips.filter(id => validClipIds.has(id)); }));
     state.prefabs = (Array.isArray(data.prefabs) ? data.prefabs : []).filter(prefab => prefab && Array.isArray(prefab.objects) && prefab.objects.length > 0 && prefab.objects.length <= 1000).slice(0, 100).map(prefab => ({
       id: String(prefab.id || uid('prefab')),
       name: String(prefab.name || '未命名 Prefab').slice(0, 80),
@@ -999,6 +1083,11 @@
     state.activeAnimations.clear();
     stopAllAudio();
     return true;
+  }
+
+  function recordDroppedSimulationTime(seconds) {
+    state.stats.droppedSimulationTime += Math.max(0, Number(seconds) || 0);
+    return state.stats.droppedSimulationTime;
   }
 
   function setPhysicsSettings(settings) {
@@ -1027,14 +1116,15 @@
       'OBJECTS  ' + s.objects + '    TILEMAPS  ' + s.tilemaps,
       'PARTICLES  ' + s.particles + '    CONTACTS  ' + contacts,
       'BROADPHASE  ' + s.collisionCandidates + '    SAT  ' + s.collisionTests,
-      'ASSETS  ' + state.assets.length + '    ANIMATIONS  ' + state.animations.length,
+      'SIM DROP  ' + s.droppedSimulationTime.toFixed(2) + ' s',
+      'ASSETS  ' + state.assets.length + '    ANIMATIONS  ' + state.animations.length + '    MACHINES  ' + state.animationMachines.length,
       runtime ? 'MODE  PLAY' : 'MODE  EDIT'
     ];
     ctx.save();
     ctx.fillStyle = 'rgba(9,15,21,.86)';
-    ctx.fillRect(8, 8, 238, 127);
+    ctx.fillRect(8, 8, 250, 142);
     ctx.strokeStyle = '#3b7484';
-    ctx.strokeRect(8, 8, 238, 127);
+    ctx.strokeRect(8, 8, 250, 142);
     ctx.font = '10px Consolas';
     ctx.fillStyle = '#8fd9e6';
     lines.forEach((line, index) => ctx.fillText(line, 17, 24 + index * 15));
@@ -1679,7 +1769,9 @@
 
   const API = {
     normalizeTilemapObject, createTilemap, getTilemapObjects, renderTilemaps, resolveTilemapCollisions, findGridPath,
-    buildCollisionPairs, resetCollisionStats, recordCollisionPass,
+    buildCollisionPairs, resetCollisionStats, recordCollisionPass, recordDroppedSimulationTime,
+    createAnimationStateMachine, setAnimationState, triggerAnimationEvent, removeAnimationStateMachine,
+    getAnimationStateMachines: () => state.animationMachines.map(machine => safeClone(machine)),
     getBackgroundCandidates, findBackgroundForTilemap, findTilemapGridFit, fitTilemapToBackground,
     addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
     createPrefab, instantiatePrefab, removePrefab, getPrefabs,

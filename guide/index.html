@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.5.1 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.5.2 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.5.1</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.5.2</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.37</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -176,11 +176,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 </section>
 
 <section class="doc" id="suite">
+<h3>粒子爆發接觸觸發修正（12.5.2）</h3>
+<p>在爆發模式中使用 <code>[Touch the wall]</code> 或 <code>[Touch]</code> 時，每次接觸只會爆發一次。角色必須真正離開碰撞至少 0.12 秒，才會重新允許下一次接觸爆發。這可避免物理接觸狀態在牆面或地板邊界短暫跳動時重複噴射。鍵盤觸發不受此防抖影響。</p>
+
 <h3>持續粒子發射</h3>
 <p>選取「粒子系統」子節點，將「模式」設定為「持續（一直噴）」，並把「觸發方式」欄位留空，即可在遊戲開始後自動持續發射。若填入 W 或碰撞觸發語法，則會依該觸發條件開始發射。</p>
 <p>「噴射間隔(s)」是每批粒子之間的時間；「粒子數量」是每批發射幾顆；「存活時間」決定單顆粒子保留多久。火花效果可先試：粒子數量 2～4、噴射間隔 0.05～0.1 秒、存活時間 0.3～0.7 秒。</p>
 
-<h3>12.5.1 核心 API</h3>
+<h3>12.5.2 核心 API</h3>
 <ul>
 <li>遊戲模擬以 60 Hz 固定步進執行；單幀最多補算 5 步，超出的時間會累積至效能統計的 dropped simulation time。</li>
 <li>Play 腳本可使用 <code>Physics.overlapPoint(point, options)</code>、<code>Physics.overlapRect(rect, options)</code>、<code>Physics.overlapCircle(circle, options)</code>、<code>Physics.raycast(origin, direction, maxDistance, options)</code> 與 <code>Physics.raycastAll(...)</code>。</li>
@@ -190,7 +193,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 </ul>
 <div class="note">資產仍同時保留在專案資料中，以維持舊專案、HTML 和 ZIP 匯出相容。這是獨立資產庫第一階段，尚未改成完全外置引用。</div>
 
-<h3>12.5.1 輕量化執行期補強</h3>
+<h3>12.5.2 輕量化執行期補強</h3>
 <ul>
 <li>2D 物理先以 X 軸 Sweep-and-Prune 找出可能重疊的碰撞配對，再交給既有 SAT 計算實際碰撞；稀疏場景可減少無效多邊形測試。</li>
 <li>Tilemap 碰撞及剛體更新會建立每次更新所需的節點索引，避免為每個物件反覆掃描整個場景。</li>
@@ -375,7 +378,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.37 · 2D Engine 12.5.1 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.37 · 2D Engine 12.5.2 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

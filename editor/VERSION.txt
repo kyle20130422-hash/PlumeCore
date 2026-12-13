@@ -1,4 +1,4 @@
-PlumeCore2D 12.5.1
+PlumeCore2D 12.5.2
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。
@@ -8,3 +8,5 @@ PlumeCore2D 12.5.1
 專案格式：JSON v9 向下相容；動畫狀態機使用 Engine Suite 子版本欄位，舊專案會以空狀態機載入。
 
 粒子系統修正：持續模式允許觸發方式留空，遊戲開始後自動持續發射；Inspector 現在能正確保存及顯示空白觸發欄位。
+
+粒子爆發觸發修正：碰撞觸發的爆發模式加入 0.12 秒穩定離開防抖；持續貼著牆或地板只會噴一次，真正離開後再次接觸才重新爆發。鍵盤觸發邏輯不變。

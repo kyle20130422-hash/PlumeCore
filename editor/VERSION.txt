@@ -14,3 +14,4 @@ PlumeCore2D 12.5.7
 碰撞接觸穩定化：SAT 物理碰撞解算新增 0.25 世界單位的接觸容差，避免物件貼齊碰撞面後，因浮點誤差把同一碰撞誤判為離開再進入；Tilemap 同步處理貼邊接觸。一般 Physics SAT 查詢仍維持嚴格重疊判定。
 物理除錯視圖：新增編輯器獨立開關，可顯示碰撞體輪廓、Trigger、Tilemap 實心格、Sweep-and-Prune 候選配對、SAT 實際接觸連線與世界邊界接觸方向；支援 Play 中檢視，除錯顯示不進入遊戲輸出、不寫入專案設定，也不改變碰撞結果。
 通用碰撞事件系統：新增 ContactEnter／ContactStay／ContactExit 共用接觸狀態，涵蓋實體碰撞、Tilemap、世界邊界與 Trigger Area；每組接觸獨立追蹤，房間模擬彼此隔離；JS 可使用 PlumeContactEvents.on 或 PlumeEvents.on 監聽，命令與底層代碼支援 ContactEnter(@Player,@Wall) 等條件。
+isTrigger 感應碰撞：標記為 isTrigger 的碰撞組件會執行重疊偵測並產生共用接觸事件，不會施加碰撞推力或改變物件速度。

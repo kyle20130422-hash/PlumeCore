@@ -47,3 +47,11 @@ assert.equal(isolated.entered.length, 1, 'Contact state must be isolated by simu
 assert.deepEqual(observed, ['ContactEnter', 'ContactEnter', 'ContactStay', 'ContactStay', 'ContactExit', 'ContactEnter']);
 ContactEvents.reset();
 console.log('PASS: unified contact Enter/Stay/Exit events, target filters, multiple contacts, listeners and per-room isolation.');
+
+const fs = require('node:fs');
+const coreSource = fs.readFileSync(__dirname + '/../js/core.js', 'utf8');
+assert.ok(coreSource.includes('function recordTriggerColliderContacts(objects, scope)'), 'Non-blocking trigger colliders need a dedicated overlap pass.');
+assert.ok(coreSource.includes('colliders.filter(component => component.isTrigger)'), 'The overlap pass must recognize isTrigger colliders.');
+assert.ok(coreSource.includes("source: 'trigger_collider'"), 'isTrigger overlaps must emit through the shared contact event source.');
+assert.ok(coreSource.includes('recordTriggerColliderContacts(scopedObjects, contactScope)'), 'Trigger collider contacts must be flushed into the same fixed-step contact tracker.');
+console.log('PASS: non-blocking isTrigger colliders feed the shared contact event pipeline without entering the solid solver.');

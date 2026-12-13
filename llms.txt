@@ -182,7 +182,7 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - The overlay is editor-only, can be used during Play, does not enter exported games, and is not saved into project JSON. It does not modify collision behavior.
 
 ### Unified contact events (12.5.7)
-- Contact state uses one shared Enter/Stay/Exit pipeline across rigid body pairs, Tilemap contacts, world bounds, and Trigger Area sensors.
+- Contact state uses one shared Enter/Stay/Exit pipeline across rigid body pairs, non-blocking isTrigger collider sensors, Tilemap contacts, world bounds, and Trigger Area sensors.
 - JavaScript: `PlumeContactEvents.on('enter', handler)` or `PlumeEvents.on('ContactEnter', handler)`; event types are ContactEnter, ContactStay, ContactExit.
 - Command and low-level code conditions: `ContactEnter`, `ContactStay`, `ContactExit`; optional target filters accept `ContactEnter(@Player,@Wall)`.
 - Contact pairs are tracked independently, and inactive-room contact state is isolated by simulation scope.

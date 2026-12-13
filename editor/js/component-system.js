@@ -245,7 +245,16 @@
               overlap = pos.x < areaPos.x + area.width && pos.x + other.width > areaPos.x &&
                 pos.y < areaPos.y + area.height && pos.y + other.height > areaPos.y;
             }
-            if (overlap) nowInside.add(String(other.id));
+            if (overlap) {
+              nowInside.add(String(other.id));
+              global.PlumeContactEvents?.record({
+                aId: area.id, bId: other.id,
+                aName: area.name, bName: other.name,
+                source: 'trigger_area', channelId: comp.id,
+                sensor: true, wallContact: false,
+                eventName: comp.eventName || 'AreaTriggered'
+              });
+            }
           }
         }
         const previous = new Set(comp._insideIds || []);

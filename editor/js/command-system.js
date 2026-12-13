@@ -209,6 +209,13 @@
 
   function evaluateAtomicTrigger(token, ownerId = null) {
     const cond = token.trim();
+    const contactCondition = cond.match(/^(ContactEnter|ContactStay|ContactExit|碰撞進入|持續接觸|碰撞離開)(?:\((.*)\))?$/i);
+    if (contactCondition && global.PlumeContactEvents?.wasTriggered) {
+      const aliases = { 碰撞進入: 'enter', 持續接觸: 'stay', 碰撞離開: 'exit' };
+      const eventType = aliases[contactCondition[1]] || contactCondition[1];
+      const selectors = contactCondition[2] ? contactCondition[2].split(',').map(value => value.trim()).filter(Boolean) : [];
+      return global.PlumeContactEvents.wasTriggered(eventType, selectors);
+    }
     const compCondition = cond.match(/^@(.+?)(<=|>=|==|<|>)(-?\d+(?:\.\d+)?)$/);
     if (compCondition) {
       const obj = findNamedComponent(compCondition[1].trim());

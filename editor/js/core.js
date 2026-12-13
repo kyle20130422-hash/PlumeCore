@@ -558,6 +558,16 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
 
     function getParticleContactTransition(emitter, parent, trigger) {
+      if (window.PlumeContactEvents?.getTransitionsFor) {
+        const worldOnly = trigger.type === 'touchWorld';
+        const transitions = window.PlumeContactEvents.getTransitionsFor(parent.id, {
+          sources: worldOnly ? ['world'] : ['physics', 'tilemap'],
+          wallContact: true,
+          otherName: trigger.type === 'touchWallNamed' ? trigger.wallName : undefined
+        });
+        const contacts = new Map(transitions.current.map(contact => [contact.otherId, contact.otherName]));
+        return { fired: contacts.size > 0, entered: transitions.entered.length > 0, active: contacts.size > 0 };
+      }
       let contacts = new Map();
       if (trigger.type === 'touchWorld') {
         const sides = parent._touchingWorldSides instanceof Set
@@ -3305,6 +3315,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const boundRect = getBoundRect();
       const allVisibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
       const worldSimulationScope = !!window.PlumeWorldStreaming?.isInSimulationScope?.();
+      const contactScope = simulationRoomId != null ? 'room:' + String(simulationRoomId) : (worldSimulationScope ? 'world-streaming' : 'active');
+      window.PlumeContactEvents?.beginStep();
+      window.PlumeContactEvents?.beginContacts(contactScope);
       if (physicsDebugEnabled && !simulationRoomId && !worldSimulationScope) {
         physicsDebugCandidatePairs.clear();
         physicsDebugContactPairs.clear();
@@ -3510,6 +3523,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           satTests++;
           const hit = window.PlumeShapeGeometry?.sat(polyA, polyB, { contactTolerance: COLLISION_CONTACT_TOLERANCE });
           if (!hit) continue;
+          window.PlumeContactEvents?.record({
+            aId: A.obj.id, bId: B.obj.id,
+            aName: A.obj.name, bName: B.obj.name,
+            source: 'physics', wallContact: !!(A.hasWallCollider || B.hasWallCollider),
+            normal: { x: hit.axis.x, y: hit.axis.y }, depth: hit.depth
+          }, contactScope);
           if (physicsDebugEnabled) recordPhysicsDebugPair(physicsDebugContactPairs, A.obj.id, B.obj.id);
           if (B.hasWallCollider) {
             A.obj._touchingWall = true;
@@ -3609,6 +3628,29 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         window.PlumeEngineSuite.afterPhysics(collisionObjects);
       }
 
+      scopedObjects.forEach(object => {
+        if (object._touchingWallContacts instanceof Map) {
+          object._touchingWallContacts.forEach((name, otherId) => {
+            const other = findObject(otherId);
+            if (other?.nodeType !== 'tilemap') return;
+            window.PlumeContactEvents?.record({
+              aId: object.id, bId: other.id,
+              aName: object.name, bName: name || other.name,
+              source: 'tilemap', wallContact: true
+            }, contactScope);
+          });
+        }
+        if (object._touchingWorldSides instanceof Set) {
+          object._touchingWorldSides.forEach(side => {
+            window.PlumeContactEvents?.record({
+              aId: object.id, bId: 'world:' + side,
+              aName: object.name, bName: 'World ' + side,
+              source: 'world', side, wallContact: true
+            }, contactScope);
+          });
+        }
+      });
+      window.PlumeContactEvents?.endContacts(contactScope);
       if (!worldSimulationScope && typeof RoomSystem !== 'undefined') RoomSystem.checkPortals();
       updateParticles(delta, scopedObjects);
     }

@@ -296,7 +296,7 @@ function tick(now){
 }
 function serialize(){
   return{
-    version:'0.3.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
+    version:'0.4.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
     yaw:state.yaw,pitch:state.pitch,distance:state.distance,fov:state.fov,
     target:clone(state.target),fixedCamera:clone(state.fixedCamera),fixedLook:clone(state.fixedLook),
     lighting:clone(state.lighting),

@@ -3442,6 +3442,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       for (let iter = 0; iter < 2; iter++) {
         const pairList = window.PlumeEngineSuite?.buildCollisionPairs
           ? window.PlumeEngineSuite.buildCollisionPairs(collidables, entry => {
+              // Broadphase must enclose the exact polygon passed to SAT, not just
+              // the parent object's rectangle. Custom/detail colliders can extend
+              // outside the object's nominal width and height.
+              const polygon = getCollisionPolygon(entry.obj, { solidOnly: true });
+              const polygonBounds = window.PlumeShapeGeometry?.bounds(polygon);
+              if (polygonBounds) return polygonBounds;
               const position = getGlobalPos(entry.obj);
               return { x: position.x, y: position.y, width: entry.obj.width, height: entry.obj.height };
             })

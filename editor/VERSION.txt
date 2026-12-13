@@ -1,8 +1,9 @@
-PlumeCore2D 12.5.11
+PlumeCore2D 12.5.12
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。
 動畫狀態機：新增具初始狀態、動畫片段與事件轉換的 Animation State Machine，支援建立、切換、事件轉換、刪除與 JSON 保存。
+ZIP 匯出資產外置：圖片、影片、音訊、字型及其他二進位資源會移至 assets/ 分類資料夾，以相對路徑載入；相同二進位資料去重，原始位元組不做有損轉碼，保留舊專案與單檔 HTML 的 Data URL 相容性。
 資產管線第一步：新增獨立 IndexedDB 資產庫，保存二進位 Blob 與中繼資料，提供 list/get/put/remove/clear 及 PlumeCoreAssetBundle 匯入匯出；舊專案仍內嵌原資產資料，確保匯出相容。
 3D 渲染：新增相機視錐球體剔除，避免把視野外的 Mesh 提交給 GPU；保留既有幾何共享與行動裝置 GPU 預算。
 專案格式：JSON v9 向下相容；動畫狀態機使用 Engine Suite 子版本欄位，舊專案會以空狀態機載入。

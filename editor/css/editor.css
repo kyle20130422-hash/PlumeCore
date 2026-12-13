@@ -492,3 +492,34 @@ body.game-mode #viewport { align-items:stretch; justify-content:stretch; }
 /* 物理除錯只切換編輯器診斷繪圖，不改變遊戲畫布或碰撞結果。 */
 #physicsDebugToggle.active { background:#503b18; border-color:#d6a23f; color:#ffe5a3; }
 body.game-mode #physicsDebugToggle { display:none !important; }
+
+
+/* 外部工具中心：維持編輯器緊湊的工具面板風格。 */
+.external-tools-entry { border-color:#567b8d; color:#c8e9f8; background:#263b46; }
+.external-tools-window { width:min(1080px,96vw); height:min(780px,92vh); min-width:min(340px,96vw); }
+.external-tools-toolbar { display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:10px 14px; background:#23272c; border-bottom:1px solid #383d43; }
+.external-tools-toolbar input,.external-tools-toolbar select { min-width:160px; max-width:100%; height:30px; padding:5px 8px; color:#e4e8eb; background:#171a1e; border:1px solid #4b555e; border-radius:3px; font-size:11px; }
+.external-tools-toolbar input { flex:1 1 210px; }
+.external-tools-toolbar button,.external-tools-card button { padding:6px 9px; color:#dce7ec; background:#303a42; border:1px solid #52636e; border-radius:3px; font-size:10px; cursor:pointer; }
+.external-tools-toolbar button:hover,.external-tools-card button:hover { background:#3b4e59; }
+.external-tools-toolbar .external-tools-primary { color:#dff5ff; background:#214c60; border-color:#39748e; }
+.external-tools-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:10px 14px; overflow:auto; flex:1; min-height:0; align-content:start; }
+.external-tools-card { min-width:0; padding:10px; background:#20252a; border:1px solid #39434a; border-radius:3px; }
+.external-tools-card-head { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+.external-tools-card-head strong { color:#e6edf1; font-size:12px; }
+.external-tools-category { margin-left:auto; color:#9ab6c4; font-size:9px; white-space:nowrap; }
+.external-tools-card p { margin:4px 0; color:#c2cbd1; font-size:10px; line-height:1.5; }
+.external-tools-card .external-tools-workflow { color:#a8d3e4; }
+.external-tools-card .external-tools-limit { color:#b79c77; }
+.external-tools-card small { display:block; color:#88949c; font-size:9px; line-height:1.45; }
+.external-tools-card-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.external-tools-card-actions a { display:inline-flex; align-items:center; padding:6px 9px; color:#dce7ec; background:#303a42; border:1px solid #52636e; border-radius:3px; font-size:10px; text-decoration:none; }
+.external-tools-card-actions a:hover { background:#3b4e59; }
+.external-tools-empty { grid-column:1/-1; padding:28px 12px; color:#8f9ba3; text-align:center; font-size:11px; }
+.external-tools-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; padding:8px 14px; color:#8e9aa2; background:#1a1e22; border-top:1px solid #353b40; font-size:9px; line-height:1.5; }
+.three-d-import-btn { border-color:#4c7890; color:#bfe7fa; background:#213c4a; }
+@media(max-width:720px) {
+  .external-tools-list { grid-template-columns:1fr; padding:8px; }
+  .external-tools-toolbar { padding:8px; }
+  .external-tools-window { height:94vh; }
+}

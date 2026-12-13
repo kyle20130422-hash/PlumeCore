@@ -24,7 +24,8 @@ const leaveWall = contactEvents.diff(new Map([['floor-id','Floor']]), enterWallW
 assert.deepEqual([...leaveWall.entered], [], 'Leaving one contact while another remains must not create an enter event.');
 const hitWallAgain = contactEvents.diff(new Map([['floor-id','Floor'],['wall-id','Wall']]), leaveWall.current);
 assert.deepEqual([...hitWallAgain.entered], ['wall-id'], 'Re-entering the same wall after leaving must emit again.');
-assert.ok(core.includes('window.PlumeParticleContactEvents.diff(contacts.keys(), previous);'),'Burst contact trigger must compare collider IDs against the prior contact set.');
+assert.ok(core.includes('window.PlumeContactEvents?.getTransitionsFor(parent.id'), 'Particle triggers must consume the shared engine contact transitions.');
+assert.ok(core.includes('window.PlumeParticleContactEvents.diff(contacts.keys(), previous);'),'Legacy runtime fallback must preserve per-collider contact identity.');
 assert.ok(core.includes('window.PlumeShapeGeometry?.bounds(polygon);'),'Collision broadphase must use the actual SAT polygon bounds, including custom shapes outside the parent rectangle.');
 assert.ok(core.includes('const polygon = getCollisionPolygon(entry.obj, { solidOnly: true });'),'Collision broadphase must derive its bounds from the solid collision polygon.');
 assert.ok(core.includes('if (trig.entered) spawnParticles(obj);'),'Burst mode must spawn only on the contact-enter event.');

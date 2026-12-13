@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(__dirname + '/../js/component-system.js', 'utf8');
+const contactSource = fs.readFileSync(__dirname + '/../js/contact-event-system.js', 'utf8');
 const bounds = polygon => ({
   left: Math.min(...polygon.map(point => point.x)),
   top: Math.min(...polygon.map(point => point.y)),
@@ -44,24 +45,37 @@ const context = {
 };
 context.window = context;
 vm.createContext(context);
+vm.runInContext(contactSource, context, { filename: 'contact-event-system.js' });
 vm.runInContext(source, context, { filename: 'component-system.js' });
+const tick = () => {
+  context.PlumeContactEvents.beginStep();
+  context.PlumeContactEvents.beginContacts('trigger-test');
+  context.PlumeComponentSystem.tick(1 / 60);
+  return context.PlumeContactEvents.endContacts();
+};
 
-context.PlumeComponentSystem.tick(1 / 60);
+tick();
 if (context.PlumeComponentEvents.has('PlayerEntered')) {
   throw new Error('Trigger used the parent rectangle instead of its edited collision range.');
 }
 player.polygon = [{x:20,y:5},{x:35,y:5},{x:35,y:20},{x:20,y:20}];
-context.PlumeComponentSystem.tick(1 / 60);
+const enteredContacts = tick();
+if (!enteredContacts.entered.some(item => item.source === 'trigger_area' && item.aId === trigger.id && item.bId === player.id)) {
+  throw new Error('Trigger Area must register its sensor pair in the unified contact event system.');
+}
 if (!context.PlumeComponentEvents.has('PlayerEntered') || areaComponent.lastTriggered !== true) {
   throw new Error('Entering the edited Trigger collision range did not fire its event.');
 }
-context.PlumeComponentSystem.tick(1 / 60);
+tick();
 if (context.PlumeComponentEvents.has('PlayerEntered')) {
   throw new Error('Enter mode fired repeatedly while the player remained inside the Trigger.');
 }
 areaComponent.triggerMode = 'exit';
 player.polygon = [{x:60,y:5},{x:75,y:5},{x:75,y:20},{x:60,y:20}];
-context.PlumeComponentSystem.tick(1 / 60);
+const exitedContacts = tick();
+if (!exitedContacts.exited.some(item => item.source === 'trigger_area' && item.channelId === areaComponent.id)) {
+  throw new Error('Leaving Trigger Area must emit a unified ContactExit event.');
+}
 if (!context.PlumeComponentEvents.has('PlayerEntered') || areaComponent.lastTriggered !== true) {
   throw new Error('Leaving the Trigger collision range did not fire the configured exit event.');
 }

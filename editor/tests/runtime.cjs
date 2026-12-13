@@ -1,7 +1,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const ctx = {
-  console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON, Function, document: { getElementById: () => null },
+  console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON, Function, PlumeContactEvents: require('../js/contact-event-system.js'), document: { getElementById: () => null },
   setTimeout, clearTimeout,
   gameObjects: [], keys: {}, log: () => {},
   findObject: id => ctx.gameObjects.find(o => String(o.id) === String(id)) || null,
@@ -17,6 +17,16 @@ ctx.gameObjects.push(parent, comp);
 ctx.keys.W = true;
 ctx.PlumeCommands.tick(1/60);
 if (parent.y !== 25) throw new Error(`指令執行失敗，預期 y=25，實際 ${parent.y}`);
+
+ctx.PlumeContactEvents.reset();
+ctx.PlumeContactEvents.beginStep();
+ctx.PlumeContactEvents.beginContacts('runtime');
+ctx.PlumeContactEvents.record({ aId:'player-contact', bId:'wall-contact', aName:'Player', bName:'Wall', source:'physics' });
+ctx.PlumeContactEvents.endContacts();
+ctx.PlumeContactEvents.beginStep();
+if (!ctx.PlumeCommands.evaluateTrigger('ContactEnter(@Player,@Wall)')) throw new Error('指令系統無法讀取通用碰撞進入事件');
+if (ctx.PlumeCommands.evaluateTrigger('ContactExit(@Player,@Wall)')) throw new Error('指令系統誤判不存在的碰撞離開事件');
+ctx.PlumeContactEvents.reset();
 
 // 無 @ 目標時，預設指向指令掛載組件，再由 /move 映射到宿主節點。
 comp.commandText = ':/move {W1=y+3}';

@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.5.3",
+  "version": "12.5.4",
   "window": {
-    "title": "PlumeCore2D v12.5.3｜雲端 AI 工具操作版",
+    "title": "PlumeCore2D v12.5.4｜雲端 AI 工具操作版",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

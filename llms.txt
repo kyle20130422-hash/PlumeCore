@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.43.
+- PlumeCore Web: 1.4.44.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.5.4. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.5.5. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -173,6 +173,6 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - Set a particle component to `continuous` mode and leave `particleTrigger` empty to emit continuously from Play start. A blank trigger is intentional and is preserved by the Inspector.
 - `particleInterval` is the time in seconds between emission batches; `particleCount` controls particles per batch; `particleLifetime` controls how long each particle remains alive.
 
-### Burst particle contact trigger (12.5.4)
+### Burst particle contact trigger (12.5.5)
 - Burst-mode contact triggers (`[Touch]`, `[Touch the wall]`, `[Touch the wall(Name)]`) use collider-entry events, not a continuously true touching flag. Entering a new wall collider emits once even while the player remains grounded; staying on the same collider does not repeat, and leaving then re-entering emits again. Standard colliders, Tilemaps, and world boundaries provide stable contact identities.
 - The Sweep-and-Prune broadphase uses the actual SAT polygon AABB instead of the parent rectangle, so custom or detail collider shapes extending beyond the parent object's width/height are not discarded before SAT.

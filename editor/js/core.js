@@ -3919,6 +3919,170 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
       if (isPlaying || isGameMode) applyMouseCursorSettings();
       if (uiCtx && window.PlumeEngineSuite) window.PlumeEngineSuite.renderDebugOverlay(uiCtx, uiCanvas, visibleObjects, !!(isPlaying || isGameMode));
+      if (uiCtx && uiCanvas) renderPhysicsDebugOverlay(uiCtx, uiCanvas, visibleObjects);
+    }
+
+    function renderPhysicsDebugOverlay(overlayCtx, overlayCanvas, visibleObjects) {
+      if (!physicsDebugEnabled || isGameMode || !overlayCtx || !overlayCanvas) return;
+      const viewWidth = GAME_LOGICAL_WIDTH / cameraZoom;
+      const viewHeight = GAME_LOGICAL_HEIGHT / cameraZoom;
+      const drawObjects = (visibleObjects || []).filter(object =>
+        object && object.visible !== false &&
+        !window.PlumeUISystem?.isUIObject(object) &&
+        !window.PlumeWorldStreaming?.isBlurredObject?.(object)
+      );
+      const objectsById = new Map(drawObjects.map(object => [String(object.id), object]));
+      const centerOf = object => {
+        const position = getGlobalPos(object);
+        return { x: position.x + (Number(object.width) || 0) / 2, y: position.y + (Number(object.height) || 0) / 2 };
+      };
+      let colliderCount = 0, tileCount = 0;
+      overlayCtx.save();
+      overlayCtx.setTransform(
+        overlayCanvas.width / GAME_LOGICAL_WIDTH, 0, 0,
+        overlayCanvas.height / GAME_LOGICAL_HEIGHT, 0, 0
+      );
+      overlayCtx.scale(cameraZoom, cameraZoom);
+      overlayCtx.translate(-cameraX, -cameraY);
+      overlayCtx.lineJoin = 'round';
+      overlayCtx.lineCap = 'round';
+
+      // Broadphase candidates are amber/dotted; SAT-confirmed contacts are green/solid.
+      let drawnCandidates = 0;
+      physicsDebugCandidatePairs.forEach(pair => {
+        if (drawnCandidates >= 400) return;
+        const a = objectsById.get(pair.aId), b = objectsById.get(pair.bId);
+        if (!a || !b) return;
+        const pa = centerOf(a), pb = centerOf(b);
+        if (Math.max(pa.x, pb.x) < cameraX || Math.min(pa.x, pb.x) > cameraX + viewWidth ||
+            Math.max(pa.y, pb.y) < cameraY || Math.min(pa.y, pb.y) > cameraY + viewHeight) return;
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(pa.x, pa.y); overlayCtx.lineTo(pb.x, pb.y);
+        overlayCtx.strokeStyle = 'rgba(250, 204, 21, .52)';
+        overlayCtx.lineWidth = 1 / cameraZoom;
+        overlayCtx.setLineDash([4 / cameraZoom, 4 / cameraZoom]);
+        overlayCtx.stroke();
+        drawnCandidates++;
+      });
+      let drawnContacts = 0;
+      physicsDebugContactPairs.forEach(pair => {
+        const a = objectsById.get(pair.aId), b = objectsById.get(pair.bId);
+        if (!a || !b) return;
+        const pa = centerOf(a), pb = centerOf(b);
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(pa.x, pa.y); overlayCtx.lineTo(pb.x, pb.y);
+        overlayCtx.strokeStyle = 'rgba(74, 222, 128, .95)';
+        overlayCtx.lineWidth = 2 / cameraZoom;
+        overlayCtx.setLineDash([]);
+        overlayCtx.stroke();
+        drawnContacts++;
+      });
+
+      // Actual collider polygons, including independently-configured child colliders.
+      for (const object of drawObjects) {
+        if (object.nodeType === 'tilemap') continue;
+        const colliders = getChildren(object.id).filter(component =>
+          ['wall_collider', 'char_collider', 'box_collider'].includes(component.nodeType)
+        );
+        if (!colliders.length) continue;
+        const contacts = object._touchingWallContacts instanceof Map ? object._touchingWallContacts.size : 0;
+        const worldSides = object._touchingWorldSides instanceof Set ? [...object._touchingWorldSides] : [];
+        for (const collider of colliders) {
+          const polygon = getCollisionPolygon(object, { collider });
+          if (!polygon || polygon.length < 3) continue;
+          const bounds = window.PlumeShapeGeometry?.bounds(polygon);
+          if (bounds && (bounds.x + bounds.width < cameraX || bounds.y + bounds.height < cameraY ||
+              bounds.x > cameraX + viewWidth || bounds.y > cameraY + viewHeight)) continue;
+          const isTrigger = !!collider.isTrigger || object.objectType === 'Trigger';
+          const stroke = isTrigger ? '#fb923c' : (contacts ? '#fb7185' : '#22d3ee');
+          overlayCtx.beginPath();
+          polygon.forEach((point, index) => {
+            if (index === 0) overlayCtx.moveTo(point.x, point.y);
+            else overlayCtx.lineTo(point.x, point.y);
+          });
+          overlayCtx.closePath();
+          overlayCtx.fillStyle = isTrigger ? 'rgba(251,146,60,.09)' : 'rgba(34,211,238,.055)';
+          overlayCtx.fill();
+          overlayCtx.strokeStyle = stroke;
+          overlayCtx.lineWidth = (contacts ? 2 : 1.5) / cameraZoom;
+          overlayCtx.setLineDash(isTrigger ? [5 / cameraZoom, 3 / cameraZoom] : []);
+          overlayCtx.stroke();
+          overlayCtx.setLineDash([]);
+          const label = (object.name || '物件') + ' · ' + (collider.name || collider.nodeType) + (isTrigger ? ' · Trigger' : '');
+          const labelX = bounds ? bounds.x : polygon[0].x;
+          const labelY = bounds ? bounds.y : polygon[0].y;
+          overlayCtx.font = (9 / cameraZoom) + 'px Consolas, "Microsoft JhengHei", sans-serif';
+          overlayCtx.fillStyle = stroke;
+          overlayCtx.fillText(label, labelX + 2 / cameraZoom, labelY - 3 / cameraZoom);
+          colliderCount++;
+        }
+        if (worldSides.length) {
+          const position = getGlobalPos(object);
+          overlayCtx.font = (10 / cameraZoom) + 'px Consolas, "Microsoft JhengHei", sans-serif';
+          overlayCtx.fillStyle = '#fbbf24';
+          overlayCtx.fillText('WORLD: ' + worldSides.join(', '), position.x, position.y - 7 / cameraZoom);
+        }
+      }
+
+      // Highlight only visible, solid Tilemap cells to keep large maps inexpensive.
+      if (window.PlumeEngineSuite?.normalizeTilemapObject) {
+        for (const tilemap of drawObjects.filter(object => object.nodeType === 'tilemap')) {
+          const data = window.PlumeEngineSuite.normalizeTilemapObject(tilemap);
+          if (!data.collisionEnabled) continue;
+          const position = getGlobalPos(tilemap);
+          const solidIds = new Set(data.palette.filter(tile => tile.solid).map(tile => tile.id));
+          const minCol = Math.max(0, Math.floor((cameraX - position.x) / data.tileWidth));
+          const maxCol = Math.min(data.columns - 1, Math.ceil((cameraX + viewWidth - position.x) / data.tileWidth));
+          const minRow = Math.max(0, Math.floor((cameraY - position.y) / data.tileHeight));
+          const maxRow = Math.min(data.rows - 1, Math.ceil((cameraY + viewHeight - position.y) / data.tileHeight));
+          for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+              if (!solidIds.has(data.cells[row * data.columns + col])) continue;
+              const x = position.x + col * data.tileWidth, y = position.y + row * data.tileHeight;
+              overlayCtx.fillStyle = 'rgba(192,132,252,.09)';
+              overlayCtx.fillRect(x, y, data.tileWidth, data.tileHeight);
+              overlayCtx.strokeStyle = '#c084fc';
+              overlayCtx.lineWidth = 1 / cameraZoom;
+              overlayCtx.setLineDash([3 / cameraZoom, 2 / cameraZoom]);
+              overlayCtx.strokeRect(x, y, data.tileWidth, data.tileHeight);
+              tileCount++;
+            }
+          }
+        }
+      }
+
+      // World outlines and contact-side diagnostics.
+      for (const world of findAllWorlds()) {
+        const node = world.node || {};
+        overlayCtx.strokeStyle = 'rgba(96,165,250,.8)';
+        overlayCtx.lineWidth = 1.5 / cameraZoom;
+        overlayCtx.setLineDash([8 / cameraZoom, 5 / cameraZoom]);
+        overlayCtx.strokeRect(world.x, world.y, world.width, world.height);
+        overlayCtx.setLineDash([]);
+        overlayCtx.font = (10 / cameraZoom) + 'px Consolas, "Microsoft JhengHei", sans-serif';
+        overlayCtx.fillStyle = '#93c5fd';
+        overlayCtx.fillText('WORLD BOUNDS · ' + (node.name || 'World'), world.x + 3 / cameraZoom, world.y + 12 / cameraZoom);
+      }
+      overlayCtx.restore();
+
+      // Screen-space legend; this layer is above UI/post-processing and never enters the game render.
+      overlayCtx.save();
+      overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+      const boxWidth = Math.min(500, Math.max(260, overlayCanvas.width - 24));
+      const boxX = Math.max(8, overlayCanvas.width - boxWidth - 12);
+      overlayCtx.fillStyle = 'rgba(7, 13, 20, .88)';
+      overlayCtx.fillRect(boxX, 12, boxWidth, 66);
+      overlayCtx.strokeStyle = 'rgba(96,165,250,.8)';
+      overlayCtx.lineWidth = 1;
+      overlayCtx.strokeRect(boxX, 12, boxWidth, 66);
+      overlayCtx.font = '14px Consolas, "Microsoft JhengHei", sans-serif';
+      overlayCtx.fillStyle = '#e5eef5';
+      overlayCtx.fillText('物理除錯 · 碰撞形狀 ' + colliderCount + ' · Tilemap 實心格 ' + tileCount, boxX + 12, 32);
+      overlayCtx.fillStyle = '#fbbf24';
+      overlayCtx.fillText('候選配對 ' + physicsDebugCandidatePairs.size + ' · 顯示 ' + drawnCandidates + (physicsDebugCandidatePairs.size > drawnCandidates ? '（部分）' : ''), boxX + 12, 51);
+      overlayCtx.fillStyle = '#86efac';
+      overlayCtx.fillText('實際接觸 ' + physicsDebugContactPairs.size + ' · 顯示連線 ' + drawnContacts, boxX + 12, 70);
+      overlayCtx.restore();
     }
 
     // Editor-only diagnostics. Exported/game-mode NW.js instances do not expose this API.

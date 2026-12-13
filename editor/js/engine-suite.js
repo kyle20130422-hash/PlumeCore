@@ -1295,6 +1295,14 @@
 
   function closeSuite() { if (state.ui.root) state.ui.root.hidden = true; }
 
+  function openSuite(tab = 'assets') {
+    if (!state.ui.root && !state.installed) installUI();
+    if (!state.ui.root) return false;
+    state.ui.root.hidden = false;
+    selectTab(tab);
+    return true;
+  }
+
   function selectTab(tab) {
     const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'saves', 'debug', 'world'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
@@ -1999,7 +2007,7 @@
     createPrefab, instantiatePrefab, removePrefab, getPrefabs,
     getActionMap, setActionBinding, removeActionBinding,
     getCollisionPreviewTargets,
-    serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations,
+    serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations, open: openSuite,
     playAudio, playMusic, stopAudio, stopMusic, stopAllAudio, setBusVolume,
     setPhysicsSettings, setCollisionMatrix, setCollisionPair, setCollisionPreset,
     setDebugSettings, renderDebugOverlay, getStatistics, addRigidBodyDefaults,

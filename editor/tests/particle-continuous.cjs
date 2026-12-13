@@ -2,7 +2,10 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const root=__dirname+'/..';
 const core=fs.readFileSync(root+'/js/core.js','utf8');
+const suite=fs.readFileSync(root+'/js/engine-suite.js','utf8');
 const html=fs.readFileSync(root+'/index.html','utf8');
+const contactEvents=require(root+'/js/particle-contact-events.js');
+
 assert.ok(core.includes("document.getElementById('propParticleTrigger').value = obj.particleTrigger ?? 'W';"),'Particle Inspector must preserve an intentionally empty trigger when reopening the emitter.');
 assert.ok(core.includes("obj.particleTrigger = document.getElementById('propParticleTrigger').value;"),'Particle Inspector must save an empty trigger rather than silently restoring W.');
 assert.ok(core.includes("if (trig.trigger.type === 'none')") && core.includes('isActive = true;'),'A continuous emitter without a trigger must activate automatically.');
@@ -10,8 +13,21 @@ assert.ok(html.includes('持續模式下留空</strong>：遊戲開始後一直�
 assert.ok(html.includes('placeholder="留空＝自動持續噴射"'),'Particle trigger input must make the empty-trigger option discoverable.');
 console.log('PASS: particle continuous mode with a persistent empty trigger and always-on emission.');
 
-assert.ok(core.includes("const contactTrigger = ['touchWorld', 'touchWall', 'touchWallNamed'].includes(trig.trigger.type);"),'Burst contact triggers must use contact-specific re-arming.');
-assert.ok(core.includes("obj._triggerReleaseTime >= 0.12"),'Burst contact triggers must require a stable contact release before re-arming.');
-assert.ok(core.includes('if (!obj._wasTriggered) spawnParticles(obj);'),'A held contact must emit only once while the trigger latch remains set.');
-assert.ok(core.includes('obj._triggerReleaseTime = 0;'),'A new contact must cancel the release timer.');
-console.log('PASS: burst contact particles emit once per contact and re-arm only after stable release.');
+const floorEnter = contactEvents.diff(new Map([['floor-id','Floor']]), new Set());
+assert.deepEqual([...floorEnter.entered], ['floor-id'], 'First floor contact must be an enter event.');
+const stayingOnFloor = contactEvents.diff(new Map([['floor-id','Floor']]), floorEnter.current);
+assert.deepEqual([...stayingOnFloor.entered], [], 'Staying on the same floor must not emit another burst.');
+const enterWallWhileGrounded = contactEvents.diff(new Map([['floor-id','Floor'],['wall-id','Wall']]), stayingOnFloor.current);
+assert.deepEqual([...enterWallWhileGrounded.entered], ['wall-id'], 'Entering a wall while still touching the floor must emit.');
+const leaveWall = contactEvents.diff(new Map([['floor-id','Floor']]), enterWallWhileGrounded.current);
+assert.deepEqual([...leaveWall.entered], [], 'Leaving one contact while another remains must not create an enter event.');
+const hitWallAgain = contactEvents.diff(new Map([['floor-id','Floor'],['wall-id','Wall']]), leaveWall.current);
+assert.deepEqual([...hitWallAgain.entered], ['wall-id'], 'Re-entering the same wall after leaving must emit again.');
+assert.ok(core.includes('window.PlumeParticleContactEvents.diff(contacts.keys(), previous);'),'Burst contact trigger must compare collider IDs against the prior contact set.');
+assert.ok(core.includes('if (trig.entered) spawnParticles(obj);'),'Burst mode must spawn only on the contact-enter event.');
+assert.ok(!core.includes('_triggerReleaseTime'),'Burst contact events must not use a held-state release timer.');
+assert.ok(core.includes("A.obj._touchingWallContacts.set(String(B.obj.id), String(B.obj.name || ''));'),'Regular wall colliders must retain contact identity.');
+assert.ok(suite.includes("object._touchingWallContacts.set(String(map.id), String(map.name || 'Tilemap') + ' Tilemap');'),'Tilemap collisions must retain contact identity.');
+assert.ok(core.includes("worldSides.add('bottom')") && core.includes("worldSides.add('right')"),'World boundary contacts must use stable side identities.');
+assert.ok(html.includes('js/particle-contact-events.js') && html.indexOf('js/particle-contact-events.js') < html.indexOf('js/core.js'),'Contact event helper must load before the main runtime.');
+console.log('PASS: burst particles emit on each new collider contact, including wall entry while grounded.');

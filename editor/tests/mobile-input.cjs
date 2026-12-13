@@ -39,5 +39,5 @@ input.setVirtualKey('A', true, 'joystick-2');
 input.clearVirtualInputs();
 assert.equal(input.isPressed('A'), false, 'Clearing virtual inputs must release every touch key source.');
 assert.equal(keys.KeyA, false, 'Clearing virtual keys must also clear their KeyboardEvent code alias.');
-assert.deepEqual(input.getPressedKeys(), [], 'No virtual key should remain after cleanup.');
+assert.equal(input.getPressedKeys().length, 0, 'No virtual key should remain after cleanup.');
 console.log('PASS: PlumeInput virtual keys, Space aliases, arrow and physical key codes, multi-source holds and touch cleanup.');

@@ -278,6 +278,7 @@
   }
 
   function resolveTilemapCollisions(objects, allObjects) {
+    const CONTACT_TOLERANCE = 0.25;
     const source = Array.isArray(allObjects) ? allObjects : getObjects();
     const list = Array.isArray(objects) ? objects : [];
     const maps = getTilemapObjects(source).map(map => {
@@ -308,10 +309,10 @@
       for (const entry of maps) {
         const { map, data, x: mapX, y: mapY, solidIds } = entry;
         const initial = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
-        const minCol = Math.max(0, Math.floor((initial.x - mapX) / data.tileWidth));
-        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + width - mapX - 0.001) / data.tileWidth));
-        const minRow = Math.max(0, Math.floor((initial.y - mapY) / data.tileHeight));
-        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + height - mapY - 0.001) / data.tileHeight));
+        const minCol = Math.max(0, Math.floor((initial.x - mapX - CONTACT_TOLERANCE) / data.tileWidth));
+        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + width - mapX + CONTACT_TOLERANCE - 0.001) / data.tileWidth));
+        const minRow = Math.max(0, Math.floor((initial.y - mapY - CONTACT_TOLERANCE) / data.tileHeight));
+        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + height - mapY + CONTACT_TOLERANCE - 0.001) / data.tileHeight));
         if (minCol > maxCol || minRow > maxRow) continue;
         let objectX = initial.x, objectY = initial.y;
         for (let row = minRow; row <= maxRow; row++) {
@@ -320,17 +321,19 @@
             const tx = mapX + col * data.tileWidth, ty = mapY + row * data.tileHeight;
             const overlapX = Math.min(objectX + width, tx + data.tileWidth) - Math.max(objectX, tx);
             const overlapY = Math.min(objectY + height, ty + data.tileHeight) - Math.max(objectY, ty);
-            if (overlapX <= 0 || overlapY <= 0) continue;
+            if (overlapX < -CONTACT_TOLERANCE || overlapY < -CONTACT_TOLERANCE) continue;
+            const penetrationX = Math.max(0, overlapX);
+            const penetrationY = Math.max(0, overlapY);
             const restitution = clamp(rigid?.restitution, 0, 1, 0);
-            if (overlapX < overlapY) {
-              const push = objectX + width / 2 < tx + data.tileWidth / 2 ? -overlapX : overlapX;
+            if (penetrationX < penetrationY) {
+              const push = objectX + width / 2 < tx + data.tileWidth / 2 ? -penetrationX : penetrationX;
               object.x += push; objectX += push;
               if ((push < 0 && object.vx > 0) || (push > 0 && object.vx < 0)) object.vx = -object.vx * restitution;
               else object.vx = 0;
             } else {
-              const push = objectY + height / 2 < ty + data.tileHeight / 2 ? -overlapY : overlapY;
+              const push = objectY + height / 2 < ty + data.tileHeight / 2 ? -penetrationY : penetrationY;
               object.y += push; objectY += push;
-              if (push < 0) object.isGrounded = true;
+              if (push < 0 || (push === 0 && objectY + height <= ty + data.tileHeight / 2)) object.isGrounded = true;
               if ((push < 0 && object.vy > 0) || (push > 0 && object.vy < 0)) object.vy = -object.vy * restitution;
               else object.vy = 0;
             }

@@ -122,7 +122,8 @@
     return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
   }
 
-  function sat(a, b) {
+  function sat(a, b, options = {}) {
+    const contactTolerance = Math.max(0, Number(options?.contactTolerance) || 0);
     if (!a || !b || a.length < 3 || b.length < 3) return null;
     let smallest = Infinity, best = null;
     const axesFrom = poly => {
@@ -141,8 +142,9 @@
       for (const p of a) { const d=p.x*axis.x+p.y*axis.y; minA=Math.min(minA,d); maxA=Math.max(maxA,d); }
       for (const p of b) { const d=p.x*axis.x+p.y*axis.y; minB=Math.min(minB,d); maxB=Math.max(maxB,d); }
       const overlap=Math.min(maxA,maxB)-Math.max(minA,minB);
-      if (overlap <= 0) return null;
-      if (overlap < smallest) { smallest=overlap; best={...axis}; }
+      if (overlap <= 0 && (contactTolerance <= 0 || overlap < -contactTolerance)) return null;
+      const penetration = Math.max(0, overlap);
+      if (penetration < smallest) { smallest=penetration; best={...axis}; }
     }
     if (!best) return null;
     if ((cb.x-ca.x)*best.x+(cb.y-ca.y)*best.y < 0) { best.x *= -1; best.y *= -1; }

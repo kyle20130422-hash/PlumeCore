@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.5.4';
+    const ENGINE_VERSION = '12.5.5';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -3415,6 +3415,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
       if ((!simulationRoomId || worldSimulationScope) && window.PlumeEngineSuite) window.PlumeEngineSuite.tick(delta, scopedObjects, !!(isPlaying || isGameMode));
       const runCollisionLayer = () => {
+      const COLLISION_CONTACT_TOLERANCE = 0.25;
       const collidables = [];
       scopedObjects.forEach(obj => {
         if (obj.objectType === 'Trigger') return;
@@ -3447,9 +3448,19 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
               // outside the object's nominal width and height.
               const polygon = getCollisionPolygon(entry.obj, { solidOnly: true });
               const polygonBounds = window.PlumeShapeGeometry?.bounds(polygon);
-              if (polygonBounds) return polygonBounds;
+              if (polygonBounds) return {
+                x: polygonBounds.x - COLLISION_CONTACT_TOLERANCE,
+                y: polygonBounds.y - COLLISION_CONTACT_TOLERANCE,
+                width: polygonBounds.width + COLLISION_CONTACT_TOLERANCE * 2,
+                height: polygonBounds.height + COLLISION_CONTACT_TOLERANCE * 2
+              };
               const position = getGlobalPos(entry.obj);
-              return { x: position.x, y: position.y, width: entry.obj.width, height: entry.obj.height };
+              return {
+                x: position.x - COLLISION_CONTACT_TOLERANCE,
+                y: position.y - COLLISION_CONTACT_TOLERANCE,
+                width: entry.obj.width + COLLISION_CONTACT_TOLERANCE * 2,
+                height: entry.obj.height + COLLISION_CONTACT_TOLERANCE * 2
+              };
             })
           : collidables.flatMap((_, i) => collidables.slice(i + 1).map((__, offset) => [i, i + 1 + offset]));
         let satTests = 0;
@@ -3464,7 +3475,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           const polyA = getCollisionPolygon(A.obj, { solidOnly: true });
           const polyB = getCollisionPolygon(B.obj, { solidOnly: true });
           satTests++;
-          const hit = window.PlumeShapeGeometry?.sat(polyA, polyB);
+          const hit = window.PlumeShapeGeometry?.sat(polyA, polyB, { contactTolerance: COLLISION_CONTACT_TOLERANCE });
           if (!hit) continue;
           if (B.hasWallCollider) {
             A.obj._touchingWall = true;

@@ -25,6 +25,7 @@
     'js/hub-project-bridge.js',
     'js/browser-storage.js',
     'js/engine-suite.js',
+    'js/particle-contact-events.js',
     'js/core.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
@@ -241,7 +242,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.5.4', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.5.5', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',

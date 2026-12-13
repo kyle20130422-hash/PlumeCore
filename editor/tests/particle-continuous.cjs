@@ -5,6 +5,7 @@ const core=fs.readFileSync(root+'/js/core.js','utf8');
 const suite=fs.readFileSync(root+'/js/engine-suite.js','utf8');
 const html=fs.readFileSync(root+'/index.html','utf8');
 const contactEvents=require(root+'/js/particle-contact-events.js');
+const geometry=require(root+'/js/shape-geometry.js');
 
 assert.ok(core.includes("document.getElementById('propParticleTrigger').value = obj.particleTrigger ?? 'W';"),'Particle Inspector must preserve an intentionally empty trigger when reopening the emitter.');
 assert.ok(core.includes("obj.particleTrigger = document.getElementById('propParticleTrigger').value;"),'Particle Inspector must save an empty trigger rather than silently restoring W.');
@@ -33,3 +34,30 @@ assert.ok(suite.includes(`object._touchingWallContacts.set(String(map.id), Strin
 assert.ok(core.includes("worldSides.add('bottom')") && core.includes("worldSides.add('right')"), 'World boundary contacts must use stable side identities.');
 assert.ok(html.includes('js/particle-contact-events.js') && html.indexOf('js/particle-contact-events.js') < html.indexOf('js/core.js'),'Contact event helper must load before the main runtime.');
 console.log('PASS: burst particles emit on each new collider contact, including wall entry while grounded.');
+
+const rect = (x,y,width,height) => [
+  {x,y},{x:x+width,y},{x:x+width,y:y+height},{x,y:y+height}
+];
+const floor = rect(0,10,30,10);
+assert.equal(geometry.sat(rect(0,0,10,10), floor), null, 'The default SAT query must preserve strict overlap semantics.');
+const exactTouch = geometry.sat(rect(0,0,10,10), floor, {contactTolerance:0.25});
+assert.ok(exactTouch && exactTouch.depth === 0, 'Physical contact tolerance must keep exact edge contact alive.');
+const slightGap = geometry.sat(rect(0,-0.15,10,10), floor, {contactTolerance:0.25});
+assert.ok(slightGap && slightGap.depth === 0, 'Sub-pixel separation jitter must remain the same contact.');
+assert.equal(geometry.sat(rect(0,-0.3,10,10), floor, {contactTolerance:0.25}), null, 'A true separation beyond the contact tolerance must end the contact.');
+
+let contactState = new Set();
+for (const y of [0,-0.1,0.1,-0.15]) {
+  const hit = geometry.sat(rect(0,y,10,10), floor, {contactTolerance:0.25});
+  const transition = contactEvents.diff(hit ? new Map([['floor-id','Floor']]) : new Map(), contactState);
+  if (contactState.size === 0) assert.deepEqual([...transition.entered], ['floor-id'], 'Initial physical touch must emit one contact-enter event.');
+  else assert.deepEqual([...transition.entered], [], 'Small contact-position jitter must not emit repeated bursts.');
+  contactState = transition.current;
+}
+contactState = contactEvents.diff(new Map(), contactState).current;
+const reenteredFloor = contactEvents.diff(new Map([['floor-id','Floor']]), contactState);
+assert.deepEqual([...reenteredFloor.entered], ['floor-id'], 'A genuine separation followed by re-contact must emit again.');
+assert.ok(core.includes('contactTolerance: COLLISION_CONTACT_TOLERANCE'), 'Main physics SAT must use contact tolerance.');
+assert.ok(core.includes('polygonBounds.x - COLLISION_CONTACT_TOLERANCE'), 'Broadphase bounds must include the contact tolerance margin.');
+assert.ok(suite.includes('CONTACT_TOLERANCE = 0.25') && suite.includes('overlapX < -CONTACT_TOLERANCE'), 'Tilemap contacts must use the same stable edge-contact tolerance.');
+console.log('PASS: burst contacts remain latched through sub-pixel solver jitter and re-arm after real separation.');

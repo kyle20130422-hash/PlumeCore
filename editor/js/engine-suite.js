@@ -26,7 +26,7 @@
     musicPlayer: null,
     busVolumes: { master: 1, music: 0.75, sfx: 1 },
     events: new Map(),
-    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
+    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
     ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null },
     installed: false
   };
@@ -277,48 +277,58 @@
   }
 
   function resolveTilemapCollisions(objects, allObjects) {
-    const maps = getTilemapObjects(allObjects);
+    const source = Array.isArray(allObjects) ? allObjects : getObjects();
+    const list = Array.isArray(objects) ? objects : [];
+    const maps = getTilemapObjects(source).map(map => {
+      const data = normalizeTilemapObject(map);
+      const position = global.getGlobalPos ? global.getGlobalPos(map) : { x: map.x || 0, y: map.y || 0 };
+      const solidIds = new Set(data.palette.filter(tile => tile.solid).map(tile => tile.id));
+      return { map, data, x: position.x, y: position.y, solidIds };
+    }).filter(entry => entry.data.collisionEnabled && entry.data.columns > 0 && entry.data.rows > 0);
     if (!maps.length) { state.stats.contacts = 0; return 0; }
-    const list = objects || [];
+    const childrenByParent = new Map();
+    for (const child of source) {
+      if (child.parentId == null) continue;
+      const key = String(child.parentId);
+      let bucket = childrenByParent.get(key);
+      if (!bucket) childrenByParent.set(key, bucket = []);
+      bucket.push(child);
+    }
     let contacts = 0;
     for (const object of list) {
       if (!object || object.nodeType === 'tilemap' || object.visible === false || object.objectType === 'Trigger') continue;
-      const children = (allObjects || []).filter(child => String(child.parentId) === String(object.id));
+      const children = childrenByParent.get(String(object.id)) || [];
       const rigid = children.find(child => child.nodeType === 'rigid_body');
       const legacyDynamic = children.some(child => ['gravity', 'wasd', 'bounce'].includes(child.nodeType));
       const dynamic = legacyDynamic || (!!rigid && rigid.bodyType !== 'static' && rigid.enabled !== false);
       const collider = children.find(child => !child.isTrigger && ['wall_collider', 'char_collider', 'box_collider'].includes(child.nodeType));
       if (!dynamic || !collider) continue;
-      for (const map of maps) {
-        const data = normalizeTilemapObject(map);
-        if (!data.collisionEnabled) continue;
-        const position = global.getGlobalPos ? global.getGlobalPos(map) : { x: map.x || 0, y: map.y || 0 };
+      const width = Math.max(1, Number(object.width) || 1), height = Math.max(1, Number(object.height) || 1);
+      for (const entry of maps) {
+        const { map, data, x: mapX, y: mapY, solidIds } = entry;
         const initial = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
-        const minCol = Math.max(0, Math.floor((initial.x - position.x) / data.tileWidth));
-        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + object.width - position.x - 0.001) / data.tileWidth));
-        const minRow = Math.max(0, Math.floor((initial.y - position.y) / data.tileHeight));
-        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + object.height - position.y - 0.001) / data.tileHeight));
+        const minCol = Math.max(0, Math.floor((initial.x - mapX) / data.tileWidth));
+        const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + width - mapX - 0.001) / data.tileWidth));
+        const minRow = Math.max(0, Math.floor((initial.y - mapY) / data.tileHeight));
+        const maxRow = Math.min(data.rows - 1, Math.floor((initial.y + height - mapY - 0.001) / data.tileHeight));
+        if (minCol > maxCol || minRow > maxRow) continue;
+        let objectX = initial.x, objectY = initial.y;
         for (let row = minRow; row <= maxRow; row++) {
           for (let col = minCol; col <= maxCol; col++) {
-            const tileId = data.cells[row * data.columns + col];
-            if (tileId < 0 || !tileSolid(data, tileId)) continue;
-            const objectPos = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
-            const left = objectPos.x, top = objectPos.y;
-            const right = left + Math.max(1, Number(object.width) || 1);
-            const bottom = top + Math.max(1, Number(object.height) || 1);
-            const tx = position.x + col * data.tileWidth, ty = position.y + row * data.tileHeight;
-            const overlapX = Math.min(right, tx + data.tileWidth) - Math.max(left, tx);
-            const overlapY = Math.min(bottom, ty + data.tileHeight) - Math.max(top, ty);
+            if (!solidIds.has(data.cells[row * data.columns + col])) continue;
+            const tx = mapX + col * data.tileWidth, ty = mapY + row * data.tileHeight;
+            const overlapX = Math.min(objectX + width, tx + data.tileWidth) - Math.max(objectX, tx);
+            const overlapY = Math.min(objectY + height, ty + data.tileHeight) - Math.max(objectY, ty);
             if (overlapX <= 0 || overlapY <= 0) continue;
             const restitution = clamp(rigid?.restitution, 0, 1, 0);
             if (overlapX < overlapY) {
-              const push = objectPos.x + object.width / 2 < tx + data.tileWidth / 2 ? -overlapX : overlapX;
-              object.x += push;
+              const push = objectX + width / 2 < tx + data.tileWidth / 2 ? -overlapX : overlapX;
+              object.x += push; objectX += push;
               if ((push < 0 && object.vx > 0) || (push > 0 && object.vx < 0)) object.vx = -object.vx * restitution;
               else object.vx = 0;
             } else {
-              const push = objectPos.y + object.height / 2 < ty + data.tileHeight / 2 ? -overlapY : overlapY;
-              object.y += push;
+              const push = objectY + height / 2 < ty + data.tileHeight / 2 ? -overlapY : overlapY;
+              object.y += push; objectY += push;
               if (push < 0) object.isGrounded = true;
               if ((push < 0 && object.vy > 0) || (push > 0 && object.vy < 0)) object.vy = -object.vy * restitution;
               else object.vy = 0;
@@ -431,8 +441,9 @@
   function tickAnimations(delta, objects) {
     if (!state.activeAnimations.size) return;
     const byId = new Map((objects || []).map(object => [String(object.id), object]));
+    const clipsById = new Map(state.animations.map(item => [item.id, item]));
     for (const [id, runtime] of [...state.activeAnimations.entries()]) {
-      const clip = state.animations.find(item => item.id === id);
+      const clip = clipsById.get(id);
       const target = clip && byId.get(String(clip.targetId));
       if (!clip || !target || !clip.enabled) { state.activeAnimations.delete(id); continue; }
       runtime.elapsed += delta;
@@ -656,11 +667,42 @@
     const walkable = (x, y) => inside(x, y) && !tileSolid(data, data.cells[y * data.columns + x]);
     const sx = Math.round(start.x), sy = Math.round(start.y), gx = Math.round(goal.x), gy = Math.round(goal.y);
     if (!walkable(sx, sy) || !walkable(gx, gy)) return [];
-    const open = [{ x: sx, y: sy, g: 0, f: Math.abs(gx - sx) + Math.abs(gy - sy) }];
+    const open = [];
+    let order = 0;
+    const less = (a, b) => a.f < b.f || (a.f === b.f && a.order < b.order);
+    function push(node) {
+      node.order = order++;
+      let index = open.length;
+      open.push(node);
+      while (index > 0) {
+        const parent = (index - 1) >> 1;
+        if (!less(open[index], open[parent])) break;
+        [open[index], open[parent]] = [open[parent], open[index]];
+        index = parent;
+      }
+    }
+    function pop() {
+      if (!open.length) return null;
+      const first = open[0], last = open.pop();
+      if (open.length) {
+        open[0] = last;
+        let index = 0;
+        while (true) {
+          const left = index * 2 + 1, right = left + 1;
+          let smallest = index;
+          if (left < open.length && less(open[left], open[smallest])) smallest = left;
+          if (right < open.length && less(open[right], open[smallest])) smallest = right;
+          if (smallest === index) break;
+          [open[index], open[smallest]] = [open[smallest], open[index]];
+          index = smallest;
+        }
+      }
+      return first;
+    }
     const came = new Map(), score = new Map([[toKey(sx, sy), 0]]), closed = new Set();
+    push({ x: sx, y: sy, g: 0, f: Math.abs(gx - sx) + Math.abs(gy - sy) });
     while (open.length && closed.size < data.columns * data.rows) {
-      open.sort((a, b) => a.f - b.f);
-      const current = open.shift(), key = toKey(current.x, current.y);
+      const current = pop(), key = toKey(current.x, current.y);
       if (closed.has(key)) continue;
       if (current.x === gx && current.y === gy) {
         const path = [{ x: gx, y: gy }];
@@ -679,51 +721,85 @@
         const tentative = current.g + 1;
         if (tentative >= (score.get(next) ?? Infinity)) continue;
         came.set(next, key); score.set(next, tentative);
-        open.push({ x, y, g: tentative, f: tentative + Math.abs(gx - x) + Math.abs(gy - y) });
+        push({ x, y, g: tentative, f: tentative + Math.abs(gx - x) + Math.abs(gy - y) });
       }
     }
     return [];
   }
 
+  function buildCollisionPairs(items, getBounds) {
+    const rows = [], source = Array.isArray(items) ? items : [];
+    for (let index = 0; index < source.length; index++) {
+      const raw = typeof getBounds === 'function' ? getBounds(source[index], index) : source[index];
+      if (!raw) continue;
+      const x = Number(raw.x), y = Number(raw.y), width = Number(raw.width), height = Number(raw.height);
+      if (![x, y, width, height].every(Number.isFinite)) continue;
+      const x2 = x + width, y2 = y + height;
+      rows.push({ index, left: Math.min(x, x2), right: Math.max(x, x2), top: Math.min(y, y2), bottom: Math.max(y, y2) });
+    }
+    rows.sort((a, b) => a.left - b.left || a.right - b.right || a.index - b.index);
+    const active = [], pairs = [];
+    for (const current of rows) {
+      for (let i = active.length - 1; i >= 0; i--) if (active[i].right < current.left) active.splice(i, 1);
+      for (const other of active) {
+        if (other.bottom < current.top || other.top > current.bottom) continue;
+        pairs.push([Math.min(other.index, current.index), Math.max(other.index, current.index)]);
+      }
+      active.push(current);
+    }
+    pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return pairs;
+  }
+
+  function resetCollisionStats() { state.stats.collisionCandidates = 0; state.stats.collisionTests = 0; }
+  function recordCollisionPass(candidateCount, testCount) {
+    state.stats.collisionCandidates += Math.max(0, Number(candidateCount) || 0);
+    state.stats.collisionTests += Math.max(0, Number(testCount) || 0);
+  }
+
   function tickRigidBodies(delta, objects) {
-    const all = objects || [];
-    const bodies = all.filter(item => item.nodeType === 'rigid_body');
-    for (const body of bodies) {
-      if (body.bodyType === 'static' || body.enabled === false) continue;
-      const parent = all.find(item => String(item.id) === String(body.parentId));
+    const all = Array.isArray(objects) ? objects : [];
+    const byId = new Map(), childrenByParent = new Map();
+    for (const item of all) {
+      if (item.id != null) byId.set(String(item.id), item);
+      if (item.parentId == null) continue;
+      const key = String(item.parentId);
+      let bucket = childrenByParent.get(key);
+      if (!bucket) childrenByParent.set(key, bucket = []);
+      bucket.push(item);
+    }
+    for (const body of all) {
+      if (body.nodeType !== 'rigid_body' || body.bodyType === 'static' || body.enabled === false) continue;
+      const parent = byId.get(String(body.parentId));
       if (!parent || parent.visible === false) continue;
-      const siblings = all.filter(item => String(item.parentId) === String(parent.id));
+      const siblings = childrenByParent.get(String(parent.id)) || [];
       if (siblings.some(item => ['gravity', 'wasd', 'bounce'].includes(item.nodeType))) continue;
       if (body.bodyType === 'kinematic') {
         parent.vx = clamp(body.velocityX, -1400, 1400, Number(parent.vx) || 0);
         parent.vy = clamp(body.velocityY, -1400, 1400, Number(parent.vy) || 0);
       } else {
         const gravityScale = clamp(body.gravityScale, -20, 20, 1);
-        const gravityY = state.settings.physics.gravityY;
-        const gravityX = state.settings.physics.gravityX;
-        parent.vx = (Number(parent.vx) || 0) + gravityX * gravityScale * delta;
-        parent.vy = (Number(parent.vy) || 0) + gravityY * gravityScale * delta;
+        parent.vx = (Number(parent.vx) || 0) + state.settings.physics.gravityX * gravityScale * delta;
+        parent.vy = (Number(parent.vy) || 0) + state.settings.physics.gravityY * gravityScale * delta;
       }
-      const drag = clamp(body.drag, 0, 1, 0.02);
-      const friction = clamp(body.friction, 0, 1, 0.12);
+      const drag = clamp(body.drag, 0, 1, 0.02), friction = clamp(body.friction, 0, 1, 0.12);
       const damping = Math.pow(1 - drag, delta * 60);
-      parent.vx *= damping;
-      parent.vy *= damping;
+      parent.vx *= damping; parent.vy *= damping;
       const maxV = clamp(state.settings.physics.maxVelocity, 100, 10000, 1400);
       parent.vx = clamp(parent.vx, -maxV, maxV, 0);
       parent.vy = clamp(parent.vy, -maxV, maxV, 0);
-      parent.x += parent.vx * delta;
-      parent.y += parent.vy * delta;
-      body.velocityX = parent.vx;
-      body.velocityY = parent.vy;
+      parent.x += parent.vx * delta; parent.y += parent.vy * delta;
+      body.velocityX = parent.vx; body.velocityY = parent.vy;
       if (parent.isGrounded) parent.vx *= (1 - friction);
     }
   }
 
   function afterPhysics(objects) {
-    const all = objects || getObjects();
-    for (const body of all.filter(item => item.nodeType === 'rigid_body')) {
-      const parent = all.find(item => String(item.id) === String(body.parentId));
+    const all = Array.isArray(objects) ? objects : getObjects();
+    const byId = new Map(all.filter(item => item.id != null).map(item => [String(item.id), item]));
+    for (const body of all) {
+      if (body.nodeType !== 'rigid_body') continue;
+      const parent = byId.get(String(body.parentId));
       if (parent) { body.velocityX = Number(parent.vx) || 0; body.velocityY = Number(parent.vy) || 0; }
     }
   }
@@ -950,14 +1026,15 @@
       'FPS  ' + s.fps + '    FRAME  ' + s.frameMs.toFixed(2) + ' ms',
       'OBJECTS  ' + s.objects + '    TILEMAPS  ' + s.tilemaps,
       'PARTICLES  ' + s.particles + '    CONTACTS  ' + contacts,
+      'BROADPHASE  ' + s.collisionCandidates + '    SAT  ' + s.collisionTests,
       'ASSETS  ' + state.assets.length + '    ANIMATIONS  ' + state.animations.length,
       runtime ? 'MODE  PLAY' : 'MODE  EDIT'
     ];
     ctx.save();
     ctx.fillStyle = 'rgba(9,15,21,.86)';
-    ctx.fillRect(8, 8, 218, 112);
+    ctx.fillRect(8, 8, 238, 127);
     ctx.strokeStyle = '#3b7484';
-    ctx.strokeRect(8, 8, 218, 112);
+    ctx.strokeRect(8, 8, 238, 127);
     ctx.font = '10px Consolas';
     ctx.fillStyle = '#8fd9e6';
     lines.forEach((line, index) => ctx.fillText(line, 17, 24 + index * 15));
@@ -1602,6 +1679,7 @@
 
   const API = {
     normalizeTilemapObject, createTilemap, getTilemapObjects, renderTilemaps, resolveTilemapCollisions, findGridPath,
+    buildCollisionPairs, resetCollisionStats, recordCollisionPass,
     getBackgroundCandidates, findBackgroundForTilemap, findTilemapGridFit, fitTilemapToBackground,
     addTween, playAnimation, stopAnimation, sampleClip, tick, afterPhysics, onPlayStart, onPlayStop,
     createPrefab, instantiatePrefab, removePrefab, getPrefabs,

@@ -10,11 +10,14 @@ class PlumeCore3DViewport {
       canvas,
       antialias: true,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
       depth: true,
       stencil: false
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const compactDevice = (window.innerWidth || 1024) < 760 ||
+      (Number(window.navigator?.deviceMemory) > 0 && Number(window.navigator.deviceMemory) <= 4) ||
+      (Number(window.navigator?.hardwareConcurrency) > 0 && Number(window.navigator.hardwareConcurrency) <= 4);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.25 : 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -25,7 +28,7 @@ class PlumeCore3DViewport {
     this.sun = new THREE.DirectionalLight(0xffedcf, 2.2);
     this.sun.position.set(8, 13, 7);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.camera.left = -24;
     this.sun.shadow.camera.right = 24;
     this.sun.shadow.camera.top = 24;
@@ -53,6 +56,7 @@ class PlumeCore3DViewport {
     this.axes.position.set(0, 0.015, 0);
     this.scene.add(this.axes);
     this.meshes = new Map();
+    this.geometryCache = new Map();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.selectionHelper = null;
@@ -97,9 +101,14 @@ class PlumeCore3DViewport {
   }
 
   createGeometry(type) {
-    if (type === 'sphere') return new THREE.SphereGeometry(0.5, 40, 28);
-    if (type === 'plane') return new THREE.PlaneGeometry(1, 1, 1, 1);
-    return new THREE.BoxGeometry(1, 1, 1);
+    const key = ['cube', 'sphere', 'plane'].includes(type) ? type : 'cube';
+    if (this.geometryCache.has(key)) return this.geometryCache.get(key);
+    let geometry;
+    if (key === 'sphere') geometry = new THREE.SphereGeometry(0.5, 40, 28);
+    else if (key === 'plane') geometry = new THREE.PlaneGeometry(1, 1, 1, 1);
+    else geometry = new THREE.BoxGeometry(1, 1, 1);
+    this.geometryCache.set(key, geometry);
+    return geometry;
   }
 
   createMaterial(object) {
@@ -145,7 +154,7 @@ class PlumeCore3DViewport {
     const entry = this.meshes.get(id);
     if (!entry) return;
     this.scene.remove(entry.mesh);
-    entry.mesh.geometry.dispose();
+    // Primitive geometry is shared and released once by dispose().
     entry.mesh.material.dispose();
     this.meshes.delete(id);
   }
@@ -255,6 +264,8 @@ class PlumeCore3DViewport {
   dispose() {
     this.resizeObserver?.disconnect();
     for (const id of [...this.meshes.keys()]) this.removeObject(id);
+    for (const geometry of this.geometryCache.values()) geometry.dispose();
+    this.geometryCache.clear();
     this.renderer.dispose();
     this.envTarget?.dispose();
   }

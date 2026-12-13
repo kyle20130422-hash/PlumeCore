@@ -53,6 +53,22 @@ const normalized = suite.normalizeTilemapObject(map);
 if (normalized.cells.length !== 2 || normalized.columns !== 2 || normalized.tileSize !== 24) throw new Error('Tilemap normalization failed.');
 const path = suite.findGridPath(map, { x: 0, y: 0 }, { x: 0, y: 0 });
 if (!Array.isArray(path) || path.length !== 1) throw new Error('A* pathfinding did not return the reachable start/goal cell.');
+const broadphasePairs = suite.buildCollisionPairs([
+  { x: 0, y: 0, width: 30, height: 30 }, { x: 20, y: 10, width: 30, height: 30 },
+  { x: 0, y: 80, width: 30, height: 30 }, { x: 200, y: 0, width: 20, height: 20 }
+]);
+if (JSON.stringify(broadphasePairs) !== '[[0,1]]') throw new Error('Sweep-and-prune broadphase returned incorrect candidate pairs.');
+const sparseScene = Array.from({ length: 600 }, (_, i) => ({ x: i * 300, y: (i % 7) * 300, width: 24, height: 24 }));
+if (suite.buildCollisionPairs(sparseScene).length !== 0) throw new Error('Sparse scenes should avoid unnecessary broadphase candidate pairs.');
+const largeOpenMap = {
+  id: 'large-open-map', nodeType: 'tilemap', x: 0, y: 0,
+  tilemapData: { columns: 64, rows: 64, tileSize: 16, palette: [{ id: 0, name: '空地', color: '#555555', solid: false }], cells: Array(64 * 64).fill(0), collisionEnabled: false }
+};
+const longPath = suite.findGridPath(largeOpenMap, { x: 0, y: 0 }, { x: 63, y: 63 });
+if (longPath.length !== 127 || longPath[0].x !== 0 || longPath[0].y !== 0 || longPath[longPath.length - 1].x !== 63 || longPath[longPath.length - 1].y !== 63) throw new Error('Heap A* failed to find the shortest route on a larger Tilemap.');
+for (let i = 1; i < longPath.length; i++) {
+  if (Math.abs(longPath[i].x - longPath[i - 1].x) + Math.abs(longPath[i].y - longPath[i - 1].y) !== 1) throw new Error('A* returned a discontinuous route.');
+}
 
 const background = {
   id: 'background-1', name: '背景圖片', nodeType: 'shape_sprite',
@@ -107,6 +123,10 @@ const collider = { id: 'player-collider', parentId: 'player', nodeType: 'box_col
 const playerRigidBody = { id: 'player-rigidbody', parentId: 'player', nodeType: 'rigid_body', bodyType: 'dynamic', restitution: 0, enabled: true };
 const contacts = suite.resolveTilemapCollisions([player], [player, collider, playerRigidBody, wallMap]);
 if (contacts < 1 || (player.x === 4 && player.y === 4)) throw new Error('Tilemap solid collision did not resolve the overlap.');
+const playerTwo = { id: 'player-two', nodeType: 'rect', x: 5, y: 5, width: 10, height: 10, vx: 0, vy: 0 };
+const colliderTwo = { id: 'player-two-collider', parentId: 'player-two', nodeType: 'box_collider', isTrigger: false };
+const contactsTwo = suite.resolveTilemapCollisions([playerTwo], [playerTwo, colliderTwo, wallMap]);
+if (contactsTwo < 1) throw new Error('Indexed Tilemap collision lookup missed a valid solid contact.');
 
 const prefabRoot = { id: 'prefab-root', parentId: null, nodeType: 'rect', name: 'Chest', x: 8, y: 12, width: 24, height: 24, color: '#aa8844' };
 const prefabChild = { id: 'prefab-child', parentId: 'prefab-root', nodeType: 'life', name: 'Chest Life', maxHP: 50, currentHP: 50 };

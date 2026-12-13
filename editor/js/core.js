@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.3.2';
+    const ENGINE_VERSION = '12.4.0';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -3361,63 +3361,63 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       collidables.forEach(c => { c.obj.isGrounded = false; });
 
+      window.PlumeEngineSuite?.resetCollisionStats?.();
       for (let iter = 0; iter < 2; iter++) {
-        for (let i = 0; i < collidables.length; i++) {
-          for (let j = i + 1; j < collidables.length; j++) {
-            const A = collidables[i], B = collidables[j];
-            if (A.obj.parentId === B.obj.id || B.obj.parentId === A.obj.id) continue;
-            if (!A.isDynamic && !B.isDynamic) continue;
-            let moveA, moveB;
-            if (A.isDynamic && B.isDynamic) { moveA = 0.5; moveB = 0.5; }
-            else if (A.isDynamic) { moveA = 1; moveB = 0; }
-            else { moveA = 0; moveB = 1; }
-
-            const polyA = getCollisionPolygon(A.obj, { solidOnly: true });
-            const polyB = getCollisionPolygon(B.obj, { solidOnly: true });
-            const hit = window.PlumeShapeGeometry?.sat(polyA, polyB);
-            if (!hit) continue;
-
-            if (B.hasWallCollider) {
-              A.obj._touchingWall = true;
-              if (!A.obj._touchingWallNames) A.obj._touchingWallNames = new Set();
-              A.obj._touchingWallNames.add(B.obj.name);
-            }
-            if (A.hasWallCollider) {
-              B.obj._touchingWall = true;
-              if (!B.obj._touchingWallNames) B.obj._touchingWallNames = new Set();
-              B.obj._touchingWallNames.add(A.obj.name);
-            }
-
-            const dx = hit.axis.x * hit.depth;
-            const dy = hit.axis.y * hit.depth;
-            A.obj.x -= dx * moveA; A.obj.y -= dy * moveA;
-            B.obj.x += dx * moveB; B.obj.y += dy * moveB;
-
-            // A 位於 B 上方（含斜面）時視為落地；斜面法線不再被粗略當成純 X/Y 軸。
-            if (hit.axis.y > 0.32 && moveA > 0) A.obj.isGrounded = true;
-            if (hit.axis.y < -0.32 && moveB > 0) B.obj.isGrounded = true;
-            if (window.PlumeContactPhysics) {
-              window.PlumeContactPhysics.resolveContactVelocity(A.obj, B.obj, hit.axis, {
-                dynamicA: A.isDynamic, dynamicB: B.isDynamic, massA: A.mass, massB: B.mass,
-                frictionA: A.collider?.friction, frictionB: B.collider?.friction,
-                restitution: Math.max(Number(A.rigidBody?.restitution) || 0, Number(B.rigidBody?.restitution) || 0),
-                gravityA: A.gravity, gravityB: B.gravity, delta,
-                intentA: A.obj._contactMoveIntent, intentB: B.obj._contactMoveIntent
-              });
-            } else {
-              if (Math.abs(hit.axis.x) > Math.abs(hit.axis.y)) {
-                if (moveA > 0) A.obj.vx = 0;
-                if (moveB > 0) B.obj.vx = 0;
-              } else if (hit.axis.y > 0) {
-                if (moveA > 0) { A.obj.vy = Math.min(0, A.obj.vy); A.obj.isGrounded = true; }
-                if (moveB > 0) B.obj.vy = Math.max(0, B.obj.vy);
-              } else {
-                if (moveA > 0) A.obj.vy = Math.max(0, A.obj.vy);
-                if (moveB > 0) { B.obj.vy = Math.min(0, B.obj.vy); B.obj.isGrounded = true; }
-              }
-            }
+        const pairList = window.PlumeEngineSuite?.buildCollisionPairs
+          ? window.PlumeEngineSuite.buildCollisionPairs(collidables, entry => {
+              const position = getGlobalPos(entry.obj);
+              return { x: position.x, y: position.y, width: entry.obj.width, height: entry.obj.height };
+            })
+          : collidables.flatMap((_, i) => collidables.slice(i + 1).map((__, offset) => [i, i + 1 + offset]));
+        let satTests = 0;
+        for (const [i, j] of pairList) {
+          const A = collidables[i], B = collidables[j];
+          if (A.obj.parentId === B.obj.id || B.obj.parentId === A.obj.id) continue;
+          if (!A.isDynamic && !B.isDynamic) continue;
+          let moveA, moveB;
+          if (A.isDynamic && B.isDynamic) { moveA = 0.5; moveB = 0.5; }
+          else if (A.isDynamic) { moveA = 1; moveB = 0; }
+          else { moveA = 0; moveB = 1; }
+          const polyA = getCollisionPolygon(A.obj, { solidOnly: true });
+          const polyB = getCollisionPolygon(B.obj, { solidOnly: true });
+          satTests++;
+          const hit = window.PlumeShapeGeometry?.sat(polyA, polyB);
+          if (!hit) continue;
+          if (B.hasWallCollider) {
+            A.obj._touchingWall = true;
+            if (!A.obj._touchingWallNames) A.obj._touchingWallNames = new Set();
+            A.obj._touchingWallNames.add(B.obj.name);
+          }
+          if (A.hasWallCollider) {
+            B.obj._touchingWall = true;
+            if (!B.obj._touchingWallNames) B.obj._touchingWallNames = new Set();
+            B.obj._touchingWallNames.add(A.obj.name);
+          }
+          const dx = hit.axis.x * hit.depth, dy = hit.axis.y * hit.depth;
+          A.obj.x -= dx * moveA; A.obj.y -= dy * moveA;
+          B.obj.x += dx * moveB; B.obj.y += dy * moveB;
+          if (hit.axis.y > 0.32 && moveA > 0) A.obj.isGrounded = true;
+          if (hit.axis.y < -0.32 && moveB > 0) B.obj.isGrounded = true;
+          if (window.PlumeContactPhysics) {
+            window.PlumeContactPhysics.resolveContactVelocity(A.obj, B.obj, hit.axis, {
+              dynamicA: A.isDynamic, dynamicB: B.isDynamic, massA: A.mass, massB: B.mass,
+              frictionA: A.collider?.friction, frictionB: B.collider?.friction,
+              restitution: Math.max(Number(A.rigidBody?.restitution) || 0, Number(B.rigidBody?.restitution) || 0),
+              gravityA: A.gravity, gravityB: B.gravity, delta,
+              intentA: A.obj._contactMoveIntent, intentB: B.obj._contactMoveIntent
+            });
+          } else if (Math.abs(hit.axis.x) > Math.abs(hit.axis.y)) {
+            if (moveA > 0) A.obj.vx = 0;
+            if (moveB > 0) B.obj.vx = 0;
+          } else if (hit.axis.y > 0) {
+            if (moveA > 0) { A.obj.vy = Math.min(0, A.obj.vy); A.obj.isGrounded = true; }
+            if (moveB > 0) B.obj.vy = Math.max(0, B.obj.vy);
+          } else {
+            if (moveA > 0) A.obj.vy = Math.max(0, A.obj.vy);
+            if (moveB > 0) { B.obj.vy = Math.min(0, B.obj.vy); B.obj.isGrounded = true; }
           }
         }
+        window.PlumeEngineSuite?.recordCollisionPass?.(pairList.length, satTests);
       }
 
       if (!worldSimulationScope) {

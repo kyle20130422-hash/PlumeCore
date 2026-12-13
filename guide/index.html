@@ -54,14 +54,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="layout">
 <aside aria-label="手冊目錄">
 <strong>使用手冊目錄</strong>
-<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#click-teleport-cursor">點擊傳送與滑鼠游標</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
+<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#click-teleport-cursor">點擊傳送與滑鼠游標</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#external-tools">外部工具中心</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
 </aside>
 <main>
 <div class="hero">
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.5.13 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.5.14 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,8 +69,8 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.5.13</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
-<tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.5.14</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
@@ -364,17 +364,32 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="3d">
-<h2>15. PlumeCore3D v0.3.0：3D 原型使用與限制</h2>
+<h2>15. PlumeCore3D v0.4.0：3D 原型使用與限制</h2>
 <p>在 Hub 建立 3D 專案，或透過 <code>../editor/?engine=3d</code> 開啟 3D 工作區。此原型以 Three.js r187、WebGLRenderer、真實透視攝影機與 GPU Mesh 渲染。</p>
 <h3>目前可操作內容</h3>
-<ul><li>建立立方體、球體、平面。</li><li>點選場景 Mesh，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ 與顏色。</li><li>設定標準、鏡面、自發光、玻璃、金屬、霧面、磨砂玻璃材質。</li><li>調整材質不透明度、粗糙度、金屬度、自發光強度。</li><li>使用第一人稱、第三人稱或非自由視角；可綁定相機目標。</li><li>具備方向光、半球環境光、環境反射、陰影、地面、網格與座標軸。</li></ul>
+<ul><li>建立立方體、球體、平面，並從 3D 工作區「匯入 OBJ」讀取 Wavefront OBJ 網格。</li><li>點選場景 Mesh，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ 與顏色。</li><li>設定標準、鏡面、自發光、玻璃、金屬、霧面、磨砂玻璃材質。</li><li>調整材質不透明度、粗糙度、金屬度、自發光強度。</li><li>使用第一人稱、第三人稱或非自由視角；可綁定相機目標。</li><li>具備方向光、半球環境光、環境反射、陰影、地面、網格與座標軸。</li></ul>
 <h3>目前未完成</h3>
-<ul><li>3D 剛體物理及完整 3D 碰撞解算。</li><li>GLTF／GLB 等外部模型匯入工作流程。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期及 3D 命令系統。</li><li>完整 3D 遊戲 Play、場景物理與正式發佈流程。</li></ul>
+<ul><li>3D 剛體物理及完整 3D 碰撞解算。</li><li>GLTF／GLB 匯入、UV／貼圖、PBR 貼圖組、材質檔、骨架與動畫匯入。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期及 3D 命令系統。</li><li>完整 3D 遊戲 Play、場景物理與正式發佈流程。</li></ul>
 <div class="note warn">Inspector 中出現「3D 剛體（實驗）」「3D 碰撞體（實驗）」或「3D 腳本（預留）」等欄位，代表資料／介面預留或實驗階段，不代表已存在可用的物理求解或腳本執行功能。</div>
 </section>
 
+<section class="doc" id="external-tools">
+<h2>16. 外部工具中心與資料交換</h2>
+<p>編輯器頂端點選「🧰 外部工具」，即可搜尋外部製作軟體、依分類篩選並開啟官方網站。工具中心會列出每種工具適用的匯出格式、帶回 PlumeCore 的步驟及目前尚未支援的資料。</p>
+<h3>已接通的匯入路徑</h3>
+<ul>
+<li><strong>3D 模型：</strong>Blender、Blockbench 等工具匯出 Wavefront OBJ，在 PlumeCore3D 工作區選「匯入 OBJ」。目前轉入網格幾何；不包含 UV、貼圖、PBR 材質、骨架或動畫。</li>
+<li><strong>圖片：</strong>從像素繪圖、影像編輯工具輸出 PNG／JPG／WebP，按工具中心「匯入素材」，資料會進入 Engine Suite 資源庫，再套用到圖片外觀。</li>
+<li><strong>音訊：</strong>從 Audacity、jsfxr、BeepBox 等輸出 WAV／MP3／OGG，匯入資源庫後可在音訊混音器試播、設為 BGM 或 SFX。</li>
+<li><strong>字型：</strong>TTF／OTF 等可匯入資源庫並隨專案保存；目前尚未提供完整的遊戲文字元件字型指定介面。</li>
+<li><strong>外部關卡：</strong>Tiled／LDtk 可先輸出 PNG 作為背景，再用 PlumeCore Tilemap「對齊背景」；JSON、圖層、Entity 與碰撞需手動重建。</li>
+</ul>
+<h3>目前的交換限制</h3>
+<p>精靈動畫專案、逐格影格、外部粒子專案、程序材質節點、3D 模型貼圖與外部地圖資料不會因為資源檔匯入而自動變成引擎內的動畫／粒子／材質／Tilemap 元件。應以工具中心卡片上的限制說明為準。外部網站只會在使用者點擊後開啟；PlumeCore 不會自動上傳專案。</p>
+</section>
+
 <section class="doc" id="troubleshooting">
-<h2>16. 常見問題排除</h2>
+<h2>17. 常見問題排除</h2>
 <h3>專案沒有自動儲存或讀取失敗</h3><p>確認瀏覽器允許網站儲存資料，避免使用無痕模式；關閉重複開啟且阻塞 IndexedDB 的分頁後重新載入。重要專案要下載 JSON 備份。</p>
 <h3>本機直接用 file:// 開啟時 WASM 或資源載入異常</h3><p>使用 GitHub Pages HTTPS 或本機靜態 HTTP Server，不建議以 file:// 直接啟動整個開發工作區。</p>
 <h3>PlumeCoreAI 連線 Ollama 失敗</h3><p>檢查 Ollama 服務、模型名稱、Chrome 回送網路權限、<code>OLLAMA_ORIGINS</code> 來源允許設定與重啟狀態。先以 API 端點確認服務正常，再回到 PlumeCoreAI 執行測試。</p>
@@ -384,12 +399,12 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="reference">
-<h2>17. 技術參考與 AI 閱讀規則</h2>
+<h2>18. 技術參考與 AI 閱讀規則</h2>
 <ul><li>公開首頁：<a href="../">PlumeCore 首頁</a>。</li><li>AI 專用索引：<a href="../llms.txt">llms.txt</a>。</li><li>專案總覽與版本說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/README.md">README.md</a>。</li><li>2D 引擎深層文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/editor/ENGINE_README.md">editor/ENGINE_README.md</a>。</li><li>Builder 文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/builder/README.md">builder/README.md</a>。</li></ul>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.50 · 2D Engine 12.5.13 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.54 · 2D Engine 12.5.14 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

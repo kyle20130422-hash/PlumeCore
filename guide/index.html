@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.5.12 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.5.13 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.5.12</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.5.13</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -189,7 +189,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <p>矩陣是專案級總開關，會與每個碰撞體的 Collision Mask 同時套用：矩陣允許且雙方 Mask 都允許對方 Layer，才會產生接觸。設定保存在 Engine Suite 的專案物理設定中；舊專案缺少矩陣時會自動使用全部允許，維持原有行為。</p>
 <p>矩陣下方的「即時碰撞關係預覽」可選擇測試 A／B 的 Layer，並各自調整 Mask；也可直接選取場景中的 Tilemap、碰撞箱、角色碰撞箱、盒狀碰撞體或 Trigger Area。選取真實物件時，會讀取其實際 Layer 與 Mask。畫面會逐項顯示全域矩陣、A 是否允許 B、B 是否允許 A，以及最終結果；阻擋時會指出是哪一項規則拒絕接觸。這是唯讀試算，不會修改任何場景資料。</p>
 
-<h3>手機觸控控制（12.5.12）</h3>
+<h3>手機觸控控制（12.5.13）</h3>
 <p>在「UI 細部編輯器」加入「手機搖桿」與「觸控按鈕」。把搖桿放在畫面左下角，預設輸出 A／D／W／S，可在 Inspector 改成方向鍵或其他按鍵，並調整死區、大小、顏色、透明度與錨點。將觸控按鈕放在右下角，預設輸出 Space（適合跳躍），也可設定 E、Q、F 等技能或互動鍵。</p>
 <p>兩種控制預設只在觸控裝置顯示，在 UI 設計預覽中仍會顯示，方便配置。按鈕在手指按住期間持續輸出按鍵，放開即釋放；搖桿會隨手指方向切換按鍵。支援多指同時操作。手指取消、切換至背景、視窗失焦或停止 Play 時，引擎會清除觸控輸入，避免角色持續移動。</p>
 <p>因為觸控控制直接共用鍵盤輸入狀態，原本使用 WASD、方向鍵、Space、Action Map、技能組件、按鍵觸發及命令的遊戲可直接使用，不需要另外編寫手機專用移動程式。</p>
@@ -202,7 +202,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <li>動畫狀態機 API：<code>PlumeEngineSuite.createAnimationStateMachine(config)</code>、<code>setAnimationState(id, name)</code>、<code>triggerAnimationEvent(id, eventName)</code>。</li>
 <li>資產可存入獨立 IndexedDB 資產庫，透過 <code>PlumeAssetDatabase.exportBundle()</code> 匯出資產包，並以 <code>importBundle(file)</code> 匯入。</li>
 </ul>
-<div class="note">資產仍同時保留在專案資料中，以維持舊專案、HTML 和 ZIP 匯出相容。這是獨立資產庫第一階段，尚未改成完全外置引用。</div>
+<div class="note">編輯器專案仍保留 Data URL，以維持舊專案與單檔 HTML 相容；瀏覽器 ZIP 會將一般媒體外置到 assets/ 分類資料夾並去重。啟用 colorReplace 的圖片／影片及對應資產庫項目會保留內嵌 Data URL，確保 Canvas getImageData、顏色替換與 targetOpacity 正常；材質 opacity 仍由既有 globalAlpha 合成。</div>
 
 <h3>12.5.8 輕量化執行期補強</h3>
 <ul>
@@ -389,7 +389,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.50 · 2D Engine 12.5.12 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.50 · 2D Engine 12.5.13 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

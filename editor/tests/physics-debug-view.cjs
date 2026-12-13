@@ -14,7 +14,7 @@ assert.ok(core.includes('options.collider && colliders.includes(options.collider
 assert.ok(core.includes('physicsDebugCandidatePairs') && core.includes('physicsDebugContactPairs'), 'Broadphase candidates and confirmed contacts must be tracked separately.');
 assert.ok(core.includes('recordPhysicsDebugPair(physicsDebugCandidatePairs, A.obj.id, B.obj.id)'), 'Collision candidate pairs must be captured from the actual solver.');
 assert.ok(core.includes('recordPhysicsDebugPair(physicsDebugContactPairs, A.obj.id, B.obj.id)'), 'Confirmed SAT contacts must be captured from the actual solver.');
-assert.ok(core.includes('window.PlumeEngineSuite?.normalizeTilemapObject(tilemap)'), 'Tilemap debug drawing must use normalized Tilemap data.');
+assert.ok(core.includes('window.PlumeEngineSuite.normalizeTilemapObject(tilemap)'), 'Tilemap debug drawing must use normalized Tilemap data.');
 assert.ok(core.includes('solidIds.has(data.cells[row * data.columns + col])'), 'Only solid Tilemap cells should be shown as physical geometry.');
 assert.ok(core.includes('object._touchingWorldSides instanceof Set'), 'World-boundary contact sides must be visible.');
 assert.ok(core.includes('renderPhysicsDebugOverlay(uiCtx, uiCanvas, visibleObjects)'), 'Physics Debug must render on the editor overlay, above post-processing and UI.');

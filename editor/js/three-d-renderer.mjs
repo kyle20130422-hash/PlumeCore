@@ -114,6 +114,17 @@ class PlumeCore3DViewport {
     return geometry;
   }
 
+  createObjectGeometry(object) {
+    if (object.type === 'mesh' && object.meshData?.positions?.length >= 9) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(object.meshData.positions, 3));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+      return { geometry, owned: true, key: String(object.meshData.id || object.meshData.positions.length) };
+    }
+    return { geometry: this.createGeometry(object.type), owned: false, key: object.type };
+  }
+
   createMaterial(object) {
     const m = object.material || {};
     const model = m.model || 'standard';
@@ -126,7 +137,7 @@ class PlumeCore3DViewport {
       metalness: THREE.MathUtils.clamp(metalness, 0, 1),
       opacity: Number(m.opacity ?? 1),
       transparent: model === 'glass' || model === 'frosted' || Number(m.opacity ?? 1) < 0.999,
-      side: object.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide
+      side: object.type === 'plane' || object.type === 'mesh' ? THREE.DoubleSide : THREE.FrontSide
     };
     if (model === 'glass' || model === 'frosted') {
       return new THREE.MeshPhysicalMaterial({
@@ -157,7 +168,8 @@ class PlumeCore3DViewport {
     const entry = this.meshes.get(id);
     if (!entry) return;
     this.scene.remove(entry.mesh);
-    // Primitive geometry is shared and released once by dispose().
+    // Primitive geometry is shared; imported OBJ geometry belongs to its mesh.
+    if (entry.ownsGeometry) entry.mesh.geometry.dispose();
     entry.mesh.material.dispose();
     this.meshes.delete(id);
   }
@@ -168,15 +180,16 @@ class PlumeCore3DViewport {
     for (const object of objects) {
       const id = String(object.id);
       let entry = this.meshes.get(id);
-      if (!entry || entry.type !== object.type) {
+      const geometryInfo = this.createObjectGeometry(object);
+      if (!entry || entry.type !== object.type || entry.geometryKey !== geometryInfo.key) {
         if (entry) this.removeObject(id);
-        const mesh = new THREE.Mesh(this.createGeometry(object.type), this.createMaterial(object));
+        const mesh = new THREE.Mesh(geometryInfo.geometry, this.createMaterial(object));
         mesh.name = object.name || id;
         mesh.userData.plumeId = id;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.scene.add(mesh);
-        entry = { mesh, type: object.type, materialKey: this.materialKey(object) };
+        entry = { mesh, type: object.type, geometryKey: geometryInfo.key, ownsGeometry: geometryInfo.owned, materialKey: this.materialKey(object) };
         this.meshes.set(id, entry);
       } else {
         const key = this.materialKey(object);

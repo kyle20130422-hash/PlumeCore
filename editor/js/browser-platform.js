@@ -490,7 +490,7 @@ ${embeddedScripts}
         { name: 'css/editor.css', data: css },
         ...ENGINE_FILES.map((path, index) => ({ name: path, data: sources[index] })),
         { name: 'README.txt', data: projectName + '\nPlumeCore 瀏覽器版遊戲\n\n啟動方式：解壓縮 ZIP 後，開啟「' + projectName + '/index.html」。所有檔案都已放在同一個專案資料夾內，請勿拆開。\n\n圖片、影片、音訊、字型等媒體會存放在 assets/ 對應資料夾；assets/manifest.json 是資源索引。資源以原始位元組封裝，不進行有損轉碼。\n\n此版本使用 1920×1080 Full HD 渲染緩衝區，遊戲基準視野為精確 16:9；非 16:9 螢幕會擴展可視世界，不拉伸畫面。' },
-        { name: 'assets/manifest.json', data: JSON.stringify(portableAssets.manifest, null, 2) },
+        { name: 'assets/' + 'manifest.json', data: JSON.stringify(portableAssets.manifest, null, 2) },
         ...portableAssets.files
       ];
       if (logoBlob) entries.push({ name: 'assets/plumecore.png', data: logoBlob });

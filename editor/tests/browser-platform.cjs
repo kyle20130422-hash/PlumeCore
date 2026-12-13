@@ -57,10 +57,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12.5.13'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.5.13'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.5.13'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.5.13/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12.5.14'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12.5.14'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.5.14'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.5.14/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
@@ -96,7 +96,7 @@ assert.ok(html.includes('id="threeDInspectorContent"') && html.includes('id="thr
 assert.ok(core.includes('threeDScene: window.PlumeCore3D?.serialize?.() || null'), '3D scene is not included in project serialization.');
 assert.ok(core.includes('window.PlumeCore3D.load(data.threeDScene || null)'), '3D scene is not restored when loading a project.');
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
-assert.ok(platform.includes("threeDEngineVersion: '0.3.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(platform.includes("threeDEngineVersion: '0.4.0'"), 'Browser platform metadata has the wrong 3D engine version.');
 const colorReplaceSource = read('js/color-replace.js');
 assert.ok(colorReplaceSource.includes('function processPixels'), 'Color replacement pixel processor is missing.');
 assert.ok(colorReplaceSource.includes('function sampleFromElement'), 'Color replacement source-color sampling is missing.');
@@ -114,3 +114,7 @@ assert.ok(core.includes("HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('en
 assert.ok(core.includes("engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d'"), 'Project JSON must persist its engine type.');
 assert.ok(core.includes("window.PlumeCore3D.toggleMode?.(window.PlumeProjectMeta.engineType === '3d')"), 'Restoring a project must activate the corresponding 2D or 3D workspace.');
 assert.ok(read('js/three-d-system.js').includes("engine=3d"), 'A newly created 3D project must open directly in the 3D workspace.');
+
+assert.ok(html.includes('PlumeExternalTools.open()'), 'Editor header must expose the external tools center.');
+assert.ok(html.includes('id="threeDImportObj"'), '3D workspace must expose OBJ model import.');
+assert.ok(worker.includes('editor/js/external-tools.js'), 'Service Worker must precache the external tools module.');

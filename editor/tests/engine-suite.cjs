@@ -125,7 +125,8 @@ const contacts = suite.resolveTilemapCollisions([player], [player, collider, pla
 if (contacts < 1 || (player.x === 4 && player.y === 4)) throw new Error('Tilemap solid collision did not resolve the overlap.');
 const playerTwo = { id: 'player-two', nodeType: 'rect', x: 5, y: 5, width: 10, height: 10, vx: 0, vy: 0 };
 const colliderTwo = { id: 'player-two-collider', parentId: 'player-two', nodeType: 'box_collider', isTrigger: false };
-const contactsTwo = suite.resolveTilemapCollisions([playerTwo], [playerTwo, colliderTwo, wallMap]);
+const rigidBodyTwo = { id: 'player-two-rigidbody', parentId: 'player-two', nodeType: 'rigid_body', bodyType: 'dynamic', enabled: true };
+const contactsTwo = suite.resolveTilemapCollisions([playerTwo], [playerTwo, colliderTwo, rigidBodyTwo, wallMap]);
 if (contactsTwo < 1) throw new Error('Indexed Tilemap collision lookup missed a valid solid contact.');
 
 const prefabRoot = { id: 'prefab-root', parentId: null, nodeType: 'rect', name: 'Chest', x: 8, y: 12, width: 24, height: 24, color: '#aa8844' };

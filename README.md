@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.5 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.6 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -27,7 +27,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 
 ## 瀏覽器編輯器
 
-- v12.5.5 碰撞／粒子修正：爆發模式改用逐一碰撞物的接觸進入事件；角色貼著地板時撞上另一面牆仍會觸發。Sweep-and-Prune 廣相位改用實際 SAT 多邊形 AABB，不再因自訂／細部碰撞形狀超出父物件矩形而漏掉碰撞配對。
+- v12.5.6 碰撞／粒子修正：爆發模式改用逐一碰撞物的接觸進入事件；角色貼著地板時撞上另一面牆仍會觸發。Sweep-and-Prune 廣相位改用實際 SAT 多邊形 AABB，不再因自訂／細部碰撞形狀超出父物件矩形而漏掉碰撞配對。
 
 - v12.5.1 粒子系統修正：持續模式的觸發方式留空即可在 Play 後自動一直發射；Inspector 可保留空白觸發值。
 
@@ -83,3 +83,6 @@ Hub Web 1.4.17 已內建 Supabase Project URL 與 Publishable Key，啟用後不
 
 ## 本機執行
 GitHub Pages 會以 HTTPS 執行；本機建議用任何靜態 HTTP Server（例如 `npx http-server .`），不要用 `file://`。編輯器主程式在 `/editor/`，Hub 在 `/hub/`。
+
+## 2D 物理除錯
+PlumeCore2D 12.5.6 在 2D 視窗工具列新增「物理除錯」開關，可於 Play 中檢視碰撞體形狀、Trigger、Tilemap 實心格、Broadphase 候選配對、SAT 接觸與世界邊界接觸方向。此功能只繪製編輯器診斷圖層，不會改變碰撞結果或寫入專案設定。

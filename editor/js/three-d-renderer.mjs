@@ -180,16 +180,19 @@ class PlumeCore3DViewport {
     for (const object of objects) {
       const id = String(object.id);
       let entry = this.meshes.get(id);
-      const geometryInfo = this.createObjectGeometry(object);
-      if (!entry || entry.type !== object.type || entry.geometryKey !== geometryInfo.key) {
+      const geometryKey = object.type === 'mesh'
+        ? String(object.meshData?.id || object.meshData?.positions?.length || 'missing')
+        : object.type;
+      if (!entry || entry.type !== object.type || entry.geometryKey !== geometryKey) {
         if (entry) this.removeObject(id);
+        const geometryInfo = this.createObjectGeometry(object);
         const mesh = new THREE.Mesh(geometryInfo.geometry, this.createMaterial(object));
         mesh.name = object.name || id;
         mesh.userData.plumeId = id;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.scene.add(mesh);
-        entry = { mesh, type: object.type, geometryKey: geometryInfo.key, ownsGeometry: geometryInfo.owned, materialKey: this.materialKey(object) };
+        entry = { mesh, type: object.type, geometryKey, ownsGeometry: geometryInfo.owned, materialKey: this.materialKey(object) };
         this.meshes.set(id, entry);
       } else {
         const key = this.materialKey(object);

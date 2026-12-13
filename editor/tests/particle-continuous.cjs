@@ -26,8 +26,8 @@ assert.deepEqual([...hitWallAgain.entered], ['wall-id'], 'Re-entering the same w
 assert.ok(core.includes('window.PlumeParticleContactEvents.diff(contacts.keys(), previous);'),'Burst contact trigger must compare collider IDs against the prior contact set.');
 assert.ok(core.includes('if (trig.entered) spawnParticles(obj);'),'Burst mode must spawn only on the contact-enter event.');
 assert.ok(!core.includes('_triggerReleaseTime'),'Burst contact events must not use a held-state release timer.');
-assert.ok(core.includes("A.obj._touchingWallContacts.set(String(B.obj.id), String(B.obj.name || ''));'),'Regular wall colliders must retain contact identity.');
-assert.ok(suite.includes("object._touchingWallContacts.set(String(map.id), String(map.name || 'Tilemap') + ' Tilemap');'),'Tilemap collisions must retain contact identity.');
-assert.ok(core.includes("worldSides.add('bottom')") && core.includes("worldSides.add('right')"),'World boundary contacts must use stable side identities.');
+assert.ok(core.includes(`A.obj._touchingWallContacts.set(String(B.obj.id), String(B.obj.name || ''));`), 'Regular wall colliders must retain contact identity.');
+assert.ok(suite.includes(`object._touchingWallContacts.set(String(map.id), String(map.name || 'Tilemap') + ' Tilemap');`), 'Tilemap collisions must retain contact identity.');
+assert.ok(core.includes("worldSides.add('bottom')") && core.includes("worldSides.add('right')"), 'World boundary contacts must use stable side identities.');
 assert.ok(html.includes('js/particle-contact-events.js') && html.indexOf('js/particle-contact-events.js') < html.indexOf('js/core.js'),'Contact event helper must load before the main runtime.');
 console.log('PASS: burst particles emit on each new collider contact, including wall entry while grounded.');

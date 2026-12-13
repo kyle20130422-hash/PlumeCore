@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.38.
+- PlumeCore Web: 1.4.39.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.4.0. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.5.0. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -82,6 +82,14 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Grid A* uses a binary min-heap for its open set instead of sorting and shifting the full list on each node expansion.
 - 3D primitive geometries are shared across meshes and released together; the WebGL renderer uses a device-aware pixel-ratio cap and a 1024 shadow map.
 - Project JSON remains version 9, and no large runtime dependency was added.
+
+### Core expansion (12.5.0)
+- Runtime uses a bounded 60 Hz fixed simulation step (maximum five catch-up steps per rendered frame).
+- The game script receives `Physics` with overlapPoint, overlapRect, overlapCircle, raycast and raycastAll scene queries.
+- Script lifecycle hooks: onStart, onFixedUpdate and onStop, configured through PlumeScriptLifecycle.set(objectId, hooks).
+- Event-driven Animation State Machines play state clips and transition from named events; definitions serialize with the Engine Suite.
+- A separate IndexedDB asset library stores Blob data and metadata and imports/exports PlumeCoreAssetBundle JSON packages. Existing project assets remain embedded for compatibility and standalone export.
+- PlumeCore3D culls meshes outside the active camera frustum before rendering.
 
 ### Engine Suite
 - Asset library for image/audio/font assets. Limits: max 100 assets, 20 MB each, 80 MB total.

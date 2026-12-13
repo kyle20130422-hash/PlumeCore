@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.4.0 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.0 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -26,6 +26,8 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - 尚未接入 3D 剛體物理、碰撞解算、GLTF 模型匯入、Transform Gizmo 與 3D 腳本執行期；這些不會以「已完成」標示。
 
 ## 瀏覽器編輯器
+
+- v12.5.0 核心建設：60 Hz 固定步進、2D 場景碰撞查詢、腳本生命週期、事件式動畫狀態機、獨立 IndexedDB 資產庫與 JSON 資產包、3D 相機視錐剔除。維持專案 JSON v9，資產仍保留內嵌備援以確保舊版與匯出相容。
 
 - v12.4.0 輕量化核心：2D 碰撞加入 Sweep-and-Prune 廣相位以減少稀疏場景的 SAT 次數；Tilemap 碰撞與剛體更新改用場景索引；A* 改為二元堆積開放集合；3D 共用基礎幾何並降低行動裝置像素比與陰影記憶體。保留專案 JSON v9，沒有加入大型執行期依賴。
 

@@ -30,7 +30,7 @@ if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.i
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');
 if (!welcomeHtml.includes('name="robots" content="noindex,follow"') || !welcomeHtml.includes('rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/"')) throw new Error('Legacy welcome page must canonicalize to the public landing page.');
 new vm.Script(hub, { filename: 'hub/app.js' });
-if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.53') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.53.');
+if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.54') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.54.');
 if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
 if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');

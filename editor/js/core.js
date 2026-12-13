@@ -1139,7 +1139,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (wm.x >= pos.x && wm.x <= pos.x + obj.width && wm.y >= pos.y && wm.y <= pos.y + obj.height) {
           if (obj.clickTrigger && obj.runtime && obj.runtime.onUpdate) {
             try {
-              obj.runtime.onUpdate.call(obj, obj, 0, Input, canvas, log, gameObjects);
+              obj.runtime.onUpdate.call(obj, obj, 0, Input, canvas, log, gameObjects, window.PlumePhysics);
             } catch(err) {
               if (!obj.runtime.error) {
                 obj.runtime.error = err.message;
@@ -1187,6 +1187,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { x: gx + roomOffset.x, y: gy + roomOffset.y };
     }
     window.getGlobalPos = getGlobalPos;
+    window.PlumePhysics = window.PlumePhysicsQuery?.createSceneQuery({ getObjects: () => gameObjects, getGlobalPos }) || null;
 
     // 大世界卸載／還原使用的內部橋接；不暴露給遊戲腳本。
     window.__plumeWorldRuntime = {
@@ -1243,24 +1244,67 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
     window.getCollisionPolygon = getCollisionPolygon;
 
+    const SCRIPT_ARGUMENTS = ['self', 'dt', 'Input', 'canvas', 'log', 'gameObjects', 'Physics'];
+    const SCRIPT_HOOKS = ['onStart', 'onFixedUpdate', 'onStop'];
     function compileScript(obj) {
       obj.runtime = obj.runtime || {};
       obj.runtime.error = null;
-      if (!obj.scriptText || !obj.scriptText.trim()) { obj.runtime.onUpdate = null; return; }
+      obj.runtime.onUpdate = null;
+      obj.runtime.lifecycle = {};
+      obj.runtime.started = false;
+      obj.scriptLifecycle = obj.scriptLifecycle && typeof obj.scriptLifecycle === 'object' ? obj.scriptLifecycle : {};
+      for (const hook of SCRIPT_HOOKS) obj.scriptLifecycle[hook] = String(obj.scriptLifecycle[hook] || '');
       try {
-        obj.runtime.onUpdate = new Function('self', 'dt', 'Input', 'canvas', 'log', 'gameObjects', obj.scriptText);
-      } catch (e) {
-        obj.runtime.onUpdate = null;
-        obj.runtime.error = e.message;
-        log(`[${obj.name}] 腳本編譯錯誤: ${e.message}`, 'error');
+        if (obj.scriptText && obj.scriptText.trim()) {
+          obj.runtime.onUpdate = new Function(...SCRIPT_ARGUMENTS, obj.scriptText);
+        }
+      } catch (error) {
+        obj.runtime.error = error.message;
+        log(`[${obj.name}] 腳本編譯錯誤: ${error.message}`, 'error');
+      }
+      for (const hook of SCRIPT_HOOKS) {
+        const source = obj.scriptLifecycle[hook];
+        if (!source.trim()) continue;
+        try { obj.runtime.lifecycle[hook] = new Function(...SCRIPT_ARGUMENTS, source); }
+        catch (error) {
+          obj.runtime.error = obj.runtime.error || error.message;
+          log(`[${obj.name}] ${hook} 腳本編譯錯誤: ${error.message}`, 'error');
+        }
       }
     }
+    function invokeScriptHook(obj, hook, delta = 0) {
+      const callback = obj?.runtime?.lifecycle?.[hook];
+      if (typeof callback !== 'function') return true;
+      try {
+        callback.call(obj, obj, delta, inputForNode(obj.id), canvas, log, gameObjects, window.PlumePhysics);
+        return true;
+      } catch (error) {
+        obj.runtime.error = error.message;
+        log(`[${obj.name}] ${hook} 腳本執行錯誤: ${error.message}`, 'error');
+        refreshHierarchy();
+        return false;
+      }
+    }
+    function invokeAllScriptHooks(hook, delta = 0) {
+      for (const obj of gameObjects) invokeScriptHook(obj, hook, delta);
+    }
+    function setScriptLifecycle(objectId, hooks = {}) {
+      const obj = findObject(objectId);
+      if (!obj) return false;
+      obj.scriptLifecycle = Object.assign({}, obj.scriptLifecycle || {}, Object.fromEntries(
+        SCRIPT_HOOKS.map(key => [key, String(hooks[key] ?? obj.scriptLifecycle?.[key] ?? '')])
+      ));
+      compileScript(obj);
+      markProjectDirty();
+      return true;
+    }
     window.compileScript = compileScript;
+    window.setScriptLifecycle = setScriptLifecycle;
 
     window.__plumeTriggerNodeScript = function (id) {
       const target = findObject(id);
       if (!target || !target.runtime || !target.runtime.onUpdate) return false;
-      try { target.runtime.onUpdate.call(target, target, 0, inputForNode(target.id, true), canvas, log, gameObjects); return true; }
+      try { target.runtime.onUpdate.call(target, target, 0, inputForNode(target.id, true), canvas, log, gameObjects, window.PlumePhysics); return true; }
       catch (error) {
         target.runtime.error = error.message;
         log(`[${target.name}] 按鍵觸發 JS 錯誤：${error.message}`, 'error');
@@ -1360,7 +1404,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         vx: 0, vy: 0, isGrounded: false, _prevJumpPressed: false,
         locked: false, visible: true, clickTrigger: false,
         cameraOffsetX: 0, cameraOffsetY: 0, cameraZoomMultiplier: 1.0,
-        scriptText: '', commandText: '', roomId: null, isGlobal: false, runtime: { onUpdate: null, error: null },
+        scriptText: '', commandText: '', scriptLifecycle: { onStart: '', onFixedUpdate: '', onStop: '' }, roomId: null, isGlobal: false, runtime: { onUpdate: null, lifecycle: {}, error: null },
         _touchingWorld: false, _touchingWall: false, _touchingWallNames: new Set()
       };
       if (nodeType === 'wasd') Object.assign(obj, PlumeComponentSystem.createDefaults('wasd'));
@@ -3318,7 +3362,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const runScriptLayer = () => scopedObjects.forEach(obj => {
         if (obj.runtime && obj.runtime.onUpdate) {
           try {
-            obj.runtime.onUpdate.call(obj, obj, delta, inputForNode(obj.id), canvas, log, gameObjects);
+            obj.runtime.onUpdate.call(obj, obj, delta, inputForNode(obj.id), canvas, log, gameObjects, window.PlumePhysics);
+            invokeScriptHook(obj, 'onFixedUpdate', delta);
           } catch (e) {
             if (!obj.runtime.error) {
               obj.runtime.error = e.message;
@@ -3861,6 +3906,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (window.PlumeUISystem) PlumeUISystem.resetForPlay(gameObjects);
         PlumeCommands.reset(); PlumeLowCode.reset();
         gameObjects.filter(obj => !obj.__runtimeGenerated).forEach(obj => compileScript(obj));
+        invokeAllScriptHooks('onStart', 0);
         gameObjects.forEach(obj => {
           obj.vx = 0; obj.vy = 0; obj._prevJumpPressed = false;
           obj._touchingWorld = false;
@@ -3880,17 +3926,31 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
         });
 
+        const FIXED_DELTA = 1 / 60;
+        const MAX_FIXED_STEPS = 5;
         let lastTime = performance.now();
+        let fixedAccumulator = 0;
         function loop(now) {
           if (!isPlaying) return;
-          const delta = Math.min((now - lastTime) / 1000, 0.05);
+          const frameDelta = Math.max(0, Math.min((now - lastTime) / 1000, 0.25));
           lastTime = now;
-          processNodeBehaviors(delta);
-          window.PlumeWorldStreaming?.update?.();
-          const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
-          window.PlumeWorldStreaming?.tickLowFrequency?.(delta, step => processNodeBehaviors(step));
-          RoomSystem.tickInactiveRooms(delta, (roomId, step) => processNodeBehaviors(step, roomId));
-          cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
+          fixedAccumulator += frameDelta;
+          let steps = 0;
+          while (fixedAccumulator >= FIXED_DELTA && steps < MAX_FIXED_STEPS) {
+            processNodeBehaviors(FIXED_DELTA);
+            window.PlumeWorldStreaming?.update?.();
+            const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
+            window.PlumeWorldStreaming?.tickLowFrequency?.(FIXED_DELTA, step => processNodeBehaviors(step));
+            RoomSystem.tickInactiveRooms(FIXED_DELTA, (roomId, step) => processNodeBehaviors(step, roomId));
+            cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
+            fixedAccumulator -= FIXED_DELTA;
+            steps++;
+          }
+          if (fixedAccumulator >= FIXED_DELTA) {
+            const dropped = fixedAccumulator - (fixedAccumulator % FIXED_DELTA);
+            fixedAccumulator %= FIXED_DELTA;
+            window.PlumeEngineSuite?.recordDroppedSimulationTime?.(dropped);
+          }
           renderScene();
           animationId = requestAnimationFrame(loop);
         }
@@ -3908,6 +3968,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
         });
 
+        invokeAllScriptHooks('onStop', 0);
         window.__plumePostDraw = null;
         window.PlumeEngineSuite?.onPlayStop?.();
         window.PlumeWorldStreaming?.resetRuntime?.();
@@ -4036,6 +4097,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.renderScene = renderScene;
     window.getSelectedObjectId = () => selectedObjId;
     window.__plumeIsPlaying = () => isPlaying;
+    window.PlumeScriptLifecycle = Object.freeze({ set: setScriptLifecycle, compile: compileScript });
     window.exportProjectExe = exportProjectExe;
     window.exportGame = exportGame;
     window.openProject = openProject;

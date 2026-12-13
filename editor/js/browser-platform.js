@@ -8,6 +8,7 @@
     'js/low-level-code.js',
     'js/room-system.js',
     'js/world-streaming-system.js',
+    'js/collision-filter-system.js',
     'js/contact-event-system.js',
     'js/component-system.js',
     'js/ui-system.js',
@@ -243,7 +244,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.5.7', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.5.8', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',

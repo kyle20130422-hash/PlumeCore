@@ -13,7 +13,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, '..', 'manifest.webm
 const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
-  'js/browser-platform.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
+  'js/browser-platform.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/collision-filter-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
   'js/authoring-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
@@ -28,6 +28,9 @@ assert.match(core, /if \(IS_NWJS\) \{\s*const fs = require\(['"]fs['"]\);/, 'Nat
 assert.ok(platform.includes("'js/color-replace.js'"), 'Color replacement module is missing from standalone exports.');
 assert.ok(platform.includes("'js/contact-physics.js'"), 'Contact friction module is missing from standalone exports.');
 assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules must be included in standalone exports.');
+assert.ok(platform.includes("'js/collision-filter-system.js'"), 'Standalone exports must include the collision filter module.');
+assert.ok(worker.includes('"editor/js/collision-filter-system.js"'), 'Service worker must precache the collision filter module.');
+assert.ok(html.includes('js/collision-filter-system.js') && html.indexOf('js/collision-filter-system.js') < html.indexOf('js/component-system.js'), 'Collision filter must load before component inspector initialization.');
 assert.ok(platform.includes("'js/contact-event-system.js'"), 'Standalone exports must include the shared contact event system before core.js.');
 assert.ok(worker.includes('"editor/js/contact-event-system.js"'), 'Service worker must precache the shared contact event system.');
 assert.ok(html.includes('js/contact-event-system.js') && html.indexOf('js/contact-event-system.js') < html.indexOf('js/component-system.js'), 'Shared contact events must load before the component system.');

@@ -24,6 +24,8 @@ assert.deepEqual([...leaveWall.entered], [], 'Leaving one contact while another 
 const hitWallAgain = contactEvents.diff(new Map([['floor-id','Floor'],['wall-id','Wall']]), leaveWall.current);
 assert.deepEqual([...hitWallAgain.entered], ['wall-id'], 'Re-entering the same wall after leaving must emit again.');
 assert.ok(core.includes('window.PlumeParticleContactEvents.diff(contacts.keys(), previous);'),'Burst contact trigger must compare collider IDs against the prior contact set.');
+assert.ok(core.includes('window.PlumeShapeGeometry?.bounds(polygon);'),'Collision broadphase must use the actual SAT polygon bounds, including custom shapes outside the parent rectangle.');
+assert.ok(core.includes('const polygon = getCollisionPolygon(entry.obj, { solidOnly: true });'),'Collision broadphase must derive its bounds from the solid collision polygon.');
 assert.ok(core.includes('if (trig.entered) spawnParticles(obj);'),'Burst mode must spawn only on the contact-enter event.');
 assert.ok(!core.includes('_triggerReleaseTime'),'Burst contact events must not use a held-state release timer.');
 assert.ok(core.includes(`A.obj._touchingWallContacts.set(String(B.obj.id), String(B.obj.name || ''));`), 'Regular wall colliders must retain contact identity.');

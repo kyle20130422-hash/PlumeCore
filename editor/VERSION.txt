@@ -1,4 +1,4 @@
-PlumeCore2D 12.5.5
+PlumeCore2D 12.5.6
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。
@@ -12,3 +12,4 @@ PlumeCore2D 12.5.5
 粒子爆發觸發修正：改用逐一碰撞物的接觸進入事件；站在地板上撞到另一面牆仍會爆發一次，持續貼著同一碰撞物不重複發射，離開後再次碰撞可再次爆發。一般碰撞體、Tilemap 與世界邊界均支援；鍵盤觸發只在按下瞬間爆發。
 碰撞廣相位修正：Sweep-and-Prune 改用實際 SAT 多邊形的 AABB 作為候選範圍，不再只看父物件矩形；自訂碰撞形狀或細部形狀超出物件寬高時，也不會被廣相位提前漏掉。
 碰撞接觸穩定化：SAT 物理碰撞解算新增 0.25 世界單位的接觸容差，避免物件貼齊碰撞面後，因浮點誤差把同一碰撞誤判為離開再進入；Tilemap 同步處理貼邊接觸。一般 Physics SAT 查詢仍維持嚴格重疊判定。
+物理除錯視圖：新增編輯器獨立開關，可顯示碰撞體輪廓、Trigger、Tilemap 實心格、Sweep-and-Prune 候選配對、SAT 實際接觸連線與世界邊界接觸方向；支援 Play 中檢視，除錯顯示不進入遊戲輸出、不寫入專案設定，也不改變碰撞結果。

@@ -48,7 +48,7 @@
       for(const object of list){
         if(!object||!allow.has(object.nodeType)||ignore.has(String(object.id)))continue;
         if(object.enabled===false||(!opts.includeInvisible&&object.visible===false))continue;
-        if(!opts.includeTriggers&&object.objectType==='Trigger')continue;
+        if(opts.includeTriggers===false&&object.objectType==='Trigger')continue;
         if(opts.roomId!=null&&String(object.roomId)!==String(opts.roomId)&&!object.isGlobal)continue;
         if(typeof opts.filter==='function'&&!opts.filter(object))continue;
         const pos=getGlobalPos(object)||{x:0,y:0};

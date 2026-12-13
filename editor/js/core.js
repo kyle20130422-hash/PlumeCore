@@ -1939,7 +1939,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       } else if (obj.nodeType === 'particle') {
         document.getElementById('props-particle-group').style.display = 'flex';
         document.getElementById('propParticleMode').value = obj.particleMode || 'burst';
-        document.getElementById('propParticleTrigger').value = obj.particleTrigger || 'W';
+        document.getElementById('propParticleTrigger').value = obj.particleTrigger ?? 'W';
         document.getElementById('propParticleShape').value = obj.particleShape || 'square';
         document.getElementById('propParticleCount').value = obj.particleCount || 15;
         document.getElementById('propParticleSpeed').value = obj.particleSpeed || 150;
@@ -2375,7 +2375,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
       else if (obj.nodeType === 'particle') {
         obj.particleMode = document.getElementById('propParticleMode').value;
-        obj.particleTrigger = document.getElementById('propParticleTrigger').value || 'W';
+        obj.particleTrigger = document.getElementById('propParticleTrigger').value;
         obj.particleShape = document.getElementById('propParticleShape').value || 'square';
         obj.particleCount = parseFloat(document.getElementById('propParticleCount').value) || 15;
         obj.particleSpeed = parseFloat(document.getElementById('propParticleSpeed').value) || 150;

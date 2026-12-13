@@ -215,8 +215,34 @@
     const project = JSON.parse(JSON.stringify(sourceProject || {}));
     const files = [], manifestAssets = [];
     const byDataUrl = new Map(), bySignature = new Map();
+    // Pixel-level color replacement uses Canvas getImageData(). Keep those source media
+    // inline so file:// ZIP launches remain origin-clean for recoloring and targetOpacity.
+    function collectColorProcessingMedia(root) {
+      const dataUrls = new Set();
+      const assetIds = new Set();
+      const mediaFields = ['srcData', 'appearanceData', 'posterData', 'imageData', 'textureData'];
+      const visit = value => {
+        if (!value || typeof value !== 'object') return;
+        if (Array.isArray(value)) { value.forEach(visit); return; }
+        if (value.colorReplace && value.colorReplace.enabled === true) {
+          for (const field of mediaFields) {
+            const source = value[field];
+            if (typeof source === 'string' && source.startsWith('data:')) dataUrls.add(source);
+          }
+          const assetId = value.assetId ?? value.assetID;
+          if (assetId !== undefined && assetId !== null && String(assetId)) assetIds.add(String(assetId));
+        }
+        for (const [key, child] of Object.entries(value)) {
+          if (!/^(?:scriptText|commandText|lowLevelCode|javascript|jsSource|codeText|script|code)$/i.test(key)) visit(child);
+        }
+      };
+      visit(root);
+      return { dataUrls, assetIds };
+    }
+
     const mediaKey = /^(?:srcData|imageData|iconData|cursorData|cursorImageData|posterData|fontData|textureData)$/i;
     const codeKey = /^(?:scriptText|commandText|lowLevelCode|javascript|jsSource|codeText|script|code)$/i;
+    const colorProcessingMedia = collectColorProcessingMedia(project);
 
     function register(value, metadata, decoded) {
       if (byDataUrl.has(value)) return byDataUrl.get(value);
@@ -259,6 +285,8 @@
     function visit(value, key, parent, insideCode) {
       if (insideCode) return value;
       if (typeof value === 'string') {
+        if (colorProcessingMedia.dataUrls.has(value)) return value;
+        if (key === 'data' && parent?.id && colorProcessingMedia.assetIds.has(String(parent.id))) return value;
         if (!value.startsWith('data:')) return value;
         const decoded = decodeBrowserExportDataUrl(value);
         const media = /^(?:image|audio|video)\//i.test(decoded.mime) || /font|woff|truetype|opentype/i.test(decoded.mime);
@@ -286,6 +314,7 @@
         format: 'PlumeCorePortableAssets', version: 1,
         assetCount: manifestAssets.length,
         totalBytes: manifestAssets.reduce((sum, item) => sum + item.size, 0),
+        preservedInlineForColorProcessing: colorProcessingMedia.dataUrls.size,
         assets: manifestAssets
       }
     };
@@ -546,7 +575,7 @@ ${embeddedScripts}
       '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會將遊戲拆分為 HTML、CSS、JS 元件與場景資料，使用 DEFLATE 壓縮並集中放在專案資料夾；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
       '<div class="pc-export-options">' +
       '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
-      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾；圖片、影片、音訊與字型改以獨立檔案存放於 assets/，專案資料只保留相對路徑，重複二進位資源只封裝一份。程式碼使用 DEFLATE，媒體不做有損轉碼。解壓後開啟 index.html，遊戲呈現與功能維持相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
+      '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾；圖片、影片、音訊與字型改以獨立檔案存放於 assets/，專案資料只保留相對路徑，重複二進位資源只封裝一份；啟用顏色替換的圖片／影片會保留內嵌，以確保 Canvas 像素取色及目標透明度正常。程式碼使用 DEFLATE，媒體不做有損轉碼。解壓後開啟 index.html，遊戲呈現與功能維持相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
       '</div><div class="pc-export-foot"><span>Windows 打包需要在本機執行 PlumeCore Builder。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';

@@ -278,6 +278,8 @@
         if (area && comp.enabled) {
           const areaPolygon = global.getCollisionPolygon?.(area);
           for (const other of candidates) {
+            const otherCollider = getChildren(other.id).find(item => ['wall_collider', 'char_collider', 'box_collider'].includes(item.nodeType)) || other;
+            if (global.PlumeCollisionFilter && !global.PlumeCollisionFilter.canCollide(comp, otherCollider)) continue;
             let overlap = false;
             const otherPolygon = global.getCollisionPolygon?.(other);
             if (areaPolygon?.length >= 3 && otherPolygon?.length >= 3 && global.PlumeShapeGeometry?.sat) {

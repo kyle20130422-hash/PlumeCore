@@ -5,6 +5,8 @@ assert.ok(core.includes("const FIXED_DELTA = 1 / 60"),'Play loop must use a 60 H
 assert.ok(core.includes('const MAX_FIXED_STEPS = 5'),'Fixed-step catch-up must be bounded.');
 assert.ok(core.includes('invokeAllScriptHooks(\'onStart\', 0)'),'onStart must run once at Play start.');
 assert.ok(core.includes("invokeScriptHook(obj, 'onFixedUpdate', delta)"),'onFixedUpdate must run alongside fixed simulation updates.');
+const scriptLayer=core.slice(core.indexOf('const runScriptLayer = () =>'),core.indexOf("if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('JS', runScriptLayer);"));
+assert.ok(scriptLayer.indexOf('invokeScriptHook(obj, \'onFixedUpdate\', delta)') > scriptLayer.indexOf('if (obj.runtime && obj.runtime.onUpdate)'), 'onFixedUpdate must execute independently of the optional onUpdate script.');
 assert.ok(core.includes("invokeAllScriptHooks('onStop', 0)"),'onStop must run before the scene snapshot is restored.');
 assert.ok(core.includes('window.PlumePhysics'),'2D scripts must receive a scene Physics query object.');
 assert.ok(core.includes('function setScriptLifecycle(objectId, hooks = {})'),'Lifecycle hooks must be configurable and persist in the scene object.');

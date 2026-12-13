@@ -3363,7 +3363,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (obj.runtime && obj.runtime.onUpdate) {
           try {
             obj.runtime.onUpdate.call(obj, obj, delta, inputForNode(obj.id), canvas, log, gameObjects, window.PlumePhysics);
-            invokeScriptHook(obj, 'onFixedUpdate', delta);
           } catch (e) {
             if (!obj.runtime.error) {
               obj.runtime.error = e.message;
@@ -3372,6 +3371,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             }
           }
         }
+        // Lifecycle hooks are independent: an object may use fixed updates without a general onUpdate script.
+        invokeScriptHook(obj, 'onFixedUpdate', delta);
       });
       if (typeof PlumePriority !== 'undefined') PlumePriority.withSource('JS', runScriptLayer);
       else runScriptLayer();

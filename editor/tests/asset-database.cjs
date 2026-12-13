@@ -1,3 +1,4 @@
+(async () => {
 const assert=require('node:assert/strict');
 const Assets=require('../js/asset-database.js');
 const metadata=Assets.normalizeMetadata({id:'asset-1',name:'hero.png',type:'image',mime:'image/png',size:4});
@@ -14,3 +15,4 @@ assert.equal(await Assets.dataUrlToBlob(dataUrl).text(),'test');
 assert.throws(()=>Assets.validateBundle({format:'wrong',version:1,assets:[]}));
 assert.throws(()=>Assets.normalizeMetadata({name:'missing-id'}));
 console.log('PASS: independent asset database metadata, portable bundle validation and binary/Data URL round trips.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

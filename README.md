@@ -89,3 +89,6 @@ PlumeCore2D 12.5.6 在 2D 視窗工具列新增「物理除錯」開關，可於
 
 ## 通用碰撞事件（12.5.7）
 引擎使用同一套接觸追蹤器產生 `ContactEnter`、`ContactStay`、`ContactExit`。來源包含實體碰撞、isTrigger 非阻擋感應碰撞體、Tilemap、世界邊界與 Trigger Area；每組物件配對各自追蹤，分房間模擬也彼此隔離。JavaScript 可透過 `PlumeContactEvents.on('enter', handler)` 或 `PlumeEvents.on('ContactEnter', handler)` 監聽；命令及底層代碼可使用 `ContactEnter`、`ContactStay`、`ContactExit`，並可寫成 `ContactEnter(@Player,@Wall)` 限定物件。
+
+## 碰撞圖層與遮罩（12.5.8）
+每個碰撞組件可設定 Collision Layer 與 Collision Mask；只有 A 的 Mask 允許 B 的 Layer，且 B 的 Mask 允許 A 的 Layer，雙方才會產生接觸。內建圖層：預設、玩家、敵人、玩家子彈、敵方子彈、環境、道具、感應器。設定涵蓋實體碰撞、isTrigger 感應、Trigger Area、Tilemap 與世界邊界。舊專案缺少欄位時維持全部允許；Tilemap 預設使用 Environment。

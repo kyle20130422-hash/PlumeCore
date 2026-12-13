@@ -20,9 +20,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.48.
+- PlumeCore Web: 1.4.49.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.5.9. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.5.10. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -200,3 +200,8 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - Presets: All, Platformer, PvE, Top-down, and None.
 - The matrix is saved in Engine Suite project physics settings and composes with both colliders' individual Collision Masks.
 - Projects without a stored matrix default to all pairs enabled to preserve legacy behavior.
+
+### Collision pair preview (12.5.10)
+- The Collision Matrix tab includes a read-only pair preview with independently configurable test layers and masks for A and B.
+- It reports the global matrix decision, whether A allows B's layer, whether B allows A's layer, and the final collision decision.
+- It identifies every blocking rule (matrix, A mask, B mask) without modifying project or scene data.

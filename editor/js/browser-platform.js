@@ -244,7 +244,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.5.9', threeDEngineVersion: '0.3.0',
+        engineVersion: '12.5.10', threeDEngineVersion: '0.3.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',

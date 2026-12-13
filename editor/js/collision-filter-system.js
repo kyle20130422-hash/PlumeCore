@@ -134,10 +134,25 @@
     return normalizeMask(value);
   }
 
+  function inspectLayers(layerA, layerB, maskA = ALL_MASK, maskB = ALL_MASK) {
+    const a = normalizeLayer(layerA), b = normalizeLayer(layerB);
+    const allowedByMatrix = !!collisionMatrix[a]?.[b];
+    const allowedByMaskA = normalizeMask(maskA).includes(b);
+    const allowedByMaskB = normalizeMask(maskB).includes(a);
+    const blockedBy = [];
+    if (!allowedByMatrix) blockedBy.push('matrix');
+    if (!allowedByMaskA) blockedBy.push('maskA');
+    if (!allowedByMaskB) blockedBy.push('maskB');
+    return { layerA: a, layerB: b, allowedByMatrix, allowedByMaskA, allowedByMaskB,
+      allowed: allowedByMatrix && allowedByMaskA && allowedByMaskB, blockedBy };
+  }
+
+  function inspectPair(a, b) {
+    return inspectLayers(layerOf(a), layerOf(b), maskOf(a), maskOf(b));
+  }
+
   function canCollide(a, b) {
-    const layerA = layerOf(a), layerB = layerOf(b);
-    return !!collisionMatrix[layerA]?.[layerB] &&
-      maskOf(a).includes(layerB) && maskOf(b).includes(layerA);
+    return inspectPair(a, b).allowed;
   }
 
   function describe(item) {
@@ -147,7 +162,7 @@
   const api = Object.freeze({
     LAYERS, ALL_MASK, MAP_DEFAULT_LAYER, PRESETS,
     normalizeLayer, normalizeMask, createMatrix, normalizeMatrix,
-    getMatrix, setMatrix, setPair, applyPreset, layerOf, maskOf, canCollide, describe
+    getMatrix, setMatrix, setPair, applyPreset, layerOf, maskOf, inspectLayers, inspectPair, canCollide, describe
   });
   root.PlumeCollisionFilter = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

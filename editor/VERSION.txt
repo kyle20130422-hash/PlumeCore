@@ -1,4 +1,4 @@
-PlumeCore2D 12.5.9
+PlumeCore2D 12.5.10
 2D 固定步進：遊戲執行期使用 60 Hz 固定模擬步長，每個畫面最多補算 5 步；超過上限的時間會記錄於 Profiler，避免長時間卡頓後無限制補算。
 2D 物理查詢：新增 Physics.overlapPoint、overlapRect、overlapCircle、raycast、raycastAll；支援房間、可見性、Trigger、型別與自訂篩選。
 腳本生命週期：新增 onStart、onFixedUpdate、onStop，可透過 PlumeScriptLifecycle.set() 設定；既有 scriptText 更新腳本仍相容，腳本額外取得 Physics 查詢介面。
@@ -18,3 +18,5 @@ isTrigger 感應碰撞：標記為 isTrigger 的碰撞組件會執行重疊偵�
 碰撞圖層與遮罩：碰撞組件可選擇 Default／Player／Enemy／PlayerProjectile／EnemyProjectile／Environment／Item／Sensor，並以多選 Mask 指定允許的圖層；只有雙方互相允許才會碰撞。實體碰撞、isTrigger、Trigger Area、Tilemap、世界邊界使用同一套篩選；舊專案缺少設定時預設全允許，Tilemap 預設為 Environment。
 
 專案級碰撞矩陣：引擎工作區新增 8×8 Layer 碰撞矩陣，支援全部允許、平台跳躍、PvE、俯視角、全部停用預設；點擊任一格會同步更新對稱格，矩陣與物理設定一起保存至 Engine Suite 專案資料。全域矩陣與各碰撞體 Collision Mask 共同決定是否產生接觸；舊專案沒有矩陣時全部預設允許。
+
+碰撞矩陣即時預覽：可分別選擇測試 A／B 的 Layer 與 Collision Mask；立即顯示專案矩陣、A Mask→B Layer、B Mask→A Layer 三項判定，最終輸出允許或忽略及明確阻擋原因。預覽為唯讀試算，不會修改場景物件、矩陣或碰撞體。

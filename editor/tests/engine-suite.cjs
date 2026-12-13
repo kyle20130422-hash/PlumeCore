@@ -190,4 +190,6 @@ suite.load(collisionSettingsSave);
 if (collisionFilter.canCollide({ collisionLayer: 'Player' }, { collisionLayer: 'Enemy' }) !== false) throw new Error('Loading a project must restore its collision matrix into the physics filter.');
 suite.setCollisionPreset('pve');
 if (collisionFilter.canCollide({ collisionLayer: 'PlayerProjectile' }, { collisionLayer: 'Enemy' }) !== true) throw new Error('Engine Suite collision preset application failed.');
-console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map, persistent saves and project collision matrix.');
+assert.ok(source.includes('function renderCollisionPreview') && source.includes('最終結果：'), 'Collision Matrix tab must render the live preview result and blocker explanations.');
+assert.ok(source.includes('data-collision-preview-layer') && source.includes('data-collision-preview-mask'), 'Live preview must allow independent selection of both test layers and masks.');
+console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map, persistent saves, project collision matrix and live pair preview.');

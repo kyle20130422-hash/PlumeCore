@@ -90,5 +90,5 @@ PlumeCore2D 12.5.6 在 2D 視窗工具列新增「物理除錯」開關，可於
 ## 通用碰撞事件（12.5.7）
 引擎使用同一套接觸追蹤器產生 `ContactEnter`、`ContactStay`、`ContactExit`。來源包含實體碰撞、isTrigger 非阻擋感應碰撞體、Tilemap、世界邊界與 Trigger Area；每組物件配對各自追蹤，分房間模擬也彼此隔離。JavaScript 可透過 `PlumeContactEvents.on('enter', handler)` 或 `PlumeEvents.on('ContactEnter', handler)` 監聽；命令及底層代碼可使用 `ContactEnter`、`ContactStay`、`ContactExit`，並可寫成 `ContactEnter(@Player,@Wall)` 限定物件。
 
-## 碰撞圖層、遮罩與矩陣（12.5.9）
-每個碰撞組件可設定 Collision Layer 與 Collision Mask；只有雙方 Mask 都允許對方 Layer 才會產生接觸。內建圖層：預設、玩家、敵人、玩家子彈、敵方子彈、環境、道具、感應器。設定涵蓋實體碰撞、isTrigger 感應、Trigger Area、Tilemap 與世界邊界。引擎工作區新增 8×8 專案級碰撞矩陣，可用「全部允許、平台跳躍、PvE、俯視角、全部停用」預設快速配置；矩陣雙向同步並保存於專案 JSON，且會與物件個別 Mask 同時生效。舊專案沒有矩陣時預設全部允許，Tilemap 仍預設使用 Environment。
+## 碰撞圖層、遮罩、矩陣與即時預覽（12.5.10）
+每個碰撞組件可設定 Collision Layer 與 Collision Mask；只有雙方 Mask 都允許對方 Layer 才會產生接觸。內建圖層：預設、玩家、敵人、玩家子彈、敵方子彈、環境、道具、感應器。設定涵蓋實體碰撞、isTrigger 感應、Trigger Area、Tilemap 與世界邊界。引擎工作區新增 8×8 專案級碰撞矩陣，可用「全部允許、平台跳躍、PvE、俯視角、全部停用」預設快速配置；矩陣雙向同步並保存於專案 JSON，且會與物件個別 Mask 同時生效。矩陣頁面提供雙圖層即時試算，可分別調整兩個測試物件的 Layer 與 Mask，顯示全域矩陣、A Mask、B Mask 三項判定與具體阻擋原因。預覽不會修改場景或實際碰撞體。舊專案沒有矩陣時預設全部允許，Tilemap 仍預設使用 Environment。

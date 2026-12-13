@@ -23,7 +23,7 @@
       <button class="btn-tool-small" id="hubProjectConnectBtn" onclick="connectHubProjectFolder()" hidden>☁ 連接 Hub 專案</button>
       <span id="hubProjectSyncStatus" class="hub-project-sync-status" hidden>尚未連接專案資料夾</span>
       <button class="btn-tool-small" id="webInstallBtn" type="button" hidden>安裝 PlumeCore</button>
-      <button class="btn-tool-small" onclick="editActionMap()">🎮 按鍵映射</button>
+      <button class="btn-tool-small" onclick="editActionMap()">🎮 按鍵映射</button><button class="btn-tool-small external-tools-entry" onclick="PlumeExternalTools.open()">🧰 外部工具</button>
       <button class="btn-file" onclick="openProject()">📂 開啟專案 (JSON)</button>
       <button class="btn-file" onclick="exportGame()">📦 匯出遊戲</button>
       <button class="btn-file" onclick="downloadProject()">📥 下載 JSON</button>
@@ -46,7 +46,7 @@
 
     <section id="viewport">
       <div id="viewport-toolbar">
-        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addObject('cube')" hidden>＋ 立方體</button><button class="tool-btn" id="threeDAddSphere" onclick="PlumeCore3D.addObject('sphere')" hidden>＋ 球體</button><button class="tool-btn" id="threeDAddPlane" onclick="PlumeCore3D.addObject('plane')" hidden>＋ 平面</button>
+        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addObject('cube')" hidden>＋ 立方體</button><button class="tool-btn" id="threeDAddSphere" onclick="PlumeCore3D.addObject('sphere')" hidden>＋ 球體</button><button class="tool-btn" id="threeDAddPlane" onclick="PlumeCore3D.addObject('plane')" hidden>＋ 平面</button><button class="tool-btn three-d-import-btn" id="threeDImportObj" hidden>匯入 OBJ</button>
         <button class="tool-btn ui-toolbar-entry" id="openUieditorBtn" onclick="openUIEditorForSelection()">▤ UI 介面</button>
         <div class="camera-zoom-controls" aria-label="編輯攝影機縮放">
           <button class="tool-btn" onclick="adjustCameraZoom(0.9)" title="縮小">−</button>
@@ -702,6 +702,23 @@
     </div>
   </div>
 
+  <input id="threeDModelInput" type="file" accept=".obj,text/plain" hidden>
+  <div id="externalToolsModal" class="pc-modal external-tools-modal" aria-hidden="true">
+    <section class="pc-modal-window external-tools-window" role="dialog" aria-modal="true" aria-labelledby="externalToolsTitle">
+      <header class="pc-modal-header"><span id="externalToolsTitle">🧰 PlumeCore 外部工具中心</span><button type="button" onclick="PlumeExternalTools.close()" aria-label="關閉">×</button></header>
+      <div class="pc-modal-subtitle">用成熟的外部工具補足建模、美術、關卡與音訊製作；完成後透過支援的交換格式帶回 PlumeCore。</div>
+      <div class="external-tools-toolbar">
+        <input id="externalToolsSearch" type="search" placeholder="搜尋工具、用途或格式…" aria-label="搜尋外部工具">
+        <select id="externalToolsCategory" aria-label="工具分類">
+          <option value="all">全部分類</option><option value="3d">3D 建模</option><option value="2d">2D 美術</option><option value="map">地圖關卡</option><option value="audio">音訊</option><option value="material">材質與特效</option><option value="font">字型</option>
+        </select>
+        <button type="button" class="external-tools-primary" onclick="PlumeExternalTools.importMedia()">匯入圖片／音訊／字型</button>
+        <button type="button" onclick="PlumeExternalTools.importOBJ()">匯入 OBJ 模型</button>
+      </div>
+      <div id="externalToolsList" class="external-tools-list" aria-live="polite"></div>
+      <footer class="external-tools-footer"><span>外部網站會在新分頁開啟；PlumeCore 不會自動傳送專案或素材到第三方。</span><span>OBJ：僅網格幾何；不含 UV、貼圖、材質、骨架與動畫。</span></footer>
+    </section>
+  </div>
   <script src="js/app-archive.js"></script>
   <script src="js/priority-system.js"></script>
   <script src="js/command-system.js"></script>
@@ -733,5 +750,6 @@
   <script src="js/authoring-system.js"></script>
   <script src="js/plumecore-ai.js"></script>
   <script src="js/browser-platform.js"></script>
+  <script src="js/external-tools.js"></script>
 </body>
 </html>

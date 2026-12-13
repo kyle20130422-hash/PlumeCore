@@ -1,13 +1,13 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.13 是主要可用工作流程；PlumeCore3D v0.3.0 為仍在開發中的 3D 原型。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.14 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.3.2 及 PlumeCore3D 0.3.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.5.14 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -20,10 +20,20 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 
 ## PlumeCore3D（開發中）
 
+- 3D 0.4.0 新增 Wavefront OBJ 網格匯入，支援三角化、多邊形面與正／負頂點索引；幾何會置中並正規化，隨 3D 場景 JSON 保存。
+- OBJ 匯入限制：目前只帶入網格幾何，不含 UV、貼圖、PBR 貼圖組、材質檔、骨架與動畫；不支援 GLTF／GLB。
 - 3D 0.3.0 已由 Canvas 假透視替換成真正的 Three.js r187 WebGLRenderer；Three.js 核心以本機 vendor 檔案隨專案供應，使用 PerspectiveCamera、GPU Mesh、深度緩衝與陰影。
 - 場景包含真實 Box／Sphere／Plane Geometry、地面、3D Grid、座標軸、方向光、半球環境光與程序化環境反射；支援標準、金屬、鏡面、玻璃、磨砂及自發光 PBR 材質。
 - 可點選場景 Mesh、在 Inspector 編輯 XYZ 位置／旋轉／縮放，並保存 3D 場景；攝影機保留第一人稱、第三人稱與非自由視角三模式。
-- 尚未接入 3D 剛體物理、碰撞解算、GLTF 模型匯入、Transform Gizmo 與 3D 腳本執行期；這些不會以「已完成」標示。
+- 尚未接入 3D 剛體物理、碰撞解算、GLTF／GLB 匯入、Transform Gizmo 與 3D 腳本執行期；這些不會以「已完成」標示。
+
+## 外部工具中心與交換流程
+
+- 編輯器頂端「外部工具」可搜尋 3D 建模、2D 像素美術、地圖關卡、音訊、程序材質、特效、字型與程式除錯工具，並開啟官方網站。
+- 圖片／音訊／字型可直接從工具中心送到既有 Engine Suite 資源庫；3D 工作區可直接選擇 OBJ 檔匯入。
+- Tiled／LDtk 第一階段使用 PNG 背景圖＋PlumeCore Tilemap「對齊背景」工作流程；地圖 JSON、圖層與碰撞資料尚未原生解析。
+- 像素動畫工具需先輸出 PNG；精靈影格切格與外部動畫專案格式尚未原生匯入。Material Maker 貼圖目前先作為一般圖片素材，尚未直接綁定 3D 模型 UV／PBR 材質。
+- 外部工具不會自動取得或上傳 PlumeCore 專案內容；所有網站連結都由使用者自行開啟。
 
 ## 瀏覽器編輯器
 

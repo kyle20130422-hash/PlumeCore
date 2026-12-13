@@ -180,4 +180,14 @@ if (context.PlumeSave.has('highscore')) throw new Error('Persistent game save re
 const saved = suite.serialize();
 suite.load(saved);
 if (suite.getAssets().length !== 1 || suite.getAnimations().length !== 1 || suite.getAnimationStateMachines().length !== 1 || suite.getPrefabs().length !== 1) throw new Error('Engine Suite serialization did not preserve assets, animations and prefabs.');
-console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map and persistent game saves.');
+const projectMatrix = collisionFilter.createMatrix(true);
+projectMatrix.Player.Enemy = false;
+suite.setCollisionMatrix(projectMatrix);
+const collisionSettingsSave = suite.serialize();
+if (collisionSettingsSave.settings.physics.collisionMatrix.Player.Enemy !== false || collisionSettingsSave.settings.physics.collisionMatrix.Enemy.Player !== false) throw new Error('Project serialization did not preserve the symmetric collision matrix.');
+suite.setCollisionMatrix(null);
+suite.load(collisionSettingsSave);
+if (collisionFilter.canCollide({ collisionLayer: 'Player' }, { collisionLayer: 'Enemy' }) !== false) throw new Error('Loading a project must restore its collision matrix into the physics filter.');
+suite.setCollisionPreset('pve');
+if (collisionFilter.canCollide({ collisionLayer: 'PlayerProjectile' }, { collisionLayer: 'Enemy' }) !== true) throw new Error('Engine Suite collision preset application failed.');
+console.log('PASS: Engine Suite assets, background-fitted Tilemap, rectangular tile collision, A* pathfinding, keyframe animation, audio/events, rigid bodies, Prefabs, Action Map, persistent saves and project collision matrix.');

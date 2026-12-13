@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.5.8 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.5.9 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.3.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.5.8</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.5.9</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.3.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -183,6 +183,10 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h3>持續粒子發射</h3>
 <p>選取「粒子系統」子節點，將「模式」設定為「持續（一直噴）」，並把「觸發方式」欄位留空，即可在遊戲開始後自動持續發射。若填入 W 或碰撞觸發語法，則會依該觸發條件開始發射。</p>
 <p>「噴射間隔(s)」是每批粒子之間的時間；「粒子數量」是每批發射幾顆；「存活時間」決定單顆粒子保留多久。火花效果可先試：粒子數量 2～4、噴射間隔 0.05～0.1 秒、存活時間 0.3～0.7 秒。</p>
+
+<h3>專案級碰撞矩陣（12.5.9）</h3>
+<p>開啟引擎工作區的「碰撞矩陣」，即可編輯 8×8 Collision Layer 配對表。綠色表示允許接觸，灰色表示忽略；點擊任意儲存格會同步更新對稱格，同一列與欄的交叉格控制同圖層物件是否碰撞。提供「全部允許」、「平台跳躍」、「PvE」、「俯視角」及「全部停用」預設。</p>
+<p>矩陣是專案級總開關，會與每個碰撞體的 Collision Mask 同時套用：矩陣允許且雙方 Mask 都允許對方 Layer，才會產生接觸。設定保存在 Engine Suite 的專案物理設定中；舊專案缺少矩陣時會自動使用全部允許，維持原有行為。</p>
 
 <h3>12.5.8 核心 API</h3>
 <ul>
@@ -379,7 +383,7 @@ PlumeSave.keys()</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.47 · 2D Engine 12.5.8 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.48 · 2D Engine 12.5.9 · 3D Prototype 0.3.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

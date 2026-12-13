@@ -21,6 +21,21 @@ assert.equal(filter.canCollide(player, asymmetric), false, 'Both sides must allo
 const tilemap = { nodeType: 'tilemap', tilemapData: { collisionLayer: 'Environment', collisionMask: ['Player'] } };
 assert.equal(filter.canCollide(player, tilemap), true, 'Tilemap masks must participate in the same symmetric rule.');
 assert.equal(filter.canCollide(enemy, tilemap), false, 'Tilemap masks must reject disallowed layers.');
+
+const matrix = filter.createMatrix(true);
+matrix.Player.Enemy = false;
+filter.setMatrix(matrix);
+assert.equal(filter.canCollide({ collisionLayer: 'Player' }, { collisionLayer: 'Enemy' }), false, 'The global matrix must block a pair even when both local masks allow it.');
+assert.equal(filter.getMatrix().Enemy.Player, false, 'Collision matrix entries must be normalized symmetrically.');
+filter.applyPreset('pve');
+assert.equal(filter.canCollide({ collisionLayer: 'Player' }, { collisionLayer: 'PlayerProjectile' }), false, 'PvE preset must prevent player projectiles from hitting players.');
+assert.equal(filter.canCollide({ collisionLayer: 'PlayerProjectile' }, { collisionLayer: 'Enemy' }), true, 'PvE preset must allow player projectiles to hit enemies.');
+assert.equal(filter.canCollide({ collisionLayer: 'EnemyProjectile' }, { collisionLayer: 'Player' }), true, 'PvE preset must allow enemy projectiles to hit players.');
+assert.equal(filter.canCollide({ collisionLayer: 'EnemyProjectile' }, { collisionLayer: 'Enemy' }), false, 'PvE preset must prevent enemy friendly fire.');
+filter.applyPreset('platformer');
+assert.equal(filter.canCollide({ collisionLayer: 'Player' }, { collisionLayer: 'Environment' }), true, 'Platformer preset must allow player-to-environment contacts.');
+filter.setMatrix(null);
+assert.equal(filter.canCollide(player, enemy), true, 'Resetting the matrix must preserve legacy all-pairs behavior.');
 const core = fs.readFileSync(path.join(__dirname, '../js/core.js'), 'utf8');
 const component = fs.readFileSync(path.join(__dirname, '../js/component-system.js'), 'utf8');
 const suite = fs.readFileSync(path.join(__dirname, '../js/engine-suite.js'), 'utf8');
@@ -29,5 +44,6 @@ assert.ok(core.includes('canCollide(A.collider || A.object, B.collider || B.obje
 assert.ok(core.includes('canCollide(worldCollider, worldBoundsFilter)'), 'World bounds must respect collision masks.');
 assert.ok(component.includes('canCollide(comp, otherCollider)'), 'Trigger Area must use collision layer filtering.');
 assert.ok(suite.includes('canCollide(collider, map)'), 'Tilemap collisions must use the same collision layer filtering.');
+assert.ok(suite.includes('setCollisionMatrix') && suite.includes('collisionMatrix'), 'Engine Suite must expose and persist the project-level collision matrix.');
 assert.ok(component.includes('collisionMask: [...ALL_COLLISION_MASK]'), 'New collider components must default to all masks.');
-console.log('PASS: Collision Layer/Mask is symmetric across solid, sensor, Trigger Area, Tilemap and world-bound contacts; legacy scenes default to All.');
+console.log('PASS: Collision Layer/Mask and the symmetric project collision matrix filter solid, sensor, Trigger Area, Tilemap and world-bound contacts; legacy scenes default to All.');

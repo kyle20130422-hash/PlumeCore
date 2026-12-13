@@ -21,7 +21,7 @@
     animations: [],
     animationMachines: [],
     prefabs: [],
-    settings: { physics: { gravityX: 0, gravityY: 700, maxVelocity: 1400 }, audio: { master: 1, music: 0.75, sfx: 1 }, debug: { overlay: false, collisions: false, grid: false } },
+    settings: { physics: { gravityX: 0, gravityY: 700, maxVelocity: 1400, collisionMatrix: global.PlumeCollisionFilter?.getMatrix?.() || null }, audio: { master: 1, music: 0.75, sfx: 1 }, debug: { overlay: false, collisions: false, grid: false } },
     activeAnimations: new Map(),
     players: new Map(),
     musicPlayer: null,
@@ -1093,6 +1093,9 @@
       audio: Object.assign({}, { master: 1, music: 0.75, sfx: 1 }, settings.audio || {}),
       debug: Object.assign({}, { overlay: false, collisions: false, grid: false }, settings.debug || {})
     };
+    if (global.PlumeCollisionFilter?.setMatrix) {
+      state.settings.physics.collisionMatrix = global.PlumeCollisionFilter.setMatrix(settings.physics?.collisionMatrix);
+    }
     state.busVolumes = Object.assign({}, state.settings.audio);
     state.activeAnimations.clear();
     stopAllAudio();
@@ -1111,6 +1114,26 @@
     state.settings.physics.maxVelocity = clamp(state.settings.physics.maxVelocity, 100, 10000, 1400);
     dirty();
     return safeClone(state.settings.physics);
+  }
+
+  function setCollisionMatrix(matrix) {
+    const filter = global.PlumeCollisionFilter;
+    if (!filter?.setMatrix) throw new Error('碰撞圖層系統尚未載入。');
+    state.settings.physics.collisionMatrix = filter.setMatrix(matrix);
+    dirty();
+    return safeClone(state.settings.physics.collisionMatrix);
+  }
+
+  function setCollisionPair(layerA, layerB, enabled) {
+    const filter = global.PlumeCollisionFilter;
+    if (!filter?.setPair) throw new Error('碰撞圖層系統尚未載入。');
+    return setCollisionMatrix(filter.setPair(layerA, layerB, enabled));
+  }
+
+  function setCollisionPreset(presetId) {
+    const filter = global.PlumeCollisionFilter;
+    if (!filter?.applyPreset) throw new Error('碰撞矩陣預設尚未載入。');
+    return setCollisionMatrix(filter.applyPreset(presetId));
   }
 
   function setDebugSettings(settings) {
@@ -1199,6 +1222,15 @@
       '#plume-engine-suite .pc-table{width:100%;border-collapse:collapse;font-size:10px}',
       '#plume-engine-suite .pc-table th,#plume-engine-suite .pc-table td{padding:8px;border-bottom:1px solid #2b3a44;text-align:left}',
       '#plume-engine-suite .pc-table th{color:#7f9ba7;font-weight:500}',
+      '#plume-engine-suite .pc-collision-matrix-wrap{overflow:auto;border:1px solid #2b3d46;background:#0e151b}',
+      '#plume-engine-suite .pc-collision-matrix{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;font-size:9px}',
+      '#plume-engine-suite .pc-collision-matrix th{padding:7px 3px;text-align:center;white-space:normal;line-height:1.45;background:#17232b;color:#a9c0ca;border:1px solid #2a3b44}',
+      '#plume-engine-suite .pc-collision-matrix th:first-child{width:104px;text-align:left;padding-left:8px}',
+      '#plume-engine-suite .pc-collision-matrix td{padding:3px;border:1px solid #263640;text-align:center}',
+      '#plume-engine-suite .pc-collision-matrix td:first-child{background:#141f26;text-align:left;padding-left:8px;color:#cbdde4;font-weight:600}',
+      '#plume-engine-suite .pc-collision-cell{width:100%;min-height:31px;border:1px solid #3b4d56;border-radius:2px;background:#202c33;color:#71858f;font:11px Consolas,monospace}',
+      '#plume-engine-suite .pc-collision-cell.is-on{background:#17483e;border-color:#277d68;color:#a7f1d9}',
+      '#plume-engine-suite .pc-collision-cell:focus-visible{outline:2px solid #60c7e4;outline-offset:1px}',
       '@media(max-width:760px){#plume-engine-suite{padding:0}#plume-engine-suite .pc-suite-window{width:100vw;height:100dvh;border-radius:0}#plume-engine-suite .pc-suite-body{grid-template-columns:115px minmax(0,1fr)}#plume-engine-suite .pc-suite-content{padding:10px}#plume-engine-suite .pc-field-grid{grid-template-columns:1fr 1fr}#plume-engine-suite .pc-suite-grid{grid-template-columns:1fr}}'
     ].join('');
     document.head.appendChild(style);
@@ -1222,7 +1254,7 @@
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -1247,7 +1279,7 @@
   function closeSuite() { if (state.ui.root) state.ui.root.hidden = true; }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'layers', 'prefabs', 'inputs', 'saves', 'debug', 'world'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'saves', 'debug', 'world'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -1261,6 +1293,7 @@
     else if (state.ui.tab === 'tilemap') root.innerHTML = renderTilemapTab();
     else if (state.ui.tab === 'audio') root.innerHTML = renderAudioTab();
     else if (state.ui.tab === 'physics') root.innerHTML = renderPhysicsTab();
+    else if (state.ui.tab === 'collisionMatrix') root.innerHTML = renderCollisionMatrixTab();
     else if (state.ui.tab === 'layers') root.innerHTML = renderLayersTab();
     else if (state.ui.tab === 'prefabs') root.innerHTML = renderPrefabTab();
     else if (state.ui.tab === 'inputs') root.innerHTML = renderInputsTab();
@@ -1382,6 +1415,38 @@
     const body = children.find(item => item.nodeType === 'rigid_body');
     const collider = children.find(item => item.nodeType === 'box_collider');
     return '<h2>2D 物理工作區</h2><p>v12 加入可設定質量、重力倍率、阻尼、摩擦力與彈性係數的剛體。既有 gravity／jump／WASD 組件仍可照常使用；剛體可與既有碰撞箱及 Tilemap 碰撞一起運作。</p><div class="pc-note">目前選取：' + escapeHtml(object ? object.name : '尚未選取物件') + '</div><div class="pc-field-grid"><label>世界重力 X<input data-setting="gravityX" type="number" step="10" value="' + state.settings.physics.gravityX + '"></label><label>世界重力 Y<input data-setting="gravityY" type="number" step="10" value="' + state.settings.physics.gravityY + '"></label><label>最大速度<input data-setting="maxVelocity" type="number" min="100" max="10000" step="50" value="' + state.settings.physics.maxVelocity + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-physics">套用物理世界</button><button class="pc-action" data-action="add-rigidbody" ' + (object && !body ? '' : 'disabled') + '>＋ 加入 2D 剛體</button><button class="pc-action" data-action="add-box-collider" ' + (object && !collider ? '' : 'disabled') + '>＋ 加入盒狀碰撞體</button></div>' + (body ? '<div class="pc-field-grid"><label>剛體類型<select id="pc-body-type"><option value="dynamic"' + (body.bodyType === 'dynamic' ? ' selected' : '') + '>動態</option><option value="static"' + (body.bodyType === 'static' ? ' selected' : '') + '>靜態</option><option value="kinematic"' + (body.bodyType === 'kinematic' ? ' selected' : '') + '>運動學</option></select></label><label>質量<input id="pc-body-mass" type="number" min="0.01" step="0.1" value="' + body.mass + '"></label><label>重力倍率<input id="pc-body-gravity" type="number" min="-20" max="20" step="0.1" value="' + body.gravityScale + '"></label><label>阻尼<input id="pc-body-drag" type="number" min="0" max="1" step="0.01" value="' + body.drag + '"></label><label>摩擦力<input id="pc-body-friction" type="number" min="0" max="1" step="0.01" value="' + body.friction + '"></label><label>彈性<input id="pc-body-restitution" type="number" min="0" max="1" step="0.01" value="' + body.restitution + '"></label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-body">儲存剛體</button></div>' : '<div class="pc-empty">選取一個場景物件，再加入剛體與碰撞體。</div>') + '<div class="pc-note">物理核心為固定 Delta 的 2D 離散剛體／AABB 碰撞工作流，不是 Box2D 或連續碰撞偵測。高速物件仍應使用較小速度、較大碰撞體或自訂腳本限制位移。</div>';
+  }
+
+  function renderCollisionMatrixTab() {
+    const filter = global.PlumeCollisionFilter;
+    if (!filter?.LAYERS || !filter.getMatrix) return '<h2>碰撞矩陣</h2><div class="pc-empty">碰撞圖層模組尚未載入，請重新整理編輯器。</div>';
+    const layers = filter.LAYERS;
+    const matrix = filter.getMatrix();
+    const presets = filter.PRESETS || [];
+    const presetButtons = presets.map(preset =>
+      '<button class="pc-action" data-collision-preset="' + escapeHtml(preset.id) + '" title="' + escapeHtml(preset.description) + '">' + escapeHtml(preset.label) + '</button>'
+    ).join('');
+    const header = '<tr><th>Layer ↓ / Layer →</th>' + layers.map(layer =>
+      '<th title="' + escapeHtml(layer.id) + '">' + escapeHtml(layer.label) + '<br><small>' + escapeHtml(layer.id) + '</small></th>'
+    ).join('') + '</tr>';
+    const rows = layers.map(row => '<tr><td>' + escapeHtml(row.label) + '<br><small>' + escapeHtml(row.id) + '</small></td>' +
+      layers.map(column => {
+        const enabled = !!matrix[row.id]?.[column.id];
+        return '<td><button type="button" class="pc-collision-cell' + (enabled ? ' is-on' : '') +
+          '" data-collision-pair="' + escapeHtml(row.id + '|' + column.id) + '" data-enabled="' + (enabled ? 'true' : 'false') +
+          '" aria-pressed="' + (enabled ? 'true' : 'false') + '" title="' + escapeHtml(row.label + ' × ' + column.label + (enabled ? '：允許碰撞' : '：忽略碰撞')) +
+          '">' + (enabled ? '✓' : '—') + '</button></td>';
+      }).join('') + '</tr>').join('');
+    const enabledPairs = [];
+    for (let i = 0; i < layers.length; i++) for (let j = i; j < layers.length; j++) {
+      if (matrix[layers[i].id][layers[j].id]) enabledPairs.push(layers[i].id + ':' + layers[j].id);
+    }
+    return '<h2>2D 碰撞矩陣</h2>' +
+      '<p>設定兩種 Collision Layer 是否能產生接觸。點擊任一格會同步切換對稱格；矩陣會保存於目前專案。物件仍須通過雙方各自的 Collision Mask 才會真正碰撞。</p>' +
+      '<div class="pc-suite-row">' + presetButtons + '</div>' +
+      '<div class="pc-note">目前允許 ' + enabledPairs.length + ' / 36 組圖層配對。綠色代表允許，灰色代表忽略；對角線代表同一 Layer 之間是否碰撞。</div>' +
+      '<div class="pc-collision-matrix-wrap"><table class="pc-collision-matrix"><thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="pc-note">矩陣是專案級的總開關，適合一次管理所有物件；Inspector 裡的 Layer／Mask 則負責物件個別例外。舊專案沒有矩陣時預設全部允許，不會改變原本碰撞行為。</div>';
   }
 
   function renderLayersTab() {
@@ -1532,6 +1597,19 @@
   function handleUIClick(event) {
     const tab = event.target.closest('[data-suite-tab]');
     if (tab) { selectTab(tab.dataset.suiteTab); return; }
+    const collisionPair = event.target.closest('[data-collision-pair]');
+    if (collisionPair) {
+      const [layerA, layerB] = collisionPair.dataset.collisionPair.split('|');
+      setCollisionPair(layerA, layerB, collisionPair.dataset.enabled !== 'true');
+      renderTab();
+      return;
+    }
+    const collisionPreset = event.target.closest('[data-collision-preset]');
+    if (collisionPreset) {
+      try { setCollisionPreset(collisionPreset.dataset.collisionPreset); renderTab(); }
+      catch (error) { alert(error.message); }
+      return;
+    }
     const palette = event.target.closest('[data-palette-id]');
     if (palette) { state.ui.brush = Number(palette.dataset.paletteId); state.ui.erase = false; renderTab(); return; }
     const assetRow = event.target.closest('[data-asset-id]');
@@ -1802,7 +1880,8 @@
     getActionMap, setActionBinding, removeActionBinding,
     serialize, load, addAssetData, importFiles, removeAsset, assignAsset, getAssets, getAnimations,
     playAudio, playMusic, stopAudio, stopMusic, stopAllAudio, setBusVolume,
-    setPhysicsSettings, setDebugSettings, renderDebugOverlay, getStatistics, addRigidBodyDefaults,
+    setPhysicsSettings, setCollisionMatrix, setCollisionPair, setCollisionPreset,
+    setDebugSettings, renderDebugOverlay, getStatistics, addRigidBodyDefaults,
     emit: emitEvent, events: Events,
     get settings() { return safeClone(state.settings); },
     get state() { return state; }

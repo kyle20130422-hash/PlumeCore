@@ -44,6 +44,6 @@ ContactEvents.beginContacts('other-room');
 ContactEvents.record({ aId: 'player', bId: 'door', aName: 'Player', bName: 'Door', source: 'trigger_area', channelId: 'area-1', sensor: true });
 const isolated = ContactEvents.endContacts();
 assert.equal(isolated.entered.length, 1, 'Contact state must be isolated by simulation room/scope.');
-assert.deepEqual(observed, ['ContactEnter', 'ContactEnter', 'ContactStay', 'ContactExit', 'ContactEnter']);
+assert.deepEqual(observed, ['ContactEnter', 'ContactEnter', 'ContactStay', 'ContactStay', 'ContactExit', 'ContactEnter']);
 ContactEvents.reset();
 console.log('PASS: unified contact Enter/Stay/Exit events, target filters, multiple contacts, listeners and per-room isolation.');

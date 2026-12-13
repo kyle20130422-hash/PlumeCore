@@ -1318,6 +1318,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       for (const [i, j] of pairs) {
         const A = entries[i], B = entries[j];
         if (!A.sensor && !B.sensor) continue;
+        if (window.PlumeCollisionFilter && !window.PlumeCollisionFilter.canCollide(A.collider || A.object, B.collider || B.object)) continue;
         if (String(A.object.id) === String(B.object.id)) continue;
         if (A.object.parentId === B.object.id || B.object.parentId === A.object.id) continue;
         const hit = window.PlumeShapeGeometry?.sat(A.polygon, B.polygon, { contactTolerance });
@@ -3569,6 +3570,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         for (const [i, j] of pairList) {
           const A = collidables[i], B = collidables[j];
           if (A.obj.parentId === B.obj.id || B.obj.parentId === A.obj.id) continue;
+          if (window.PlumeCollisionFilter && !window.PlumeCollisionFilter.canCollide(A.collider, B.collider)) continue;
           if (!A.isDynamic && !B.isDynamic) continue;
           let moveA, moveB;
           if (A.isDynamic && B.isDynamic) { moveA = 0.5; moveB = 0.5; }
@@ -3640,6 +3642,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (!hasPhysics) return;
         const hasBounce = children.some(c => c.nodeType === 'bounce');
         const bounceComp = children.find(c => c.nodeType === 'bounce');
+        const worldCollider = children.find(c => ['wall_collider', 'char_collider', 'box_collider'].includes(c.nodeType)) || obj;
+        const worldBoundsFilter = { nodeType: 'world_bounds', collisionLayer: 'Environment', collisionMask: 'All' };
+        if (window.PlumeCollisionFilter && !window.PlumeCollisionFilter.canCollide(worldCollider, worldBoundsFilter)) return;
 
         const gpos = getGlobalPos(obj);
         let gx = gpos.x, gy = gpos.y;

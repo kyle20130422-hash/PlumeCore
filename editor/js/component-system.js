@@ -2,6 +2,12 @@
 (function (global) {
   'use strict';
 
+  const COLLISION_LAYERS = global.PlumeCollisionFilter?.LAYERS || [
+    { id: 'Default', label: '預設' }, { id: 'Player', label: '玩家' }, { id: 'Enemy', label: '敵人' },
+    { id: 'PlayerProjectile', label: '玩家子彈' }, { id: 'EnemyProjectile', label: '敵方子彈' },
+    { id: 'Environment', label: '環境' }, { id: 'Item', label: '道具' }, { id: 'Sensor', label: '感應器' }
+  ];
+  const ALL_COLLISION_MASK = COLLISION_LAYERS.map(layer => layer.id);
   const definitions = {
     key_trigger: { label: '按鍵組件', category: '控制', defaults: { key: 'E', action: 'run_script', eventName: 'KeyTriggered', enabled: true } },
     wasd: { label: '移動組件', category: '控制', defaults: { speed: 200, moveLeft: 'A', moveRight: 'D', moveUp: 'W', moveDown: 'S', inputMode: 'topdown' } },
@@ -14,15 +20,15 @@
     skill: { label: '技能組件', category: '技能', defaults: { skillName: '技能一', actionName: 'Skill1', bindingMode: 'both', keyOverride: 'Q', cooldown: 3, duration: 0, castTime: 0, charges: 1, currentCharges: 1, state: 'ready' } },
     timer: { label: '計時器組件', category: '事件', defaults: { interval: 1, elapsed: 0, repeat: true, running: true, eventName: 'TimerElapsed' } },
     random: { label: '隨機組件', category: '事件', defaults: { min: 0, max: 100, result: 0, rollOnStart: false } },
-    trigger_area: { label: '觸發區域組件', category: '事件', defaults: { triggerMode: 'enter', enabled: true, eventName: 'AreaTriggered' } },
+    trigger_area: { label: '觸發區域組件', category: '事件', defaults: { triggerMode: 'enter', enabled: true, eventName: 'AreaTriggered', collisionLayer: 'Sensor', collisionMask: [...ALL_COLLISION_MASK] } },
     status_effect: { label: '狀態效果組件', category: '效果', defaults: { effect: 'poison', duration: 3, magnitude: 1, stacks: 1, active: false, remaining: 0 } },
     state_machine: { label: '狀態機組件', category: '邏輯', defaults: { state: 'Idle', previousState: '', eventName: 'StateChanged' } },
     object_pool: { label: '物件池組件', category: '管理', defaults: { poolName: 'DefaultPool', capacity: 20 } },
     audio: { label: '音效組件', category: '音訊', defaults: { volume: 1, loop: false, autoplay: false, srcData: '', assetId: '' } },
     rigid_body: { label: '2D 剛體', category: '物理', defaults: { bodyType: 'dynamic', mass: 1, gravityScale: 1, drag: 0.02, friction: 0.12, restitution: 0, velocityX: 0, velocityY: 0, enabled: true } },
-    wall_collider: { label: '碰撞箱', category: '物理', defaults: { friction: 0.6 } },
-    char_collider: { label: '角色碰撞箱', category: '物理', defaults: { friction: 0.6 } },
-    box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false, friction: 0.6 } },
+    wall_collider: { label: '碰撞箱', category: '物理', defaults: { friction: 0.6, collisionLayer: 'Default', collisionMask: [...ALL_COLLISION_MASK] } },
+    char_collider: { label: '角色碰撞箱', category: '物理', defaults: { friction: 0.6, collisionLayer: 'Default', collisionMask: [...ALL_COLLISION_MASK] } },
+    box_collider: { label: '盒狀碰撞體', category: '物理', defaults: { isTrigger: false, friction: 0.6, collisionLayer: 'Default', collisionMask: [...ALL_COLLISION_MASK] } },
     room_portal: { label: '房間傳送組件', category: '房間', defaults: { targetRoomId: '', transitionType: 'portal', destinationX: 0, destinationY: 0, preserveVelocity: false } },
     click_teleport: { label: '點擊傳送組件', category: '事件', defaults: { enabled: true, targetName: '', destinationMode: 'position', destinationObjectName: '', destinationRoomId: '', destinationX: 0, destinationY: 0, offsetX: 0, offsetY: 0, preserveVelocity: false } },
     ui_canvas: { label: 'UI 畫布', category: 'UI', defaults: { width: 520, height: 340, designWidth: 520, designHeight: 340, inputEnabled: true, visible: true } },
@@ -53,15 +59,15 @@
     skill: [['skillName', '技能名稱', 'text'], ['actionName', 'Action Map 動作', 'text'], ['bindingMode', '按鍵來源', 'select', ['action', 'override', 'both']], ['keyOverride', '獨立按鍵', 'text'], ['cooldown', '冷卻時間（秒）', 'number'], ['castTime', '施放時間（秒）', 'number'], ['duration', '持續時間（秒）', 'number'], ['charges', '最大充能', 'number']],
     timer: [['interval', '間隔（秒）', 'number'], ['repeat', '重複', 'checkbox'], ['running', '啟動', 'checkbox'], ['eventName', '事件名稱', 'text']],
     random: [['min', '最小值', 'number'], ['max', '最大值', 'number'], ['rollOnStart', '開始時抽取', 'checkbox']],
-    trigger_area: [['triggerMode', '觸發方式', 'select', ['enter', 'exit', 'stay']], ['enabled', '啟用', 'checkbox'], ['eventName', '事件名稱', 'text']],
+    trigger_area: [['triggerMode', '觸發方式', 'select', ['enter', 'exit', 'stay']], ['enabled', '啟用', 'checkbox'], ['eventName', '事件名稱', 'text'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
     status_effect: [['effect', '效果類型', 'select', ['poison', 'burn', 'freeze', 'stun', 'slow', 'haste', 'shield', 'regen']], ['duration', '持續時間（秒）', 'number'], ['magnitude', '效果強度', 'number'], ['stacks', '層數', 'number']],
     state_machine: [['state', '目前狀態', 'text'], ['eventName', '狀態變更事件', 'text']],
     object_pool: [['poolName', '物件池名稱', 'text'], ['capacity', '容量', 'number']],
     audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox'], ['assetId', '資源 ID', 'text']],
     rigid_body: [['bodyType', '剛體類型', 'select', ['dynamic', 'static', 'kinematic']], ['mass', '質量', 'number'], ['gravityScale', '重力倍率', 'number'], ['drag', '阻尼', 'number'], ['friction', '摩擦力', 'number'], ['restitution', '彈性', 'number'], ['enabled', '啟用', 'checkbox']],
-    wall_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
-    char_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
-    box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number']],
+    wall_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
+    char_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
+    box_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
     room_portal: [['targetRoomId', '目標房間', 'room'], ['transitionType', '轉換方式', 'select', ['portal', 'seamless']], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     click_teleport: [['enabled', '啟用點擊傳送', 'checkbox'], ['targetName', '要傳送的玩家', 'object'], ['destinationMode', '目的地類型', 'select', ['position', 'object']], ['destinationObjectName', '目的物件', 'object'], ['destinationRoomId', '座標目的房間', 'room'], ['destinationX', '抵達 X', 'number'], ['destinationY', '抵達 Y', 'number'], ['offsetX', '額外 X 偏移', 'number'], ['offsetY', '額外 Y 偏移', 'number'], ['preserveVelocity', '保留傳送前速度', 'checkbox']],
     ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
@@ -117,7 +123,11 @@
             run_script: '執行父節點 JS', toggle_visibility: '切換顯示／隱藏',
             show: '顯示父節點', hide: '隱藏父節點', emit_event: '發出事件'
           } : null;
-          options.forEach(value => { const op = document.createElement('option'); op.value = value; op.textContent = translated?.[value] || value; input.appendChild(op); });
+          options.forEach(value => {
+            const op = document.createElement('option'); op.value = value;
+            op.textContent = key === 'collisionLayer' ? (COLLISION_LAYERS.find(layer => layer.id === value)?.label || value) : (translated?.[value] || value);
+            input.appendChild(op);
+          });
         }
       } else {
         input = document.createElement('input'); input.type = type;
@@ -133,10 +143,43 @@
       input.oninput = type === 'text' || type === 'number' ? input.onchange : null;
       row.append(labelEl, input); fields.appendChild(row);
     }
-    if (['wall_collider', 'char_collider', 'box_collider'].includes(obj.nodeType)) {
-      const note = document.createElement('div'); note.className = 'hint';
-      note.textContent = '摩擦係數 0～2.5；數值越高越不易打滑。接觸時會與另一側碰撞箱合併計算，坡面會依摩擦力保持貼合，並保留角色輸入的移動方向。';
-      fields.appendChild(note);
+    if (['wall_collider', 'char_collider', 'box_collider', 'trigger_area'].includes(obj.nodeType)) {
+      const maskGroup = document.createElement('div');
+      maskGroup.className = 'prop-row';
+      maskGroup.style.cssText = 'display:block;padding:7px 0;border-top:1px solid #303b47;';
+      const titleEl = document.createElement('label');
+      titleEl.textContent = '允許碰撞的圖層（Mask）';
+      maskGroup.appendChild(titleEl);
+      const selectedMask = new Set(global.PlumeCollisionFilter?.normalizeMask(obj.collisionMask) || (Array.isArray(obj.collisionMask) ? obj.collisionMask : ALL_COLLISION_MASK));
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;margin-top:7px;';
+      COLLISION_LAYERS.forEach(layer => {
+        const labelEl = document.createElement('label');
+        labelEl.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = selectedMask.has(layer.id);
+        checkbox.dataset.collisionMaskLayer = layer.id;
+        checkbox.onchange = () => {
+          const next = [...grid.querySelectorAll('input[data-collision-mask-layer]:checked')].map(input => input.dataset.collisionMaskLayer);
+          updateField(obj, 'collisionMask', 'array', next, false);
+        };
+        const caption = document.createElement('span');
+        caption.textContent = layer.label;
+        labelEl.append(checkbox, caption);
+        grid.appendChild(labelEl);
+      });
+      maskGroup.appendChild(grid);
+      const note = document.createElement('div');
+      note.className = 'hint';
+      note.textContent = '只有雙方 Mask 都允許對方 Layer，才會發生碰撞。取消全部代表不與任何圖層互動。舊專案預設全部允許。';
+      maskGroup.appendChild(note);
+      fields.appendChild(maskGroup);
+      if (['wall_collider', 'char_collider', 'box_collider'].includes(obj.nodeType)) {
+        const frictionNote = document.createElement('div'); frictionNote.className = 'hint';
+        frictionNote.textContent = '摩擦係數 0～2.5；數值越高越不易打滑。接觸時會與另一側碰撞箱合併計算，坡面會依摩擦力保持貼合，並保留角色輸入的移動方向。';
+        fields.appendChild(frictionNote);
+      }
     }
     if (obj.nodeType === 'click_teleport') {
       const note = document.createElement('div'); note.className = 'hint';

@@ -65,7 +65,9 @@
     object.tilemapData = {
       columns, rows, tileSize, tileWidth, tileHeight, palette, cells,
       backgroundTargetId: raw.backgroundTargetId == null ? '' : String(raw.backgroundTargetId),
-      showGrid: raw.showGrid !== false, collisionEnabled: raw.collisionEnabled !== false
+      showGrid: raw.showGrid !== false, collisionEnabled: raw.collisionEnabled !== false,
+      collisionLayer: global.PlumeCollisionFilter?.normalizeLayer(raw.collisionLayer, 'Environment') || String(raw.collisionLayer || 'Environment'),
+      collisionMask: global.PlumeCollisionFilter?.normalizeMask(raw.collisionMask) || (Array.isArray(raw.collisionMask) ? raw.collisionMask.slice() : ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'])
     };
     object.width = columns * tileWidth;
     object.height = rows * tileHeight;
@@ -308,6 +310,7 @@
       const width = Math.max(1, Number(object.width) || 1), height = Math.max(1, Number(object.height) || 1);
       for (const entry of maps) {
         const { map, data, x: mapX, y: mapY, solidIds } = entry;
+        if (global.PlumeCollisionFilter && !global.PlumeCollisionFilter.canCollide(collider, map)) continue;
         const initial = global.getGlobalPos ? global.getGlobalPos(object) : { x: object.x || 0, y: object.y || 0 };
         const minCol = Math.max(0, Math.floor((initial.x - mapX - CONTACT_TOLERANCE) / data.tileWidth));
         const maxCol = Math.min(data.columns - 1, Math.floor((initial.x + width - mapX + CONTACT_TOLERANCE - 0.001) / data.tileWidth));
@@ -1357,7 +1360,15 @@
     const referenceText = reference
       ? '參照背景：' + escapeHtml(reference.name) + ' · ' + Math.round(reference.width) + '×' + Math.round(reference.height) + ' px · 位置 (' + Math.round(reference.x) + ', ' + Math.round(reference.y) + ')'
       : '沒有找到可用背景圖片或背景物件；仍可手動設定 Tilemap。';
-    return '<h2>Tilemap 編輯器</h2><p>圖塊可依場景背景的實際位置與尺寸自動貼合；預覽會把背景和 Tilemap 疊在一起，方便檢查邊界。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="new-tilemap">＋ 新增 Tilemap</button><select id="pc-tilemap-select">' + options + '</select><button class="pc-action" data-action="resize-tilemap" ' + (chosen ? '' : 'disabled') + '>調整尺寸</button></div>' + (chosen ? '<div class="pc-suite-row"><label>背景參照<select id="pc-tilemap-background">' + backgroundOptions + '</select></label><button class="pc-action primary" data-action="tilemap-fit-background" ' + (reference ? '' : 'disabled') + '>依背景自動對齊</button></div><div class="pc-suite-grid"><div><canvas id="pc-tilemap-canvas" width="640" height="420"></canvas><div class="pc-palette">' + palette + '</div></div><div><div class="pc-field-grid"><label>欄數<input id="pc-tilemap-cols" type="number" min="1" max="256" value="' + data.columns + '"></label><label>列數<input id="pc-tilemap-rows" type="number" min="1" max="256" value="' + data.rows + '"></label><label>圖塊尺寸<input id="pc-tilemap-size" type="number" min="4" max="256" step="0.1" value="' + data.tileSize.toFixed(2) + '"></label></div><div class="pc-suite-row"><label><input id="pc-tilemap-solid" type="checkbox" ' + (data.collisionEnabled ? 'checked' : '') + '> 碰撞啟用</label><label><input id="pc-tilemap-grid" type="checkbox" ' + (data.showGrid ? 'checked' : '') + '> 顯示格線</label></div><div class="pc-suite-row"><button class="pc-action" data-action="tilemap-erase">橡皮擦</button><button class="pc-action" data-action="tilemap-clear">清空圖層</button><button class="pc-action primary" data-action="tilemap-save">套用設定</button></div><div class="pc-note">' + referenceText + '<br>目前範圍：' + data.columns + ' × ' + data.rows + ' 格；單格 ' + data.tileWidth.toFixed(2) + ' × ' + data.tileHeight.toFixed(2) + ' px。自動對齊會保留既有圖塊內容。</div></div></div>' : '<div class="pc-empty">尚未建立 Tilemap。按「新增 Tilemap」開始繪製地圖。</div>');
+    const collisionLayers = global.PlumeCollisionFilter?.LAYERS || [
+      { id:'Default', label:'預設' }, { id:'Player', label:'玩家' }, { id:'Enemy', label:'敵人' },
+      { id:'PlayerProjectile', label:'玩家子彈' }, { id:'EnemyProjectile', label:'敵方子彈' },
+      { id:'Environment', label:'環境' }, { id:'Item', label:'道具' }, { id:'Sensor', label:'感應器' }
+    ];
+    const collisionLayerOptions = collisionLayers.map(layer => '<option value="' + layer.id + '"' + (data && data.collisionLayer === layer.id ? ' selected' : '') + '>' + layer.label + '</option>').join('');
+    const collisionMask = new Set(data?.collisionMask || collisionLayers.map(layer => layer.id));
+    const collisionMaskFields = collisionLayers.map(layer => '<label><input type="checkbox" data-tilemap-mask="' + layer.id + '"' + (collisionMask.has(layer.id) ? ' checked' : '') + '> ' + layer.label + '</label>').join('');
+    return '<h2>Tilemap 編輯器</h2><p>圖塊可依場景背景的實際位置與尺寸自動貼合；預覽會把背景和 Tilemap 疊在一起，方便檢查邊界。</p><div class="pc-suite-row"><button class="pc-action primary" data-action="new-tilemap">＋ 新增 Tilemap</button><select id="pc-tilemap-select">' + options + '</select><button class="pc-action" data-action="resize-tilemap" ' + (chosen ? '' : 'disabled') + '>調整尺寸</button></div>' + (chosen ? '<div class="pc-suite-row"><label>背景參照<select id="pc-tilemap-background">' + backgroundOptions + '</select></label><button class="pc-action primary" data-action="tilemap-fit-background" ' + (reference ? '' : 'disabled') + '>依背景自動對齊</button></div><div class="pc-suite-grid"><div><canvas id="pc-tilemap-canvas" width="640" height="420"></canvas><div class="pc-palette">' + palette + '</div></div><div><div class="pc-field-grid"><label>欄數<input id="pc-tilemap-cols" type="number" min="1" max="256" value="' + data.columns + '"></label><label>列數<input id="pc-tilemap-rows" type="number" min="1" max="256" value="' + data.rows + '"></label><label>圖塊尺寸<input id="pc-tilemap-size" type="number" min="4" max="256" step="0.1" value="' + data.tileSize.toFixed(2) + '"></label></div><div class="pc-suite-row"><label><input id="pc-tilemap-solid" type="checkbox" ' + (data.collisionEnabled ? 'checked' : '') + '> 碰撞啟用</label><label><input id="pc-tilemap-grid" type="checkbox" ' + (data.showGrid ? 'checked' : '') + '> 顯示格線</label></div><div class="pc-field-grid"><label>Tilemap 碰撞圖層<select id="pc-tilemap-layer">' + collisionLayerOptions + '</select></label><div><b>允許碰撞圖層（Mask）</b><div class="pc-field-grid">' + collisionMaskFields + '</div></div></div><div class="pc-note">只有雙方 Mask 都允許對方 Layer，才會發生碰撞。</div><div class="pc-suite-row"><button class="pc-action" data-action="tilemap-erase">橡皮擦</button><button class="pc-action" data-action="tilemap-clear">清空圖層</button><button class="pc-action primary" data-action="tilemap-save">套用設定</button></div><div class="pc-note">' + referenceText + '<br>目前範圍：' + data.columns + ' × ' + data.rows + ' 格；單格 ' + data.tileWidth.toFixed(2) + ' × ' + data.tileHeight.toFixed(2) + ' px。自動對齊會保留既有圖塊內容。</div></div></div>' : '<div class="pc-empty">尚未建立 Tilemap。按「新增 Tilemap」開始繪製地圖。</div>');
   }
   function renderAudioTab() {
     const audioAssets = state.assets.filter(asset => asset.type === 'audio');
@@ -1753,6 +1764,8 @@
     const data = normalizeTilemapObject(map);
     data.collisionEnabled = !!state.ui.root.querySelector('#pc-tilemap-solid')?.checked;
     data.showGrid = !!state.ui.root.querySelector('#pc-tilemap-grid')?.checked;
+    data.collisionLayer = global.PlumeCollisionFilter?.normalizeLayer(state.ui.root.querySelector('#pc-tilemap-layer')?.value, 'Environment') || 'Environment';
+    data.collisionMask = [...state.ui.root.querySelectorAll('[data-tilemap-mask]:checked')].map(input => input.dataset.tilemapMask);
     dirty(); drawTilemapEditor();
   }
 

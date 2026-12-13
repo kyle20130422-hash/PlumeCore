@@ -22,7 +22,7 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 - PlumeCore Web: 1.4.50.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.5.11. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.5.12. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.3.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -201,12 +201,12 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - The matrix is saved in Engine Suite project physics settings and composes with both colliders' individual Collision Masks.
 - Projects without a stored matrix default to all pairs enabled to preserve legacy behavior.
 
-### Collision pair preview (12.5.11)
+### Collision pair preview (12.5.12)
 - The Collision Matrix tab can select real scene colliders (Tilemap, wall/character/box colliders, Trigger Area, and objects with collision data) or use a manual test pair.
 - Selecting real objects reads their actual Layer and Mask values without changing them.
 - The preview reports the global matrix decision, each side's mask decision, final collision result and exact blockers.
 
-### Mobile touch UI (12.5.11)
+### Mobile touch UI (12.5.12)
 - UI designer components: `ui_virtual_joystick` and `ui_touch_button`.
 - Virtual joysticks map pointer direction and dead zone to configurable left/right/up/down keys (default A/D/W/S).
 - Touch buttons hold a configurable key (default Space) and release it on pointer up/cancel.

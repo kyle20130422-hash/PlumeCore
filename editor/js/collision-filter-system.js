@@ -52,8 +52,10 @@
     return { layer: layerOf(item), mask: maskOf(item) };
   }
 
-  root.PlumeCollisionFilter = Object.freeze({
+  const api = Object.freeze({
     LAYERS, ALL_MASK, MAP_DEFAULT_LAYER,
     normalizeLayer, normalizeMask, layerOf, maskOf, canCollide, describe
   });
+  root.PlumeCollisionFilter = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,6 +12,7 @@
     roomName: 'plume_room',
     supabaseUrl: '',
     supabaseKey: '',
+    supabaseChannelAccess: 'public',
     playerName: 'Player',
     showLobbyUI: false,
     syncRate: 20
@@ -95,6 +96,7 @@
       roomName: String(source.roomName || DEFAULTS.roomName).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || DEFAULTS.roomName,
       supabaseUrl,
       supabaseKey,
+      supabaseChannelAccess: source.supabaseChannelAccess === 'private' ? 'private' : 'public',
       playerName: String(source.playerName || DEFAULTS.playerName).trim().replace(/[<>\u0000-\u001f]/g, '').slice(0, 24) || DEFAULTS.playerName,
       showLobbyUI: source.showLobbyUI === true,
       syncRate: Math.round(clamp(source.syncRate, 5, 30, DEFAULTS.syncRate))
@@ -142,6 +144,9 @@
     const patch = raw && typeof raw === 'object' ? raw : {};
     if ((room || supabaseChannel) && patch.provider && patch.provider !== settings.provider) {
       throw new Error('請先離開目前房間，再切換連線方式。');
+    }
+    if ((room || supabaseChannel) && Object.prototype.hasOwnProperty.call(patch, 'supabaseChannelAccess') && patch.supabaseChannelAccess !== settings.supabaseChannelAccess) {
+      throw new Error('請先離開目前房間，再切換 Supabase 頻道存取模式。');
     }
     if (Object.prototype.hasOwnProperty.call(patch, 'supabaseUrl')) normalizeSupabaseUrl(patch.supabaseUrl);
     if (Object.prototype.hasOwnProperty.call(patch, 'supabaseKey')) normalizeSupabaseKey(patch.supabaseKey);
@@ -213,6 +218,32 @@
       throw error;
     });
     return supabaseSdkPromise;
+  }
+
+  async function ensureSupabasePrivateSession() {
+    if (!supabaseClient?.auth?.getSession || !supabaseClient?.auth?.signInAnonymously) {
+      throw new Error('目前 Supabase SDK 未提供 Auth API，無法加入私人頻道。');
+    }
+    let result = await supabaseClient.auth.getSession();
+    if (result?.error) throw result.error;
+    let session = result?.data?.session || null;
+    if (!session) {
+      publishStatus('正在建立 Supabase 匿名玩家身分…');
+      result = await supabaseClient.auth.signInAnonymously();
+      if (result?.error) {
+        throw new Error('Supabase 匿名登入失敗。請至 Supabase Dashboard → Authentication → Providers 啟用 Anonymous Sign-Ins。' + (result.error.message ? ' ' + result.error.message : ''));
+      }
+      session = result?.data?.session || null;
+    }
+    if (!session?.access_token) {
+      throw new Error('Supabase Auth 沒有回傳有效的玩家 Session。請確認 Anonymous Sign-Ins 已啟用。');
+    }
+    if (typeof supabaseClient.realtime?.setAuth === 'function') {
+      await supabaseClient.realtime.setAuth(session.access_token);
+    } else {
+      throw new Error('目前 Supabase SDK 未提供 Realtime setAuth，無法將 Auth JWT 套用到私人頻道。');
+    }
+    return session;
   }
 
   function getSceneObjects() {
@@ -399,15 +430,17 @@
     let channel;
     try {
       sdk = await ensureSupabaseSDK();
+      const privateChannel = settings.supabaseChannelAccess === 'private';
       supabaseClient = sdk.createClient(settings.supabaseUrl, settings.supabaseKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        auth: { persistSession: privateChannel, autoRefreshToken: privateChannel, detectSessionInUrl: false },
         realtime: { params: { eventsPerSecond: Math.max(10, Math.min(settings.syncRate * 2, 30)) } }
       });
+      if (privateChannel) await ensureSupabasePrivateSession();
       supabaseSessionId = createRoomCode();
       supabaseRoomId = code;
       channel = supabaseClient.channel('plume:game:' + code, {
         config: {
-          private: false,
+          private: settings.supabaseChannelAccess === 'private',
           broadcast: { self: false, ack: false },
           presence: { key: supabaseSessionId }
         }
@@ -736,6 +769,7 @@
   const API = Object.freeze({
     sdkVersion: SDK_VERSION,
     supabaseSdkVersion: SUPABASE_SDK_VERSION,
+    ensureSupabasePrivateSession,
     normalizeSettings,
     normalizeServerUrl,
     normalizeSupabaseUrl,

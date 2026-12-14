@@ -4,8 +4,24 @@ const source = fs.readFileSync(__dirname + '/../js/engine-suite.js', 'utf8');
 const geometry = require(__dirname + '/../js/shape-geometry.js');
 const collisionFilter = require(__dirname + '/../js/collision-filter-system.js');
 new vm.Script(source, { filename: 'engine-suite.js' });
+const audioPlayers = [];
+class FakeAudio {
+  constructor(source) { this.src = source; this.loop = false; this.volume = 1; this.paused = true; audioPlayers.push(this); }
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+}
 const context = {
-  console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON,
+  console, Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON, Audio: FakeAudio,
+  PlumeAppearanceAudio: {
+    attach(appearance, file, data) {
+      appearance.audioData = data;
+      appearance.audioName = file.name;
+      appearance.audioVolume ??= 1;
+      appearance.audioLoop ??= false;
+      appearance.audioAutoplay ??= false;
+      return appearance;
+    }
+  },
   document: { readyState: 'loading', addEventListener() {} },
   performance: { now: () => 100 },
   objects: [],
@@ -108,6 +124,13 @@ if (Math.abs(fittedMap.tilemapData.tileWidth / fittedMap.tilemapData.tileHeight 
 
 suite.addAssetData({ id: 'pixel-1', name: 'pixel.png', type: 'image', mime: 'image/png', size: 4, data: 'data:image/png;base64,AAAA' });
 if (suite.getAssets().length !== 1 || suite.getAssets()[0].name !== 'pixel.png') throw new Error('Asset import/metadata failed.');
+suite.addAssetData({ id: 'sfx-1', name: 'click.wav', type: 'audio', mime: 'audio/wav', size: 4, data: 'data:audio/wav;base64,QUJD' });
+const appearanceTarget = { id: 'appearance-target', name: 'Door', nodeType: 'rect', x: 0, y: 0, width: 32, height: 32 };
+context.objects = [appearanceTarget];
+suite.assignAsset('sfx-1', appearanceTarget);
+const attachedAppearance = context.objects.find(item => item.nodeType === 'appearance' && item.parentId === appearanceTarget.id);
+if (!attachedAppearance || attachedAppearance.audioData !== 'data:audio/wav;base64,QUJD' || attachedAppearance.audioName !== 'click.wav') throw new Error('Assigning a library audio asset must attach it to the appearance component without a separate audio node.');
+if (attachedAppearance.srcData || attachedAppearance.srcType !== undefined) throw new Error('Audio library assignment must not alter the appearance visual source.');
 
 const target = { id: 'target-1', name: 'Target', nodeType: 'rect', x: 0, y: 0, width: 32, height: 32 };
 const clip = suite.addTween(target, 'x', 100, 1, { easing: 'linear', loop: false, autoplay: false });
@@ -135,6 +158,18 @@ unsubscribe();
 if (eventValue?.value !== 7) throw new Error('Engine event bus did not deliver its payload.');
 
 const bodyTarget = { id: 'body-target', nodeType: 'rect', x: 0, y: 0, width: 10, height: 10, vx: 0, vy: 0 };
+const attachedForPlay = {
+  id: 'appearance-audio-play', nodeType: 'appearance', srcType: 'image', srcData: 'data:image/png;base64,IMAGE',
+  audioData: 'assets/audio/audio-test.wav', audioName: 'test.wav', audioAutoplay: true, audioLoop: true, audioVolume: 0.35
+};
+const beforeAudioPlayCount = audioPlayers.length;
+suite.onPlayStart([attachedForPlay]);
+if (audioPlayers.length !== beforeAudioPlayCount + 1) throw new Error('Play must start an appearance-attached audio source when autoplay is enabled.');
+const appearancePlayer = audioPlayers.at(-1);
+if (appearancePlayer.src !== attachedForPlay.audioData || appearancePlayer.loop !== true || Math.abs(appearancePlayer.volume - 0.35) > 0.001) throw new Error('Appearance audio autoplay must use its own audioData, loop and volume settings.');
+if (attachedForPlay.srcData !== 'data:image/png;base64,IMAGE' || attachedForPlay.srcType !== 'image') throw new Error('Appearance audio playback must not alter its visual image source.');
+suite.onPlayStop();
+if (!appearancePlayer.paused) throw new Error('Play stop must stop appearance-attached audio.');
 const rigidBody = { id: 'body-component', parentId: 'body-target', nodeType: 'rigid_body', bodyType: 'dynamic', mass: 10, gravityScale: 1, drag: 0, friction: 0, restitution: 0, enabled: true };
 suite.tick(0.1, [bodyTarget, rigidBody], true);
 if (!(bodyTarget.y > 0 && bodyTarget.vy > 0)) throw new Error('Rigid-body gravity integration failed.');
@@ -195,7 +230,7 @@ if (!source.includes('network-copy-code') || !source.includes('房間連線碼�
 if (!source.includes('pc-network-lobby') || !source.includes('showLobbyUI')) throw new Error('Engine Suite must allow opting into the standard in-game multiplayer lobby.');
 if (!source.includes('pc-network-provider') || !source.includes('Supabase Realtime') || !source.includes('pc-network-supabase-url') || !source.includes('pc-network-supabase-key')) throw new Error('Engine Suite must expose the Supabase Realtime provider and client credentials.');
 if (!source.includes('pc-network-supabase-access') || !source.includes('network-copy-supabase-sql') || !source.includes('SUPABASE_PRIVATE_RLS_SQL')) throw new Error('Engine Suite must expose the Supabase public/private channel selector and copyable RLS setup.');
-if (!source.includes('srcName = asset.name')) throw new Error('Assigning a library audio asset must preserve its filename on the audio component.');
+if (!source.includes("helper.attach(appearance, { name: asset.name, type: asset.mime, size: asset.size }, asset.data)")) throw new Error('Assigning a library audio asset must attach it to an appearance component.');
 if (!source.includes('function renderCollisionPreview') || !source.includes('最終結果：')) throw new Error('Collision Matrix tab must render the live preview result and blocker explanations.');
 if (!source.includes('data-collision-preview-layer') || !source.includes('data-collision-preview-mask')) throw new Error('Live preview must allow independent selection of both test layers and masks.');
 if (!source.includes('getCollisionPreviewTargets') || !source.includes('data-collision-preview-object') || !source.includes('inspectPair')) throw new Error('Collision preview must be able to inspect real scene colliders.');

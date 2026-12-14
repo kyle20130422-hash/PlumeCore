@@ -10,6 +10,18 @@ new vm.Script(source, { filename: 'multiplayer-network.js' });
 
 const events = [];
 const supabaseSent = [];
+const steamSent = [];
+let fakeSteamLobbyId = '';
+const fakePlumeSteam = {
+  async getStatus() { return { connected: !!fakeSteamLobbyId, lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
+  async createLobby(options) { steamSent.push({ action: 'create', options }); fakeSteamLobbyId = '76561198000000003'; return { lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
+  async joinLobby(id) { steamSent.push({ action: 'join', id }); fakeSteamLobbyId = String(id); return { lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
+  async listLobbies(options) { steamSent.push({ action: 'list', options }); return []; },
+  async leaveLobby() { steamSent.push({ action: 'leave' }); fakeSteamLobbyId = ''; return { connected: false }; },
+  async openInviteDialog() { steamSent.push({ action: 'invite' }); return true; },
+  broadcast(payload, reliable) { steamSent.push({ action: 'broadcast', payload, reliable }); },
+  onMessage() {}, onMembers() {}, onEvent() {}, onStatus() {}
+};
 const supabaseHandlers = {};
 let supabasePresence = {};
 let lastSupabaseClientConfig = null;
@@ -50,6 +62,7 @@ const context = {
   atob,
   crypto: require('node:crypto').webcrypto,
   supabase: fakeSupabase,
+  PlumeSteam: fakePlumeSteam,
   setTimeout,
   clearTimeout,
   setInterval: () => 1,
@@ -98,6 +111,12 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(normalized.syncRate, 30);
   assert.equal(normalized.supabaseChannelAccess, 'public', 'Existing projects must keep public Supabase channels by default.');
   assert.equal(network.normalizeSettings({ supabaseChannelAccess: 'private' }).supabaseChannelAccess, 'private');
+  const steamSettings = network.normalizeSettings({ provider: 'steam', steamAppId: '480', steamMaxPlayers: 99, steamLobbyVisibility: 'public' });
+  assert.equal(steamSettings.provider, 'steam');
+  assert.equal(steamSettings.steamAppId, 480);
+  assert.equal(steamSettings.steamMaxPlayers, 16);
+  assert.equal(steamSettings.steamLobbyVisibility, 'public');
+  assert.equal(network.normalizeSettings({ provider: 'steam', steamAppId: -1 }).steamAppId, 0);
 
   network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player', showLobbyUI: true });
   const saved = network.serialize();
@@ -150,6 +169,23 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(lastRealtimeAuthToken, 'persisted-private-token');
   await network.leave();
 
+  network.updateSettings({ provider: 'steam', enabled: true, autoConnect: false, roomName: 'steam_test', steamAppId: 480, steamMaxPlayers: 6, steamLobbyVisibility: 'friends' });
+  const steamRoom = await network.createRoom();
+  assert.equal(steamRoom.lobbyId, '76561198000000003');
+  assert.equal(steamSent.at(-1).action, 'create');
+  assert.equal(steamSent.at(-1).options.maxPlayers, 6);
+  assert.equal(network.getStatus().provider, 'steam');
+  assert.equal(network.getStatus().connected, true);
+  assert.equal(network.getStatus().roomId, '76561198000000003');
+  network.sendEvent('steam.round.started', { round: 4 });
+  assert.equal(steamSent.at(-1).action, 'broadcast');
+  assert.equal(steamSent.at(-1).reliable, true);
+  assert.equal(steamSent.at(-1).payload.name, 'steam.round.started');
+  assert.throws(() => network.updateSettings({ provider: 'colyseus' }), /先離開目前房間/);
+  await network.leave();
+  assert.equal(steamSent.at(-1).action, 'leave');
+  assert.equal(network.getStatus().connected, false);
+
   const privateSql = fs.readFileSync(path.join(__dirname, '../../network-server/supabase-private-realtime.sql'), 'utf8');
   assert.ok(privateSql.includes('on realtime.messages') && privateSql.includes('realtime.topic()') && privateSql.includes("('broadcast', 'presence')"), 'The private channel SQL template must use topic-scoped Broadcast and Presence policies.');
   assert.ok(!privateSql.includes('ALTER TABLE realtime.messages'), 'Do not attempt to change Supabase-managed realtime schema or RLS enablement.');
@@ -175,7 +211,7 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.ok(room.includes('this.state.players.set(client.sessionId, player)') && room.includes('this.state.players.delete(client.sessionId)'), 'Room must add/remove the authoritative player state.');
   assert.ok(room.includes('player.x = finiteCoordinate(payload.x)') && room.includes('player.y = finiteCoordinate(payload.y)'), 'Server must validate and own player position updates.');
 
-  console.log('PASS: PlumeNetwork settings, public/private Supabase Auth channels, RLS template, safe URLs, persistence, offline guards and Colyseus server syntax/contracts.');
+  console.log('PASS: PlumeNetwork Colyseus, Supabase public/private channels, Steamworks lobby and P2P event interfaces, persistence and server contracts.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -54,14 +54,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="layout">
 <aside aria-label="手冊目錄">
 <strong>使用手冊目錄</strong>
-<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#click-teleport-cursor">點擊傳送與滑鼠游標</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#external-tools">外部工具中心</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
+<a href="#overview">平台與版本</a><a href="#quickstart">快速開始</a><a href="#editor">編輯器介面</a><a href="#scene">場景與物件</a><a href="#components">組件清單</a><a href="#rooms">房間與攝影機</a><a href="#physics">物理與碰撞</a><a href="#visuals">外觀、材質與光影</a><a href="#suite">Engine Suite</a><a href="#click-teleport-cursor">點擊傳送與滑鼠游標</a><a href="#world-streaming">大世界效能管理</a><a href="#ui">UI 介面</a><a href="#commands">命令與程式碼</a><a href="#plumecore-ai">PlumeCoreAI</a><a href="#hub">Hub 與儲存</a><a href="#export">匯出與 Builder</a><a href="#3d">PlumeCore3D</a><a href="#external-tools">外部工具中心</a><a href="#multiplayer">網路多人連線</a><a href="#troubleshooting">問題排除</a><a href="#reference">技術參考</a>
 </aside>
 <main>
 <div class="hero">
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.5.14 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.6.0 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.5.14</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.6.0</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -388,8 +388,26 @@ PlumeSave.keys()</pre>
 <p>精靈動畫專案、逐格影格、外部粒子專案、程序材質節點、3D 模型貼圖與外部地圖資料不會因為資源檔匯入而自動變成引擎內的動畫／粒子／材質／Tilemap 元件。應以工具中心卡片上的限制說明為準。外部網站只會在使用者點擊後開啟；PlumeCore 不會自動上傳專案。</p>
 </section>
 
+<section class="doc" id="multiplayer">
+<h2>17. 網路多人連線（第一階段）</h2>
+<p>在 2D 編輯器開啟「引擎工作區」→「網路多人」。本功能使用 Colyseus 0.18.12 伺服器及 @colyseus/sdk 0.18.10 瀏覽器客戶端，提供房間建立／配對／指定 ID 加入、離開、玩家清單、2D Player 位置同步與自訂網路事件。</p>
+<h3>啟動伺服器</h3>
+<p>多人伺服器不在 GitHub Pages 執行。需在 Node.js 20+ 環境中獨立啟動 <code>network-server/</code>：</p>
+<pre>cd network-server
+npm install
+npm start</pre>
+<p>預設伺服器位址為 <code>http://localhost:2567</code>。回到引擎工作區，在「伺服器位址」填入該位址；同一台電腦測試可使用 localhost，其他裝置請填伺服器主機的區域網路 IP。公開 HTTPS 網站應使用 HTTPS/WSS 伺服器位址，並確保伺服器及代理允許 WebSocket 連線。</p>
+<h3>兩個玩家測試</h3>
+<ol><li>準備一個專案，場景中至少有一個矩形主物件的「物件定義」設為 Player。</li><li>開啟兩個該專案的瀏覽器分頁，兩邊都在「網路多人」填相同伺服器位址與房間類型，設定不同玩家名稱。</li><li>按「自動配對／加入或建立」，或勾選「Play 時自動連線」後按 Play。兩個分頁都應出現在同一房間。</li><li>移動 Player，另一個分頁會看到對方的臨時矩形玩家；停止 Play 會離開房間。</li></ol>
+<h3>自訂網路事件</h3>
+<p>遊戲腳本可呼叫 <code>PlumeNetwork.sendEvent('door.open', { id: 'gate-1' })</code> 傳送事件；其他客戶端以 <code>PlumeEvents.on('door.open', handler)</code> 接收。事件名稱限 1～64 個英數字及 <code>_ . : -</code>，JSON 資料上限 8 KB。通用 <code>NetworkEvent</code> 事件也會提供 <code>{name, data, from}</code>。</p>
+<h3>目前技術限制</h3>
+<ul><li>只有 2D Player 座標、房間加入／離開及一般訊息；3D 同步尚未接入。</li><li>位置由客戶端回報，伺服器只做座標範圍驗證、維護並同步房間狀態；目前不是伺服器權威移動、碰撞或戰鬥規則。</li><li>沒有帳號驗證、反作弊、房間密碼、配對大廳、預測／回滾、延遲補償或斷線重連流程。</li><li>獨立匯出遊戲會包含網路客戶端橋接程式，但不會把 Node.js 伺服器打包進 HTML／ZIP；SDK 會在連線時從 unpkg CDN 載入。</li><li>GitHub Pages 只提供靜態網站，不會替專案啟動多人伺服器。正式競技遊戲不可信任客戶端送來的座標。</li></ul>
+<p>伺服器資料夾及部署說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/tree/main/network-server">network-server</a>。</p>
+</section>
+
 <section class="doc" id="troubleshooting">
-<h2>17. 常見問題排除</h2>
+<h2>18. 常見問題排除</h2>
 <h3>專案沒有自動儲存或讀取失敗</h3><p>確認瀏覽器允許網站儲存資料，避免使用無痕模式；關閉重複開啟且阻塞 IndexedDB 的分頁後重新載入。重要專案要下載 JSON 備份。</p>
 <h3>本機直接用 file:// 開啟時 WASM 或資源載入異常</h3><p>使用 GitHub Pages HTTPS 或本機靜態 HTTP Server，不建議以 file:// 直接啟動整個開發工作區。</p>
 <h3>PlumeCoreAI 連線 Ollama 失敗</h3><p>檢查 Ollama 服務、模型名稱、Chrome 回送網路權限、<code>OLLAMA_ORIGINS</code> 來源允許設定與重啟狀態。先以 API 端點確認服務正常，再回到 PlumeCoreAI 執行測試。</p>
@@ -399,12 +417,12 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="reference">
-<h2>18. 技術參考與 AI 閱讀規則</h2>
+<h2>19. 技術參考與 AI 閱讀規則</h2>
 <ul><li>公開首頁：<a href="../">PlumeCore 首頁</a>。</li><li>AI 專用索引：<a href="../llms.txt">llms.txt</a>。</li><li>專案總覽與版本說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/README.md">README.md</a>。</li><li>2D 引擎深層文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/editor/ENGINE_README.md">editor/ENGINE_README.md</a>。</li><li>Builder 文件：<a href="https://github.com/kyle20130422-hash/PlumeCore/blob/main/builder/README.md">builder/README.md</a>。</li></ul>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.54 · 2D Engine 12.5.14 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.54 · 2D Engine 12.6.0 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

@@ -401,7 +401,7 @@
       sdk = await ensureSupabaseSDK();
       supabaseClient = sdk.createClient(settings.supabaseUrl, settings.supabaseKey, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-        realtime: { params: { eventsPerSecond: Math.max(10, settings.syncRate * 2) } }
+        realtime: { params: { eventsPerSecond: Math.max(10, Math.min(settings.syncRate * 2, 30)) } }
       });
       supabaseSessionId = createRoomCode();
       supabaseRoomId = code;
@@ -553,7 +553,7 @@
 
   function startSync() {
     stopSync();
-    const effectiveRate = settings.provider === 'supabase' ? Math.min(settings.syncRate, 8) : settings.syncRate;
+    const effectiveRate = settings.provider === 'supabase' ? Math.min(settings.syncRate, 5) : settings.syncRate;
     const interval = Math.max(33, Math.round(1000 / effectiveRate));
     syncTimer = global.setInterval(() => {
       if (!room && !supabaseChannel) return;

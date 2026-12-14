@@ -36,7 +36,7 @@ assert.ok(read('js/multiplayer-network.js').includes("const SUPABASE_SDK_VERSION
 assert.ok(read('js/multiplayer-network.js').includes("type: 'broadcast'") && read('js/multiplayer-network.js').includes("channel.on('presence'"), 'Supabase transport must use Realtime Broadcast and Presence.');
 assert.ok(platform.includes("'js/contact-event-system.js'"), 'Standalone exports must include the shared contact event system before core.js.');
 assert.ok(platform.includes("'js/appearance-audio.js'"), 'Standalone exports must include the appearance audio helper.');
-assert.ok(worker.includes('\"editor/js/appearance-audio.js\"'), 'Service worker must precache the appearance audio helper.');
+assert.ok(worker.includes('"editor/js/appearance-audio.js"'), 'Service worker must precache the appearance audio helper.');
 assert.ok(core.includes('audioData') && core.includes('uploadAppearanceAudio'), 'Appearance Inspector must store audio separately from visual media.');
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');

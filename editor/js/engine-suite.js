@@ -1219,6 +1219,11 @@
       '#plume-engine-suite .pc-palette button{width:32px;height:32px;border:2px solid transparent;border-radius:3px}',
       '#plume-engine-suite .pc-palette button.active{border-color:#fff;outline:2px solid #47c8d7}',
       '#plume-engine-suite .pc-note{padding:9px;border:1px solid #354953;background:#121e25;color:#89a0ab;font-size:9px;line-height:1.7}',
+      '#plume-engine-suite .pc-network-status{margin:12px 0;padding:10px;border:1px solid #3d5964;background:#12212a;color:#b9dce7;font-size:10px;line-height:1.7;overflow-wrap:anywhere}',
+      '#plume-engine-suite .pc-network-status small{display:block;color:#8da8b4}',
+      '#plume-engine-suite .pc-network-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}',
+      '#plume-engine-suite .pc-network-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}',
+      '@media(max-width:760px){#plume-engine-suite .pc-network-grid{grid-template-columns:1fr}}',
       '#plume-engine-suite .pc-empty{padding:20px;border:1px dashed #3b515c;color:#80949e;font-size:10px;text-align:center}',
       '#plume-engine-suite .pc-table{width:100%;border-collapse:collapse;font-size:10px}',
       '#plume-engine-suite .pc-table th,#plume-engine-suite .pc-table td{padding:8px;border-bottom:1px solid #2b3a44;text-align:left}',
@@ -1271,7 +1276,7 @@
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="network">網路多人</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -1304,7 +1309,7 @@
   }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'saves', 'debug', 'world'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'network', 'saves', 'debug', 'world'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -1322,11 +1327,45 @@
     else if (state.ui.tab === 'layers') root.innerHTML = renderLayersTab();
     else if (state.ui.tab === 'prefabs') root.innerHTML = renderPrefabTab();
     else if (state.ui.tab === 'inputs') root.innerHTML = renderInputsTab();
+    else if (state.ui.tab === 'network') root.innerHTML = renderNetworkTab();
     else if (state.ui.tab === 'saves') root.innerHTML = renderSavesTab();
     else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
     else if (state.ui.tab === 'world') root.innerHTML = renderWorldStreamingTab();
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
+  }
+
+  function renderNetworkTab() {
+    const network = global.PlumeNetwork;
+    if (!network) return '<h2>網路多人</h2><div class="pc-empty">多人連線模組尚未載入。請重新整理編輯器。</div>';
+    const settings = network.getSettings();
+    const status = network.getStatus();
+    const esc = escapeHtml;
+    return '<h2>網路多人系統</h2>' +
+      '<p>使用 Colyseus 房間管理與伺服器權威狀態同步。先啟動專案內的 network-server，再設定伺服器網址。此階段提供 2D Player 位置同步、玩家加入／離開與自訂網路事件。</p>' +
+      '<div class="pc-network-grid">' +
+        '<label>伺服器位址<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
+        '<label>房間類型<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +
+        '<label>玩家名稱<input id="pc-network-player" type="text" value="' + esc(settings.playerName) + '" maxlength="24"></label>' +
+        '<label>房間 ID（加入指定房間）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="建立房間後會顯示 ID"></label>' +
+      '</div>' +
+      '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
+      '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（匯出遊戲也會套用）</label></div>' +
+      '<div class="pc-network-actions">' +
+        '<button class="pc-action primary" data-action="network-connect">自動配對／加入或建立</button>' +
+        '<button class="pc-action" data-action="network-create">建立新房間</button>' +
+        '<button class="pc-action" data-action="network-join">依 ID 加入</button>' +
+        '<button class="pc-action danger" data-action="network-leave">離開房間</button>' +
+        '<button class="pc-action" data-action="network-save">保存設定</button>' +
+      '</div>' +
+      '<div class="pc-network-status" id="pc-network-status">' +
+        '<strong>' + (status.connected ? '已連線' : status.connecting ? '連線中' : '未連線') + ' · ' + esc(status.message || '') + '</strong>' +
+        '<small>房間 ID：' + esc(status.roomId || '—') + '　｜　Session：' + esc(status.sessionId || '—') + '　｜　玩家數：' + Number(status.players || 0) + '</small>' +
+        (status.error ? '<small>錯誤：' + esc(status.error) + '</small>' : '') +
+      '</div>' +
+      '<div class="pc-note">測試方式：本機執行 <code>cd network-server</code>、<code>npm install</code>、<code>npm start</code>；再開兩個 PlumeCore 分頁並加入相同房間。場景中需有一個物件的「物件定義」設為 Player。遠端玩家會以臨時物件顯示，不會污染專案存檔。</div>' +
+      '<div class="pc-note" style="margin-top:8px">部署限制：GitHub Pages 不能執行 Node.js 房間伺服器。公開 HTTPS 網站請使用 HTTPS/WSS 伺服器位址；多人連線伺服器需另外部署。此版本先支援 2D，3D 同步、帳號驗證與伺服器權威遊戲規則尚未接入。</div>' +
+      '<div class="pc-suite-row"><a href="https://docs.colyseus.io/" target="_blank" rel="noopener">Colyseus 官方文件</a><a href="../network-server/README.md" target="_blank" rel="noopener">伺服器範本說明</a></div>';
   }
 
   function renderWorldStreamingTab() {
@@ -1892,6 +1931,29 @@
       renderTab();
     }
     if (action === 'refresh-debug') renderTab();
+    if (action === 'network-save' || action === 'network-connect' || action === 'network-create' || action === 'network-join' || action === 'network-leave') {
+      const network = global.PlumeNetwork;
+      if (!network) { alert('多人連線模組尚未載入。'); return; }
+      try {
+        network.updateSettings({
+          serverUrl: state.ui.root.querySelector('#pc-network-server')?.value,
+          roomName: state.ui.root.querySelector('#pc-network-room')?.value,
+          playerName: state.ui.root.querySelector('#pc-network-player')?.value,
+          enabled: !!state.ui.root.querySelector('#pc-network-enabled')?.checked,
+          autoConnect: !!state.ui.root.querySelector('#pc-network-auto')?.checked
+        });
+        if (action === 'network-save') { renderTab(); return; }
+        let task;
+        if (action === 'network-connect') task = network.joinOrCreate();
+        else if (action === 'network-create') task = network.createRoom();
+        else if (action === 'network-join') task = network.joinById(state.ui.root.querySelector('#pc-network-room-id')?.value);
+        else task = network.leave();
+        Promise.resolve(task).then(() => renderTab()).catch(error => { renderTab(); alert('多人連線操作失敗：' + error.message); });
+      } catch (error) {
+        alert('多人連線設定錯誤：' + error.message);
+      }
+      return;
+    }
     if (action === 'apply-world-settings') applyWorldStreamingSettings();
   }
 

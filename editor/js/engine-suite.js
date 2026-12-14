@@ -1356,7 +1356,7 @@
     "  (select realtime.topic()) like 'plume:game:%'",
     "  and realtime.messages.extension in ('broadcast', 'presence')",
     ');'
-  ].join('\\n');
+  ].join('\n');
 
   function renderNetworkTab() {
     const network = global.PlumeNetwork;

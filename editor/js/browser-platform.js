@@ -27,6 +27,7 @@
     'js/hub-project-bridge.js',
     'js/browser-storage.js',
     'js/engine-suite.js',
+    'js/multiplayer-network.js',
     'js/particle-contact-events.js',
     'js/core.js',
     'js/authoring-system.js',
@@ -407,7 +408,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.5.14', threeDEngineVersion: '0.4.0',
+        engineVersion: '12.6.0', threeDEngineVersion: '0.4.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',
@@ -496,7 +497,7 @@ ${embeddedScripts}
       const renderHeight = 1080;
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.5.14', threeDEngineVersion: '0.4.0', target: 'web',
+        name: projectName, engineVersion: '12.6.0', threeDEngineVersion: '0.4.0', target: 'web',
         viewport: { mode: 'expand', aspectRatio: '16:9', width: renderWidth, height: renderHeight, renderWidth, renderHeight, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';

@@ -230,8 +230,16 @@
         }
         const reader = new FileReader();
         reader.onload = () => {
-          const data = String(reader.result || '');
-          if (!data.startsWith('data:audio/') && !data.startsWith('data:application/octet-stream')) {
+          let data = String(reader.result || '');
+          if (data.startsWith('data:application/octet-stream')) {
+            const extension = String(file.name || '').split('.').pop().toLowerCase();
+            const inferredMime = {
+              mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4',
+              aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg'
+            }[extension];
+            if (inferredMime) data = data.replace(/^data:application\\/octet-stream/, 'data:' + inferredMime);
+          }
+          if (!data.startsWith('data:audio/')) {
             if (typeof global.alert === 'function') global.alert('音效檔案讀取結果無效。');
             return;
           }

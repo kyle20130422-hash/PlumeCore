@@ -44,7 +44,7 @@ vm.runInContext(source.slice(start, end) + '\nglobalThis.__collect = collectBrow
       { id: 'color-appearance', nodeType: 'appearance', assetId: 'asset-color-image', srcData: colorImage, colorReplace: { enabled: true, sourceColor: '#80ff80', targetColor: '#ff00ff', strength: 22, targetOpacity: 35 } },
       { id: 'color-video', nodeType: 'appearance', srcType: 'video', assetId: 'asset-color-video', srcData: colorVideo, colorReplace: { enabled: true, targetOpacity: 50 } },
       { id: 'detailed-parent', detailShapes: [{ assetId: 'asset-detail-image', appearanceData: detailImage, colorReplace: { enabled: true, targetOpacity: 45 } }] },
-      { id: 'appearance-audio', nodeType: 'appearance', srcType: 'image', srcData: image, audioData: attachedAudio, audioName: 'click.wav', audioAutoplay: true }
+      { id: 'appearance-audio', nodeType: 'appearance', srcType: 'image', srcData: colorImage, colorReplace: { enabled: true, sourceColor: '#80ff80', targetColor: '#ff00ff', strength: 22, targetOpacity: 100 }, audioData: attachedAudio, audioName: 'click.wav', audioAutoplay: true }
     ],
     engineSuite: {
       assets: [
@@ -71,7 +71,7 @@ vm.runInContext(source.slice(start, end) + '\nglobalThis.__collect = collectBrow
   assert.equal(result.project.objects[5].detailShapes[0].appearanceData, detailImage, 'Nested detail-shape color-replacement images must remain embedded.');
   assert.ok(result.project.objects[6].audioData.startsWith('assets/audio/'), 'Appearance-attached audio must be externalized to the audio assets folder.');
   assert.equal(result.project.objects[6].audioName, 'click.wav', 'The attached audio filename must remain in project metadata.');
-  assert.equal(result.project.objects[6].srcData, image, 'Audio export must not rewrite the appearance image source.');
+  assert.equal(result.project.objects[6].srcData, colorImage, 'Audio export must not rewrite the appearance image source.');
   assert.equal(result.project.objects[6].srcType, 'image', 'Audio export must not change appearance media type.');
   assert.ok(result.manifest.assets.some(item => item.names.includes('click.wav')), 'The asset manifest must keep the attached audio filename.');
   assert.equal(result.project.engineSuite.assets[3].data, colorImage, 'Asset-library copy of a color-replaced image must remain embedded.');

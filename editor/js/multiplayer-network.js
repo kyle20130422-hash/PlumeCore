@@ -13,6 +13,9 @@
     supabaseUrl: '',
     supabaseKey: '',
     supabaseChannelAccess: 'public',
+    steamAppId: 0,
+    steamMaxPlayers: 4,
+    steamLobbyVisibility: 'friends',
     playerName: 'Player',
     showLobbyUI: false,
     syncRate: 20
@@ -26,6 +29,10 @@
   let supabaseChannel = null;
   let supabaseSessionId = '';
   let supabaseRoomId = '';
+  let steamLobbyId = '';
+  let steamSessionId = '';
+  let steamMembers = [];
+  let steamBridgeBound = false;
   let syncTimer = 0;
   let autoWatchTimer = 0;
   let lastSent = null;
@@ -90,13 +97,16 @@
     try { supabaseKey = normalizeSupabaseKey(source.supabaseKey || ''); } catch (_) {}
     return {
       enabled: source.enabled === true,
-      provider: source.provider === 'supabase' ? 'supabase' : 'colyseus',
+      provider: ['colyseus', 'supabase', 'steam'].includes(source.provider) ? source.provider : 'colyseus',
       autoConnect: source.autoConnect === true,
       serverUrl,
       roomName: String(source.roomName || DEFAULTS.roomName).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || DEFAULTS.roomName,
       supabaseUrl,
       supabaseKey,
       supabaseChannelAccess: source.supabaseChannelAccess === 'private' ? 'private' : 'public',
+      steamAppId: Math.max(0, Math.min(4294967295, Math.floor(Number(source.steamAppId) || 0))),
+      steamMaxPlayers: Math.round(clamp(source.steamMaxPlayers, 2, 16, DEFAULTS.steamMaxPlayers)),
+      steamLobbyVisibility: ['public', 'private', 'friends'].includes(source.steamLobbyVisibility) ? source.steamLobbyVisibility : 'friends',
       playerName: String(source.playerName || DEFAULTS.playerName).trim().replace(/[<>\u0000-\u001f]/g, '').slice(0, 24) || DEFAULTS.playerName,
       showLobbyUI: source.showLobbyUI === true,
       syncRate: Math.round(clamp(source.syncRate, 5, 30, DEFAULTS.syncRate))
@@ -130,10 +140,10 @@
       }
     } catch (_) {}
     return Object.assign({}, status, {
-      connected: !!(room || supabaseChannel) && status.connected,
-      roomId: room?.roomId || supabaseRoomId || status.roomId || '',
-      sessionId: room?.sessionId || supabaseSessionId || status.sessionId || '',
-      players,
+      connected: !!(room || supabaseChannel || steamLobbyId) && status.connected,
+      roomId: room?.roomId || supabaseRoomId || steamLobbyId || status.roomId || '',
+      sessionId: room?.sessionId || supabaseSessionId || steamSessionId || status.sessionId || '',
+      players: steamLobbyId ? Math.max(players, steamMembers.length) : players,
       provider: settings.provider
     });
   }
@@ -142,7 +152,7 @@
 
   function updateSettings(raw) {
     const patch = raw && typeof raw === 'object' ? raw : {};
-    if ((room || supabaseChannel) && patch.provider && patch.provider !== settings.provider) {
+    if ((room || supabaseChannel || steamLobbyId) && patch.provider && patch.provider !== settings.provider) {
       throw new Error('請先離開目前房間，再切換連線方式。');
     }
     if ((room || supabaseChannel) && Object.prototype.hasOwnProperty.call(patch, 'supabaseChannelAccess') && patch.supabaseChannelAccess !== settings.supabaseChannelAccess) {
@@ -263,7 +273,7 @@
   }
 
   function updateRemotePlayer(sessionId, playerState) {
-    if ((!room && !supabaseChannel) || !sessionId || sessionId === (room?.sessionId || supabaseSessionId) || !playerState) return null;
+    if ((!room && !supabaseChannel && !steamLobbyId) || !sessionId || sessionId === (room?.sessionId || supabaseSessionId || steamSessionId) || !playerState) return null;
     const key = String(sessionId);
     let object = remotePlayers.get(key);
     if (!object) {
@@ -306,6 +316,143 @@
   function clearRemotePlayers() {
     for (const key of [...remotePlayers.keys()]) removeRemotePlayer(key);
   }
+
+  function emitNetworkEvent(name, data, from) {
+    const eventName = String(name || '').slice(0, 64);
+    const eventData = { name: eventName, data, from: String(from || '') };
+    if (global.PlumeEvents?.emit) {
+      global.PlumeEvents.emit('NetworkEvent', eventData);
+      global.PlumeEvents.emit(eventName, eventData);
+    }
+  }
+  function handleSteamMessage(packet) {
+    if (!steamLobbyId || !packet || typeof packet !== 'object') return;
+    const from = String(packet.from || '');
+    if (!from || from === steamSessionId || !steamMembers.some(member => member.id === from)) return;
+    const payload = packet.payload;
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.kind === 'move' && payload.player) {
+      updateRemotePlayer(from, payload.player);
+      refreshLobbyUI();
+    } else if (payload.kind === 'event' && typeof payload.name === 'string') {
+      emitNetworkEvent(payload.name, payload.data, from);
+    }
+  }
+  function handleSteamMembers(data) {
+    if (!steamLobbyId || !data || String(data.lobbyId || '') !== steamLobbyId) return;
+    const next = Array.isArray(data.members) ? data.members : [];
+    const live = new Set();
+    for (const member of next) {
+      const id = String(member?.id || '');
+      if (!id || id === steamSessionId) continue;
+      live.add(id);
+      updateRemotePlayer(id, {
+        name: member.name || 'Steam 玩家',
+        color: safeColor(member.color),
+        x: remotePlayers.get(id)?.x || 0,
+        y: remotePlayers.get(id)?.y || 0
+      });
+    }
+    for (const id of [...remotePlayers.keys()]) {
+      if (id !== steamSessionId && !live.has(id)) removeRemotePlayer(id);
+    }
+    steamMembers = next.map(member => ({
+      id: String(member?.id || ''),
+      name: String(member?.name || 'Steam 玩家').slice(0, 24),
+      color: safeColor(member?.color)
+    })).filter(member => member.id);
+    setStatus({ players: steamMembers.length }, 'Steam 房間成員已更新。');
+  }
+  function handleSteamEvent(event) {
+    if (!event || typeof event !== 'object') return;
+    if ((event.type === 'lobby-invite' || event.type === 'lobby-join-requested') && event.lobbyId && settings.provider === 'steam') {
+      joinSteamLobby(String(event.lobbyId)).catch(error => setStatus({ connecting: false }, '接受 Steam 好友邀請失敗。', error));
+    } else if (event.type === 'networking-messages-session-failed') {
+      setStatus({ error: 'Steam P2P 工作階段連線失敗。' }, 'Steam 好友連線發生問題。');
+    }
+  }
+  function bindSteamBridge() {
+    if (steamBridgeBound || !global.PlumeSteam) return !!global.PlumeSteam;
+    steamBridgeBound = true;
+    global.PlumeSteam.onMessage?.(handleSteamMessage);
+    global.PlumeSteam.onMembers?.(handleSteamMembers);
+    global.PlumeSteam.onEvent?.(handleSteamEvent);
+    global.PlumeSteam.onStatus?.(nativeStatus => {
+      if (settings.provider === 'steam' && nativeStatus?.error) setStatus({ error: nativeStatus.error }, 'Steamworks 狀態錯誤。');
+    });
+    global.PlumeSteam.getStatus?.().then(nativeStatus => {
+      if (!nativeStatus?.connected || !nativeStatus.lobbyId || settings.provider !== 'steam') return;
+      steamLobbyId = String(nativeStatus.lobbyId);
+      steamSessionId = String(nativeStatus.steamId || '');
+      steamMembers = Array.isArray(nativeStatus.members) ? nativeStatus.members : [];
+      handleSteamMembers({ lobbyId: steamLobbyId, members: steamMembers });
+      setStatus({ connected: true, connecting: false, roomId: steamLobbyId, sessionId: steamSessionId, players: steamMembers.length, error: '' }, '已恢復 Steam 房間：' + steamLobbyId);
+    }).catch(error => setStatus({ error }, '取得 Steam 狀態失敗。', error));
+    return true;
+  }
+  function requireSteamBridge() {
+    if (!global.PlumeSteam) throw new Error('Steamworks 僅能在 PlumeCore Builder 封裝、且已加入 Steam 原生模組的 Windows EXE 中使用；瀏覽器預覽及 HTML/ZIP 無法載入 Steamworks。');
+    bindSteamBridge();
+    return global.PlumeSteam;
+  }
+  async function joinSteamLobby(lobbyId) {
+    const bridge = requireSteamBridge();
+    const id = String(lobbyId || '').trim();
+    if (!/^\\d{1,20}$/.test(id)) throw new Error('Steam Lobby ID 格式錯誤。');
+    if (room || supabaseChannel || (steamLobbyId && steamLobbyId !== id)) await leave();
+    setStatus({ connecting: true, error: '' }, '正在加入 Steam 好友房間…');
+    const joined = await bridge.joinLobby(id);
+    steamLobbyId = String(joined.lobbyId || id);
+    steamSessionId = String(joined.steamId || '');
+    steamMembers = Array.isArray(joined.members) ? joined.members : [];
+    handleSteamMembers({ lobbyId: steamLobbyId, members: steamMembers });
+    setStatus({ connected: true, connecting: false, roomId: steamLobbyId, sessionId: steamSessionId, players: steamMembers.length, error: '' }, '已加入 Steam 房間。');
+    startSync();
+    return joined;
+  }
+  async function createSteamLobby() {
+    const bridge = requireSteamBridge();
+    if (room || supabaseChannel || steamLobbyId) await leave();
+    setStatus({ connecting: true, error: '' }, '正在建立 Steam Lobby…');
+    const created = await bridge.createLobby({
+      roomName: settings.roomName,
+      playerName: runtimePlayerName || settings.playerName,
+      maxPlayers: settings.steamMaxPlayers,
+      visibility: settings.steamLobbyVisibility,
+      gameName: global.PlumeProjectMeta?.name || 'PlumeCore 遊戲'
+    });
+    steamLobbyId = String(created.lobbyId || '');
+    steamSessionId = String(created.steamId || '');
+    steamMembers = Array.isArray(created.members) ? created.members : [];
+    if (!steamLobbyId) throw new Error('Steamworks 沒有回傳有效的 Lobby ID。');
+    handleSteamMembers({ lobbyId: steamLobbyId, members: steamMembers });
+    setStatus({ connected: true, connecting: false, roomId: steamLobbyId, sessionId: steamSessionId, players: steamMembers.length, error: '' }, 'Steam 房間已建立。');
+    startSync();
+    return created;
+  }
+  async function joinOrCreateSteam() {
+    const bridge = requireSteamBridge();
+    if (steamLobbyId) return bridge.getStatus();
+    if (room || supabaseChannel) await leave();
+    setStatus({ connecting: true, error: '' }, '正在搜尋 Steam 房間…');
+    const lobbies = await bridge.listLobbies({ roomName: settings.roomName });
+    const available = (Array.isArray(lobbies) ? lobbies : []).find(lobby => Number(lobby.players) < Number(lobby.maxPlayers || settings.steamMaxPlayers));
+    if (available?.lobbyId) return joinSteamLobby(String(available.lobbyId));
+    return createSteamLobby();
+  }
+  function leaveSteamLobby() {
+    const bridge = global.PlumeSteam;
+    stopSync();
+    clearRemotePlayers();
+    steamLobbyId = '';
+    steamSessionId = '';
+    steamMembers = [];
+    if (!bridge) return Promise.resolve(setStatus({ connected: false, connecting: false, roomId: '', sessionId: '', players: 0 }, '已離開 Steam 房間。'));
+    return Promise.resolve(bridge.leaveLobby()).finally(() => {
+      setStatus({ connected: false, connecting: false, roomId: '', sessionId: '', players: 0, error: '' }, '已離開 Steam 房間。');
+    });
+  }
+
 
   function attachRoom(nextRoom, sdk) {
     room = nextRoom;
@@ -496,6 +643,8 @@
   async function joinOrCreate() {
     if (room) return room;
     if (supabaseChannel) return { roomId: supabaseRoomId, sessionId: supabaseSessionId, provider: 'supabase' };
+    if (steamLobbyId) return global.PlumeSteam?.getStatus?.();
+    if (settings.provider === 'steam') return joinOrCreateSteam();
     if (settings.provider === 'supabase') return joinSupabaseRoom('quick-' + settings.roomName);
     let sdk;
     try {
@@ -515,6 +664,7 @@
 
   async function createRoom() {
     if (room) return room;
+    if (settings.provider === 'steam') return createSteamLobby();
     if (settings.provider === 'supabase') return joinSupabaseRoom(createRoomCode());
     let sdk;
     try {
@@ -534,8 +684,9 @@
   async function joinById(roomId) {
     const id = String(roomId || '').trim();
     if (!id) throw new Error('請輸入房間 ID。');
+    if (settings.provider === 'steam') return joinSteamLobby(id);
     if (settings.provider === 'supabase') return joinSupabaseRoom(id);
-    if (room) await leave();
+    if (room || supabaseChannel || steamLobbyId) await leave();
     let sdk;
     try {
       settings = normalizeSettings(settings);
@@ -552,6 +703,7 @@
   }
 
   async function leave() {
+    if (steamLobbyId) return leaveSteamLobby();
     const current = room;
     const realtimeChannel = supabaseChannel;
     stopSync();
@@ -590,7 +742,7 @@
     const effectiveRate = settings.provider === 'supabase' ? Math.min(settings.syncRate, 5) : settings.syncRate;
     const interval = Math.max(33, Math.round(1000 / effectiveRate));
     syncTimer = global.setInterval(() => {
-      if (!room && !supabaseChannel) return;
+      if (!room && !supabaseChannel && !steamLobbyId) return;
       const player = getLocalPlayer();
       if (!player) return;
       const position = global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y };
@@ -600,7 +752,8 @@
       lastSent = { x, y };
       try {
         if (room) room.send('move', { x, y });
-        else sendSupabaseMessage({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { x, y }) });
+        else if (supabaseChannel) sendSupabaseMessage({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { x, y }) });
+        else if (steamLobbyId && global.PlumeSteam) global.PlumeSteam.broadcast({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { id: steamSessionId, x, y }) }, false);
       } catch (error) { setStatus({ error }, '玩家位置傳送失敗。', error); }
     }, interval);
   }
@@ -612,14 +765,15 @@
   }
 
   function sendEvent(name, data) {
-    if (!room && !supabaseChannel) throw new Error('尚未加入多人房間。');
+    if (!room && !supabaseChannel && !steamLobbyId) throw new Error('尚未加入多人房間。');
     const eventName = String(name || '').trim();
     if (!/^[a-zA-Z0-9_.:-]{1,64}$/.test(eventName)) throw new Error('網路事件名稱只允許 1～64 個英數字與 _ . : -。');
     let encoded;
     try { encoded = JSON.stringify(data === undefined ? null : data); } catch (_) { throw new Error('網路事件資料必須是可 JSON 序列化的內容。'); }
     if (encoded.length > 8192) throw new Error('網路事件資料不可超過 8 KB。');
     if (room) room.send('plume:event', { name: eventName, data: data === undefined ? null : data });
-    else sendSupabaseMessage({ kind: 'event', name: eventName, data: data === undefined ? null : data, from: supabaseSessionId });
+    else if (supabaseChannel) sendSupabaseMessage({ kind: 'event', name: eventName, data: data === undefined ? null : data, from: supabaseSessionId });
+    else requireSteamBridge().broadcast({ kind: 'event', name: eventName, data: data === undefined ? null : data }, true);
     return true;
   }
 
@@ -665,6 +819,7 @@
           '<div class="pc-network-body">' +
             '<label>玩家名稱<input type="text" data-plume-player-name maxlength="24" autocomplete="nickname"></label>' +
             '<div class="pc-network-row"><button type="button" class="pc-network-primary" data-plume-network-action="create">建立房間</button><button type="button" data-plume-network-action="quick">快速配對</button></div>' +
+            (settings.provider === 'steam' ? '<button type="button" class="pc-network-primary" data-plume-network-action="invite">邀請 Steam 好友</button>' : '') +
             '<label>房間連線碼<input type="text" data-plume-room-code maxlength="64" placeholder="輸入房主分享的連線碼" autocomplete="off"></label>' +
             '<div class="pc-network-row"><button type="button" data-plume-network-action="join">加入房間</button><button type="button" data-plume-network-action="copy">複製連線碼</button></div>' +
             '<div class="pc-network-status" data-plume-network-status data-state="idle">尚未連線</div>' +
@@ -746,6 +901,10 @@
       }
       return;
     }
+    if (action === 'invite') {
+      try { requireSteamBridge().openInviteDialog(); } catch (error) { setStatus({ error }, '開啟 Steam 好友邀請失敗。', error); }
+      return;
+    }
     if (action === 'leave') {
       leave().catch(error => setStatus({}, '離開房間失敗。', error));
       return;
@@ -762,7 +921,7 @@
       const gameMode = !!(global.document?.body?.classList?.contains('game-mode') || global.__PC_BROWSER_GAME_DATA__);
       if (!gameMode || !settings.enabled) return;
       if (settings.showLobbyUI && !lobbyRoot) installLobbyUI();
-      if (settings.autoConnect && !room && !supabaseChannel && !status.connecting) joinOrCreate().catch(() => {});
+      if (settings.autoConnect && !room && !supabaseChannel && !steamLobbyId && !status.connecting) joinOrCreate().catch(() => {});
     }, 500);
   }
 
@@ -789,13 +948,14 @@
     openLobbyUI: installLobbyUI,
     closeLobbyUI() { if (lobbyRoot) lobbyRoot.hidden = true; },
     onPlayStart() {
+      if (settings.provider === 'steam') bindSteamBridge();
       if (settings.enabled && settings.showLobbyUI) installLobbyUI();
-      if (settings.enabled && settings.autoConnect && !room && !supabaseChannel && !status.connecting) joinOrCreate().catch(() => {});
+      if (settings.enabled && settings.autoConnect && !room && !supabaseChannel && !steamLobbyId && !status.connecting) joinOrCreate().catch(error => setStatus({ connecting: false }, '自動連線失敗。', error));
     },
     onPlayStop() {
       if (lobbyRoot) lobbyRoot.hidden = true;
       runtimePlayerName = '';
-      if (room || supabaseChannel) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
+      if (room || supabaseChannel || steamLobbyId) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
     }
   });
 

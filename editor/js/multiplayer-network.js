@@ -363,6 +363,10 @@
   function receiveSupabaseMessage(raw) {
     const message = raw?.payload || raw || {};
     if (!message || typeof message !== 'object') return;
+    if (message.kind === 'sync-request') {
+      if (supabaseChannel) sendSupabaseMessage({ kind: 'move', player: supabasePlayerSnapshot() });
+      return;
+    }
     if (message.kind === 'move' && message.player && message.player.id) {
       updateRemotePlayer(String(message.player.id), message.player);
       refreshLobbyUI();
@@ -438,6 +442,7 @@
       remotePlayers.clear();
       setStatus({ connected: true, connecting: false, roomId: code, sessionId: supabaseSessionId, error: '' }, '已加入 Supabase Realtime 房間：' + code);
       updateSupabasePresence();
+      sendSupabaseMessage({ kind: 'sync-request', from: supabaseSessionId });
       startSync();
       return { roomId: code, sessionId: supabaseSessionId, provider: 'supabase' };
     } catch (error) {

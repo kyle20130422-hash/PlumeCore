@@ -9,7 +9,7 @@ function subscribe(channel, callback) {
 contextBridge.exposeInMainWorld('PlumeSteam', Object.freeze({
   getStatus: () => ipcRenderer.invoke('plume-steam:status'),
   createLobby: options => ipcRenderer.invoke('plume-steam:create-lobby', options),
-  joinLobby: lobbyId => ipcRenderer.invoke('plume-steam:join-lobby', String(lobbyId || '')),
+  joinLobby: (lobbyId, options) => ipcRenderer.invoke('plume-steam:join-lobby', String(lobbyId || ''), options || {}),
   leaveLobby: () => ipcRenderer.invoke('plume-steam:leave-lobby'),
   listLobbies: options => ipcRenderer.invoke('plume-steam:list-lobbies', options),
   openInviteDialog: () => ipcRenderer.invoke('plume-steam:invite'),

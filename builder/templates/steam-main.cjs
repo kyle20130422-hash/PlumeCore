@@ -146,7 +146,7 @@ function createSteamBridge(options) {
   function registerIpc() {
     ipcMain.handle('plume-steam:status', event => { assertTrustedSender(event); return getStatus(); });
     ipcMain.handle('plume-steam:create-lobby', async (event, rawOptions) => { assertTrustedSender(event); return createLobby(rawOptions); });
-    ipcMain.handle('plume-steam:join-lobby', async (event, lobbyId) => { assertTrustedSender(event); return joinLobby(lobbyId); });
+    ipcMain.handle('plume-steam:join-lobby', async (event, lobbyId, options) => { assertTrustedSender(event); return joinLobby(lobbyId, options); });
     ipcMain.handle('plume-steam:leave-lobby', event => { assertTrustedSender(event); return leaveLobby(); });
     ipcMain.handle('plume-steam:list-lobbies', async (event, rawOptions) => { assertTrustedSender(event); return listLobbies(rawOptions); });
     ipcMain.handle('plume-steam:invite', event => { assertTrustedSender(event); return openInviteDialog(); });
@@ -218,7 +218,7 @@ function createSteamBridge(options) {
     lastError = '';
     return getStatus();
   }
-  async function joinLobby(value) {
+  async function joinLobby(value, rawOptions) {
     if (!initialized) throw new Error('Steamworks 尚未初始化。');
     const lobbyId = validSteamId(value);
     if (!lobbyId) throw new Error('Steam Lobby ID 格式錯誤。');
@@ -236,7 +236,8 @@ function createSteamBridge(options) {
     roomName = cleanText(api.matchmaking.getLobbyData(joinedId, 'plume.room'), 48, 'plume_room');
     const visibility = api.matchmaking.getLobbyData(joinedId, 'plume.visibility');
     lobbyVisibility = ['public', 'private', 'friends'].includes(visibility) ? visibility : 'friends';
-    api.matchmaking.setLobbyMemberData(joinedId, 'name', 'Steam 玩家');
+    const input = rawOptions && typeof rawOptions === 'object' ? rawOptions : {};
+    api.matchmaking.setLobbyMemberData(joinedId, 'name', cleanText(input.playerName, 24, 'Steam 玩家'));
     refreshMembers(true);
     lastError = '';
     return getStatus();

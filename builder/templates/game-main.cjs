@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -54,6 +54,7 @@ app.whenReady().then(async () => {
   createGameWindow();
 }).catch(error => {
   console.error('[PlumeCore Steam]', error);
+  dialog.showErrorBox('PlumeCore Steamworks 初始化失敗', String(error?.message || error));
   app.exit(1);
 });
 app.on('before-quit', () => { try { steamBridge?.close(); } catch (_) {} });

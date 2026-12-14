@@ -401,7 +401,7 @@
     if (!/^\\d{1,20}$/.test(id)) throw new Error('Steam Lobby ID 格式錯誤。');
     if (room || supabaseChannel || (steamLobbyId && steamLobbyId !== id)) await leave();
     setStatus({ connecting: true, error: '' }, '正在加入 Steam 好友房間…');
-    const joined = await bridge.joinLobby(id);
+    const joined = await bridge.joinLobby(id, { playerName: runtimePlayerName || settings.playerName });
     steamLobbyId = String(joined.lobbyId || id);
     steamSessionId = String(joined.steamId || '');
     steamMembers = Array.isArray(joined.members) ? joined.members : [];

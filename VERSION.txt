@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.58
-Engine: PlumeCore2D v12.6.3
+PlumeCore Web 1.4.59
+Engine: PlumeCore2D v12.6.4
 PlumeCore3D: 0.4.0 (Three.js r187 WebGL; camera frustum culling, shared primitive geometry, adaptive pixel-ratio cap, lighter shadow budget and OBJ mesh geometry import)
 Hub: Web 1.4.34 (stable Hub without template library; public product homepage and full documentation)
 Builder: PlumeCore Builder 0.1.1 (Windows x64)
@@ -10,3 +10,5 @@ PlumeCore2D 12.6.2 improves developer-hosted multiplayer setup: `roomName` is th
 PlumeCore2D 12.6.2 adds an opt-in in-game multiplayer lobby panel with create-room, copy/share room ID, join-by-code, quick matchmaking, player count, leave-room and per-session player-name controls. Engine Suite controls the feature; it is disabled by default for backward-compatible visuals. Browser platform tests are aligned to 12.6.2.
 
 PlumeCore2D 12.6.3 adds a second multiplayer transport: Supabase Realtime via pinned @supabase/supabase-js 2.120.0, using Broadcast for player positions/custom events and Presence for online player lists. It supports client-generated room codes, join-by-code and a shared quick-match topic, with a conservative 5 Hz position sync cap. Colyseus remains available. Supabase uses public channels and client Publishable/legacy anon keys only; never ship Secret or Service Role keys. Supabase rooms are not server-authoritative and require careful room-code sharing and quota monitoring.
+
+PlumeCore2D 12.6.4 adds optional private Supabase Realtime channels using persistent anonymous Auth sessions, private channel configuration and a copyable realtime.messages RLS baseline; the RLS template is topic-scoped and is not per-room membership authorization. It also adds direct audio-file upload, preview, stop and clear controls to the audio component Inspector (20 MB per file), preserving the existing Engine Suite asset library. Web shell cache is 1.4.59.

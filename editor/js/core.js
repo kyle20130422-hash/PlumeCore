@@ -1739,7 +1739,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           const specialTag = (obj.nodeType === 'world_bounds' || obj.nodeType === 'camera_follow' || obj.nodeType === 'light_point') ? '<span class="tag-special">★</span>' : '';
           const worldTag = isWorldNode ? '<span class="tag-special">WORLD</span>' : '';
           const appTag = obj.nodeType === 'appearance' ? `<span class="tag-special">${obj.appCode || '[]'}</span>` : '';
-          const soundTag = (obj.nodeType === 'appearance' && obj.videoSound) ? ' 🔊' : '';
+          const soundTag = (obj.nodeType === 'appearance' && (obj.videoSound || obj.audioData)) ? ' 🔊' : '';
           const subAppTag = (obj.nodeType === 'appearance' && isSubAppearance(obj)) ? ' 🎬' : '';
           const originTag = (obj.nodeType === 'particle' && obj.particleOrigin === 'custom') ? ' 📍' : '';
           const clickTag = (obj.clickTrigger && (obj.nodeType === 'rect' || obj.nodeType === 'shape_rect')) ? ' 🖱️' : '';

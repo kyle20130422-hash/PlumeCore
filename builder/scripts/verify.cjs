@@ -45,3 +45,5 @@ assert.ok(html.includes('單檔可攜 EXE') && html.includes('Setup.exe'));
 assert.ok(fs.existsSync(path.join(root, 'renderer', 'assets', 'plumecore.svg')));
 assert.ok(renderer.includes('registerDroppedGame') && renderer.includes('startBuild'));
 console.log('PASS: PlumeCore Builder Steamworks packaging, bridge, and security checks.');
+
+// Keep Steam Lobby decimal-ID validation contract covered by the Builder test suite.

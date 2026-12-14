@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('plumeBuilder', Object.freeze({
   selectGame: () => ipcRenderer.invoke('game:select'),
   registerDroppedGame: filePath => ipcRenderer.invoke('game:drop', filePath),
   selectIcon: () => ipcRenderer.invoke('icon:select'),
+  selectSteamDll: () => ipcRenderer.invoke('steam-dll:select'),
   selectOutput: () => ipcRenderer.invoke('output:select'),
   openOutput: () => ipcRenderer.invoke('output:open'),
   buildGame: options => ipcRenderer.invoke('build:game', options),

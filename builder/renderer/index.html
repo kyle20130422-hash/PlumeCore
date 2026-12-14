@@ -45,6 +45,12 @@
         <label class="field">視窗高度<input id="windowHeight" type="number" min="360" max="2160" step="1" value="720"></label>
       </div>
       <label class="check-row"><input type="checkbox" id="fullscreen"><span>啟動時以全螢幕顯示</span></label>
+      <section class="steam-build-panel" id="steamBuildPanel" hidden>
+        <div class="steam-build-heading"><strong>Steamworks 原生封裝</strong><span>偵測到此遊戲已啟用 Steam</span></div>
+        <div class="steam-build-app">Steam App ID：<strong id="steamAppId">—</strong></div>
+        <div class="steam-build-dll"><div><strong>Steamworks 執行 DLL</strong><small id="steamDllName">尚未選擇 steam_api64.dll</small></div><button class="button" id="chooseSteamDllButton" type="button">選擇 steam_api64.dll</button></div>
+        <p>請從 Steamworks SDK 的 redistributable_bin\win64 取得 64 位元 steam_api64.dll。Builder 會檢查 PE 架構，並將 DLL 放在遊戲 EXE 旁；Steamworks 原生模組只在桌面主程序執行。</p>
+      </section>
       <div class="optional-row"><div><strong>Windows 圖示（選填）</strong><small id="iconName">未設定，使用系統預設圖示</small></div><button class="button" id="chooseIconButton" type="button">選擇 .ico</button></div>
     </section>
 

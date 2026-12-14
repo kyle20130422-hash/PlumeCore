@@ -39,6 +39,17 @@ button{cursor:pointer}
 .check-row{display:flex;align-items:center;gap:8px;color:#b7c6cd;font-size:10px;margin-top:15px}
 .check-row input{accent-color:#36a9a5}
 .optional-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;padding-top:14px;border-top:1px solid #2b3842}
+.steam-build-panel{margin-top:15px;padding:13px;border:1px solid #4b655f;background:#14211f;border-radius:4px}
+.steam-build-panel[hidden]{display:none}
+.steam-build-heading,.steam-build-dll{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.steam-build-heading strong{font-size:11px;color:#b8e7d7}
+.steam-build-heading span,.steam-build-panel p{font-size:9px;color:#8fa8a1}
+.steam-build-app{margin:10px 0;color:#a9c4bb;font-size:10px}
+.steam-build-app strong{font:12px Consolas,monospace;color:#d8f3e6}
+.steam-build-dll>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.steam-build-dll strong{font-size:10px}
+.steam-build-dll small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+.steam-build-panel p{margin:9px 0 0;line-height:1.6}
 .optional-row>div{display:flex;flex-direction:column;gap:4px}
 .optional-row strong{font-size:10px;font-weight:600}
 .optional-row small{font-size:9px;color:var(--muted)}

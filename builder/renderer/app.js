@@ -2,7 +2,7 @@
 (() => {
   const api = window.plumeBuilder;
   const $ = id => document.getElementById(id);
-  const state = { game: null, icon: null, building: false };
+  const state = { game: null, icon: null, steamDll: null, building: false };
 
   function addLog(message) {
     const log = $('buildLog');
@@ -17,6 +17,13 @@
       ? '檔案大小：' + (info.size / 1024 / 1024).toFixed(2) + ' MB'
       : '或按下方按鈕選擇由 PlumeCore 匯出的檔案';
     $('buildButton').disabled = !info || state.building;
+    const steamPanel = $('steamBuildPanel');
+    const steamEnabled = !!(info && info.steam && info.steam.enabled);
+    steamPanel.hidden = !steamEnabled;
+    if (steamEnabled) {
+      $('steamAppId').textContent = info.steam.appId || '未設定（請回編輯器補上 App ID）';
+      $('steamDllName').textContent = state.steamDll ? state.steamDll.name : '尚未選擇 steam_api64.dll';
+    }
     if (info && !$('gameName').dataset.manual) {
       $('gameName').value = info.name.replace(/\.html?$/i, '').replace(/-WindowsBuild$/i, '');
     }
@@ -63,6 +70,15 @@
   }
 
   $('chooseGameButton').addEventListener('click', chooseGame);
+  $('chooseSteamDllButton').addEventListener('click', async () => {
+    try {
+      const info = await api.selectSteamDll();
+      if (!info) return;
+      state.steamDll = info;
+      $('steamDllName').textContent = info.name + ' · ' + (info.size / 1024 / 1024).toFixed(2) + ' MB';
+      addLog('已驗證 Steamworks x64 DLL：' + info.name);
+    } catch (error) { addLog('Steamworks DLL 選取失敗：' + error.message); }
+  });
   $('chooseIconButton').addEventListener('click', async () => {
     try {
       const info = await api.selectIcon();
@@ -103,7 +119,7 @@
   api.onError(payload => { setBusy(false); if (payload && payload.message) addLog(payload.message); });
   api.initialize().then(info => {
     $('outputPath').textContent = info.outputDirectory;
-    $('nodeStatus').textContent = '偵測到 ' + info.nodeVersion + '。建置要求 Node.js 22+。';
+    $('nodeStatus').textContent = '偵測到 ' + info.nodeVersion + '。建置要求 Node.js 22+；Steamworks 要求 22.18+。';
     if (!/^v(2[2-9]|[3-9]\d)\./.test(info.nodeVersion)) $('nodeStatus').textContent += ' 目前版本可能過舊，請更新 Node.js。';
   }).catch(error => { $('nodeStatus').textContent = '讀取環境失敗：' + error.message; });
 })();

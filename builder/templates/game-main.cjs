@@ -1,11 +1,12 @@
 'use strict';
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const settings = JSON.parse(fs.readFileSync(path.join(__dirname, 'game-settings.json'), 'utf8'));
 let gameWindow = null;
+let steamBridge = null;
 
 function createGameWindow() {
   Menu.setApplicationMenu(null);
@@ -21,6 +22,7 @@ function createGameWindow() {
     fullscreen: !!settings.fullscreen,
     show: false,
     webPreferences: {
+      preload: settings.steam?.enabled ? path.join(__dirname, 'steam-preload.cjs') : undefined,
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -42,9 +44,18 @@ function createGameWindow() {
   gameWindow.on('closed', () => { gameWindow = null; });
   gameWindow.loadFile(gameFile);
 }
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId(settings.appId || 'com.plumecore.game');
+  if (settings.steam?.enabled) {
+    const { createSteamBridge } = require('./steam-main.cjs');
+    steamBridge = createSteamBridge({ app, ipcMain, getWindow: () => gameWindow, appId: settings.steam.appId });
+    await steamBridge.initialize();
+  }
   createGameWindow();
+}).catch(error => {
+  console.error('[PlumeCore Steam]', error);
+  app.exit(1);
 });
+app.on('before-quit', () => { try { steamBridge?.close(); } catch (_) {} });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createGameWindow(); });

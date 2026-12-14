@@ -9,6 +9,7 @@ const ELECTRON_VERSION = '45.7.0';
 let mainWindow = null;
 let selectedGamePath = '';
 let selectedIconPath = '';
+let selectedSteamDllPath = '';
 let outputDirectory = '';
 let buildRunning = false;
 
@@ -26,6 +27,46 @@ function packageSlug(value) {
   if (!/^[a-z]/.test(slug)) slug = 'game-' + slug;
   return slug;
 }
+function inspectPlumeSteamSettings(filePath) {
+  const html = fs.readFileSync(filePath, 'utf8');
+  const marker = 'window.__PC_BROWSER_GAME_DATA__=';
+  const endMarker = ';window.__PC_BROWSER_GAME_META__=';
+  const start = html.indexOf(marker);
+  if (start < 0) return { enabled: false, appId: 0 };
+  const jsonStart = start + marker.length;
+  const end = html.indexOf(endMarker, jsonStart);
+  if (end < 0) return { enabled: false, appId: 0 };
+  try {
+    const project = JSON.parse(html.slice(jsonStart, end));
+    const networking = project && project.networking && typeof project.networking === 'object' ? project.networking : {};
+    const config = networking.settings && typeof networking.settings === 'object' ? networking.settings : networking;
+    if (config.provider !== 'steam') return { enabled: false, appId: 0 };
+    const appId = Number(config.steamAppId);
+    return { enabled: true, appId: Number.isSafeInteger(appId) && appId > 0 && appId <= 4294967295 ? appId : 0 };
+  } catch (_) {
+    return { enabled: false, appId: 0 };
+  }
+}
+function validateSteamDll(candidate) {
+  const filePath = path.resolve(String(candidate || ''));
+  if (path.basename(filePath).toLowerCase() !== 'steam_api64.dll') throw new Error('請選擇 Steamworks SDK 中的 steam_api64.dll。');
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) throw new Error('找不到 steam_api64.dll。');
+  const stat = fs.statSync(filePath);
+  if (stat.size < 50000) throw new Error('steam_api64.dll 檔案大小異常，請使用 Steamworks SDK 的 64 位元可轉散發 DLL。');
+  const handle = fs.openSync(filePath, 'r');
+  try {
+    const dos = Buffer.alloc(64);
+    fs.readSync(handle, dos, 0, dos.length, 0);
+    if (dos.toString('ascii', 0, 2) !== 'MZ') throw new Error('選取的 DLL 不是有效的 Windows PE 檔案。');
+    const peOffset = dos.readUInt32LE(0x3c);
+    if (peOffset < 64 || peOffset > stat.size - 6) throw new Error('DLL 的 PE 標頭位置無效。');
+    const pe = Buffer.alloc(6);
+    fs.readSync(handle, pe, 0, pe.length, peOffset);
+    if (pe.toString('ascii', 0, 4) !== 'PE\0\0' || pe.readUInt16LE(4) !== 0x8664) throw new Error('Steam 遊戲封裝只接受 Windows x64（AMD64）的 steam_api64.dll。');
+  } finally { fs.closeSync(handle); }
+  return { filePath, name: path.basename(filePath), size: stat.size };
+}
+
 function inspectHtmlFile(candidate) {
   const filePath = path.resolve(String(candidate || ''));
   const extension = path.extname(filePath).toLowerCase();
@@ -36,7 +77,8 @@ function inspectHtmlFile(candidate) {
   if (stat.size > 200 * 1024 * 1024) throw new Error('單一 HTML 檔超過 200 MB，請先檢查素材或匯出內容。');
   const head = fs.readFileSync(filePath).subarray(0, 16384).toString('utf8');
   if (!/<(?:!doctype\s+html|html)(?:\s|>)/i.test(head)) throw new Error('選取的檔案不是可識別的 HTML 文件。');
-  return { filePath, name: path.basename(filePath), size: stat.size };
+  const steam = inspectPlumeSteamSettings(filePath);
+  return { filePath, name: path.basename(filePath), size: stat.size, steam };
 }
 function ensureOutputDirectory() {
   if (!outputDirectory) outputDirectory = path.join(app.getPath('documents'), 'PlumeCoreExports');
@@ -103,11 +145,21 @@ ipcMain.handle('game:select', async () => {
   if (result.canceled || !result.filePaths[0]) return null;
   const inspected = inspectHtmlFile(result.filePaths[0]);
   selectedGamePath = inspected.filePath;
-  return { name: inspected.name, size: inspected.size };
+  return { name: inspected.name, size: inspected.size, steam: inspected.steam };
 });
 ipcMain.handle('game:drop', async (_event, candidate) => {
   const inspected = inspectHtmlFile(candidate);
   selectedGamePath = inspected.filePath;
+  return { name: inspected.name, size: inspected.size, steam: inspected.steam };
+});
+ipcMain.handle('steam-dll:select', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '選擇 Steamworks SDK 的 steam_api64.dll', properties: ['openFile'],
+    filters: [{ name: 'Steamworks x64 DLL', extensions: ['dll'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const inspected = validateSteamDll(result.filePaths[0]);
+  selectedSteamDllPath = inspected.filePath;
   return { name: inspected.name, size: inspected.size };
 });
 ipcMain.handle('icon:select', async () => {
@@ -152,14 +204,22 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
   if (nodeCheck.error || nodeCheck.status !== 0) throw new Error('建置需要 Node.js 22 或更新版本。請先安裝 Node.js，再重新啟動 Builder。');
   const nodeVersion = String(nodeCheck.stdout || '').trim();
   const nodeMajor = Number((nodeVersion.match(/^v?(\d+)/) || [])[1] || 0);
-  if (nodeMajor < 22) throw new Error('目前 Node.js 版本為 ' + nodeVersion + '；Builder 需要 Node.js 22 或更新版本。');
+  const nodeMinor = Number((nodeVersion.match(/^v?\d+\.(\d+)/) || [])[1] || 0);
+  if (nodeMajor < 22 || (game.steam?.enabled && nodeMajor === 22 && nodeMinor < 18)) {
+    throw new Error('目前 Node.js 版本為 ' + nodeVersion + '；Steamworks 遊戲建置需要 Node.js 22.18 或更新版本。');
+  }
+  if (game.steam?.enabled) {
+    if (!game.steam.appId) throw new Error('此遊戲已選擇 Steamworks，但 App ID 尚未設定。請回到 Engine Suite → 網路多人填入有效 App ID 並重新匯出。');
+    if (!selectedSteamDllPath) throw new Error('此遊戲已啟用 Steamworks。請先選取 Steamworks SDK 的 steam_api64.dll。');
+    validateSteamDll(selectedSteamDllPath);
+  }
   let cliPath = resolveBuilderCli();
 
   buildRunning = true;
   const tempRoot = fs.mkdtempSync(path.join(app.getPath('temp'), 'PlumeCoreBuild-'));
   const stage = path.join(tempRoot, 'game-app');
   try {
-    log('PlumeCore Builder 0.1.1');
+    log('PlumeCore Builder 0.1.2');
     log('來源：' + game.name);
     log('輸出：' + output);
     log('格式：' + ({ portable: '單檔可攜 EXE', nsis: '安裝程式 Setup.exe', dir: '未封裝資料夾' })[target]);
@@ -187,8 +247,15 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
       productName: productName,
       appId: 'com.plumecore.games.' + packageSlug(productName),
       version: version, width: width, height: height,
-      fullscreen: !!options.fullscreen
+      fullscreen: !!options.fullscreen,
+      steam: game.steam?.enabled ? { enabled: true, appId: game.steam.appId } : { enabled: false, appId: 0 }
     };
+    if (game.steam?.enabled) {
+      fs.writeFileSync(path.join(stage, 'steam-main.cjs'), fs.readFileSync(path.join(__dirname, 'templates', 'steam-main.cjs'), 'utf8'), 'utf8');
+      fs.writeFileSync(path.join(stage, 'steam-preload.cjs'), fs.readFileSync(path.join(__dirname, 'templates', 'steam-preload.cjs'), 'utf8'), 'utf8');
+      fs.mkdirSync(path.join(stage, 'steam-native'), { recursive: true });
+      fs.copyFileSync(selectedSteamDllPath, path.join(stage, 'steam-native', 'steam_api64.dll'));
+    }
     fs.writeFileSync(path.join(stage, 'game-settings.json'), JSON.stringify(settings, null, 2), 'utf8');
     let iconSetting = {};
     if (selectedIconPath && fs.existsSync(selectedIconPath)) {
@@ -200,11 +267,16 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
       name: 'plumecore-' + packageSlug(productName), version: version,
       description: 'A game exported from PlumeCore', main: 'main.cjs',
       devDependencies: { electron: ELECTRON_VERSION },
+      ...(game.steam?.enabled ? { dependencies: { '@node-3d/steam-api': '0.4.2' } } : {}),
       build: {
         appId: settings.appId, productName: productName,
         directories: { output: output },
-        files: ['main.cjs', 'game-settings.json', 'game/**/*', 'resources/**/*'],
+        files: ['main.cjs', 'game-settings.json', 'game/**/*', 'resources/**/*'].concat(game.steam?.enabled ? ['steam-main.cjs', 'steam-preload.cjs'] : []),
         asar: true,
+        ...(game.steam?.enabled ? {
+          asarUnpack: ['node_modules/@node-3d/**/*'],
+          extraFiles: [{ from: 'steam-native/steam_api64.dll', to: 'steam_api64.dll' }]
+        } : {}),
         win: Object.assign({ target: winTarget }, iconSetting),
         nsis: { oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, createStartMenuShortcut: true }
       }

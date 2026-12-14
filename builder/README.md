@@ -31,7 +31,7 @@ PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽�
 當 Engine Suite「網路多人」選擇 Steamworks，匯出的 Windows HTML 會攜帶 Steam App ID。Builder 偵測到 Steam 設定後會顯示原生封裝區：
 
 1. 從 Valve Steamworks SDK 的 `redistributable_bin\win64\steam_api64.dll` 選取 64 位元 DLL。Builder 會檢查 PE 標頭必須為 AMD64；PlumeCore 不代下載 Valve SDK。
-2. Steam 遊戲建置需要 Node.js 22.18 或更新版本；Builder 會安裝 `@node-3d/steam-api` 原生 Node.js 綁定，並將原生模組解包，將 `steam_api64.dll` 放在遊戲 EXE 旁。
+2. Steam 遊戲建置需要 Node.js 22.18 或更新版本；Builder 會安裝 `@node-3d/steam-api` 原生 Node.js 綁定，並將原生模組解包，將 `steam_api64.dll` 放在遊戲 EXE 旁。 此綁定使用 Node-API，官方套件提供預編譯原生二進位檔，支援 Electron 所使用的 Node-API ABI；Builder 不需自行編譯 Valve SDK。
 3. Steamworks 在 Electron 主程序初始化，Renderer 只能透過受控 Preload IPC 使用有限 API。遊戲視窗保持 `contextIsolation`、`sandbox`、`webSecurity`，並關閉 Node.js integration。
 4. 玩家需要安裝並執行 Steam 用戶端。正式遊戲必須使用自己的 Steamworks App ID；App ID 480 是 Valve Spacewar 測試應用，不可作為正式遊戲 ID。
 

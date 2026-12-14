@@ -67,7 +67,7 @@
 
   function componentEntries() {
     const registry = global.PlumeComponentRegistry || {};
-    const items = Object.entries(registry).map(([type, def]) => ({
+    const items = Object.entries(registry).filter(([type]) => type !== 'audio').map(([type, def]) => ({
       type, label: def.label || type, category: def.category || '其他', icon: type === 'key_trigger' ? '⌨' : '◇',
       description: type === 'key_trigger' ? '指定按鍵觸發父節點效果，優先於父節點原有按鍵' : `${def.category || '其他'}組件`
     }));

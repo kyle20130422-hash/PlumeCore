@@ -219,7 +219,7 @@
         if (event?.target) event.target.value = '';
         if (!file) return;
         const validAudio = String(file.type || '').toLowerCase().startsWith('audio/')
-          || /\\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(String(file.name || ''));
+          || /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(String(file.name || ''));
         if (!validAudio) {
           if (typeof global.alert === 'function') global.alert('請選擇支援的音訊檔案。');
           return;

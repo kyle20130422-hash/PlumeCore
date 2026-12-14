@@ -1344,11 +1344,19 @@
     return '<h2>網路多人系統</h2>' +
       '<p>這是遊戲開發者的連線設定與測試工具。PlumeCore 不代管各款遊戲的多人伺服器；開發者可將伺服器範本部署到自己的主機。伺服器位址設定好後，玩家只需要遊戲提供的房間連線碼，不必安裝 Node.js。</p>' +
       '<div class="pc-network-grid">' +
-        '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
-        '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +
+        '<label>連線方式<select id="pc-network-provider"><option value="colyseus"' + (settings.provider === 'colyseus' ? ' selected' : '') + '>Colyseus 自架伺服器</option><option value="supabase"' + (settings.provider === 'supabase' ? ' selected' : '') + '>Supabase Realtime</option></select></label>' +
+        (settings.provider === 'supabase'
+          ? '<label>Supabase Project URL<input id="pc-network-supabase-url" type="url" value="' + esc(settings.supabaseUrl) + '" placeholder="https://your-project.supabase.co"></label>' +
+            '<label>Supabase Publishable Key<input id="pc-network-supabase-key" type="password" value="' + esc(settings.supabaseKey) + '" autocomplete="off" placeholder="sb_publishable_..."></label>' +
+            '<label>快速配對頻道名稱<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>'
+          : '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
+            '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>') +
         '<label>玩家名稱<input id="pc-network-player" type="text" value="' + esc(settings.playerName) + '" maxlength="24"></label>' +
         '<label>房間連線碼（建立房間後分享）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="輸入其他玩家分享的連線碼"></label>' +
       '</div>' +
+      (settings.provider === 'supabase'
+        ? '<div class="pc-note">Supabase 模式使用 Broadcast 傳位置／事件、Presence 維護線上玩家清單。房間代碼會成為公開頻道名稱，請只分享給預期玩家；持有 Project Publishable Key 與房間代碼的人都可能加入。不可填入 Secret Key 或 Service Role Key。</div>'
+        : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。</div>') +
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
       '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label>' +
       '<label><input id="pc-network-lobby" type="checkbox" ' + (settings.showLobbyUI ? 'checked' : '') + '> 遊戲內顯示標準多人連線面板</label></div>' +
@@ -1366,10 +1374,14 @@
         '<small>房間連線碼：' + esc(status.roomId || '—') + '　｜　Session：' + esc(status.sessionId || '—') + '　｜　玩家數：' + Number(status.players || 0) + '</small>' +
         (status.error ? '<small>錯誤：' + esc(status.error) + '</small>' : '') +
       '</div>' +
-      '<div class="pc-note">開發者部署：下載或複製專案中的 <code>network-server/</code> 資料夾到自己的伺服器主機，Windows 可執行「啟動多人伺服器.bat」。第一次啟動會安裝依賴，之後伺服器保持運作即可；不需要為每一位玩家各開一台伺服器。</div>' +
-      '<div class="pc-note" style="margin-top:8px">連線碼說明：建立房間後，伺服器會產生房間 ID，這才是要分享給玩家的連線碼。玩家端遊戲應預先設定伺服器位址，再讓玩家輸入房間 ID。若使用自動配對，則需確保玩家使用相同的伺服器位址與房間類型。</div>' +
-      '<div class="pc-note" style="margin-top:8px">技術限制：GitHub Pages 只能託管靜態遊戲，不能執行 Node.js 房間伺服器；公開 HTTPS 遊戲需使用可連線的 HTTPS/WSS 伺服器。此版本同步 2D Player 位置與網路事件，尚未提供伺服器權威物理、反作弊、帳號驗證或 3D 同步。</div>' +
-      '<div class="pc-suite-row"><a href="https://docs.colyseus.io/" target="_blank" rel="noopener">Colyseus 官方文件</a><a href="../network-server/README.md" target="_blank" rel="noopener">開發者伺服器部署說明</a></div>';
+      (settings.provider === 'supabase'
+        ? '<div class="pc-note">Supabase Realtime 目前使用公開 Broadcast／Presence 頻道，不需要建立遊戲資料表或 Node.js 伺服器。建立房間會產生隨機連線碼；快速配對則所有使用相同 Project、頻道名稱的玩家會進入同一個公共房間。</div>' +
+          '<div class="pc-note" style="margin-top:8px">安全提醒：目前 Supabase 版是公開頻道模式，房間代碼就是加入憑證；不要用於保存機密資料或競技遊戲的權威判定。正式版本可再加入 Supabase Auth、Private Channel 與 realtime.messages RLS 授權。</div>' +
+          '<div class="pc-suite-row"><a href="https://supabase.com/docs/guides/realtime/broadcast" target="_blank" rel="noopener">Supabase Broadcast 文件</a><a href="https://supabase.com/docs/guides/realtime/presence" target="_blank" rel="noopener">Supabase Presence 文件</a></div>'
+        : '<div class="pc-note">開發者部署：下載或複製專案中的 <code>network-server/</code> 資料夾到自己的伺服器主機，Windows 可執行「啟動多人伺服器.bat」。第一次啟動會安裝依賴，之後伺服器保持運作即可；不需要為每一位玩家各開一台伺服器。</div>' +
+          '<div class="pc-note" style="margin-top:8px">連線碼說明：建立房間後，伺服器會產生房間 ID，這才是要分享給玩家的連線碼。玩家端遊戲應預先設定伺服器位址，再讓玩家輸入房間 ID。若使用自動配對，則需確保玩家使用相同的伺服器位址與房間類型。</div>' +
+          '<div class="pc-note" style="margin-top:8px">技術限制：GitHub Pages 不能執行 Node.js 房間伺服器；公開 HTTPS 遊戲需使用可連線的 HTTPS/WSS 伺服器。此版本同步 2D Player 位置與網路事件，尚未提供伺服器權威物理、反作弊、帳號驗證或 3D 同步。</div>' +
+          '<div class="pc-suite-row"><a href="https://docs.colyseus.io/" target="_blank" rel="noopener">Colyseus 官方文件</a><a href="../network-server/README.md" target="_blank" rel="noopener">開發者伺服器部署說明</a></div>');
   }
 
   function renderWorldStreamingTab() {
@@ -1952,7 +1964,10 @@
       if (!network) { alert('多人連線模組尚未載入。'); return; }
       try {
         network.updateSettings({
+          provider: state.ui.root.querySelector('#pc-network-provider')?.value,
           serverUrl: state.ui.root.querySelector('#pc-network-server')?.value,
+          supabaseUrl: state.ui.root.querySelector('#pc-network-supabase-url')?.value,
+          supabaseKey: state.ui.root.querySelector('#pc-network-supabase-key')?.value,
           roomName: state.ui.root.querySelector('#pc-network-room')?.value,
           playerName: state.ui.root.querySelector('#pc-network-player')?.value,
           enabled: !!state.ui.root.querySelector('#pc-network-enabled')?.checked,
@@ -1975,6 +1990,11 @@
   }
 
   function handleUIChange(event) {
+    if (event.target.id === 'pc-network-provider') {
+      try { global.PlumeNetwork?.updateSettings?.({ provider: event.target.value }); renderTab(); }
+      catch (error) { alert('切換多人連線方式失敗：' + error.message); }
+      return;
+    }
     if (event.target.id && event.target.id.startsWith('pc-world-')) {
       applyWorldStreamingSettings();
       return;

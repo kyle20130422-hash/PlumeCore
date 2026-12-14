@@ -1,4 +1,4 @@
-PlumeCore2D 12.6.4
+PlumeCore2D 12.6.5
 網路多人第一階段：Engine Suite 新增「網路多人」，採 Colyseus 0.18.12 伺服器與 @colyseus/sdk 0.18.10 瀏覽器客戶端；支援伺服器位址、房間類型、建立／配對／指定 ID 加入／離開、玩家名稱、Play 自動連線、2D Player 位置同步、玩家加入離開及自訂事件。專案 JSON 保存多人連線設定，HTML／ZIP 匯出包含客戶端橋接模組。
 多人同步限制：目前為 2D 位置中繼，客戶端回報座標、伺服器做範圍驗證並維護房間狀態；尚無伺服器權威移動／碰撞、帳號驗證、反作弊、預測回滾、配對大廳或 3D 同步。伺服器需獨立部署，GitHub Pages 不會執行 Node.js 伺服器。
 外部工具中心：編輯器頂端新增可搜尋分類工具庫，提供官方網站、素材匯入捷徑及每種交換格式的能力限制；圖片／音訊／字型直達 Engine Suite 資源庫，3D 工作區可匯入 OBJ 網格。
@@ -35,4 +35,4 @@ isTrigger 感應碰撞：標記為 isTrigger 的碰撞組件會執行重疊偵�
 遊戲內標準多人連線 UI：在 Engine Suite 勾選「遊戲內顯示標準多人連線面板」後，Play 與匯出遊戲會出現可建立房間、輸入／複製連線碼、快速配對、查看玩家數與離開房間的面板；玩家名稱可於遊戲中設定。此功能預設關閉，舊專案不改變畫面。
 
 多傳輸後端：網路多人支援 Colyseus 自架伺服器與 Supabase Realtime；Supabase Broadcast 同步 2D Player 位置／事件，Presence 顯示在線玩家，支援公開或私人頻道、建立隨機房間碼、指定連線碼加入及快速配對。私人頻道使用 Supabase Auth 匿名 Session、private Realtime Channel 與 realtime.messages RLS 範本；房間碼仍是 bearer token，RLS 範本目前只限制 plume:game:* topic，尚非逐房間成員 ACL。位置同步最高 5 Hz，不提供權威規則或反作弊。
-音效組件直接上傳：Inspector 支援 MP3／WAV／OGG／M4A／AAC／FLAC／OPUS，單檔上限 20 MB；可試播、停止及移除，音訊以 Data URL 保存於組件並隨專案／遊戲匯出，既有資源庫流程保留。
+外觀組件附加音效：外觀 Inspector 直接接受 MP3／WAV／OGG／M4A／AAC／FLAC／OPUS，單檔上限 20 MB；獨立保存 audioData／audioName，不修改視覺 srcData／srcType，支援試播、Play 自動播放、循環與音量；資源庫音訊直接附加到外觀。舊版獨立 audio 組件隱藏新增入口，但保留既有專案播放相容性。瀏覽器 ZIP 將音檔外置到 assets/audio/。

@@ -23,6 +23,7 @@
   const remotePlayers = new Map();
   let lobbyRoot = null;
   let lobbyStyle = null;
+  let runtimePlayerName = '';
 
   function clamp(value, min, max, fallback) {
     const number = Number(value);
@@ -232,7 +233,7 @@
   function connectOptions() {
     const player = getLocalPlayer();
     return {
-      name: settings.playerName,
+      name: runtimePlayerName || settings.playerName,
       color: safeColor(player?.color || '#47c7a4')
     };
   }
@@ -429,7 +430,7 @@
 
   function applyLobbyPlayerName() {
     const input = lobbyRoot?.querySelector('[data-plume-player-name]');
-    if (input) settings = normalizeSettings(Object.assign({}, settings, { playerName: input.value }));
+    if (input) runtimePlayerName = normalizeSettings({ playerName: input.value }).playerName;
   }
 
   function joinFromLobby() {
@@ -509,6 +510,7 @@
     },
     onPlayStop() {
       if (lobbyRoot) lobbyRoot.hidden = true;
+      runtimePlayerName = '';
       if (room) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
     }
   });

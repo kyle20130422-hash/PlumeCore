@@ -40,7 +40,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 
 選取場景中的「外觀組件」，在 Inspector 的「附加音效」區上傳 MP3、WAV、OGG、M4A、AAC、FLAC 或 OPUS（單檔最多 20 MB）。音檔存於獨立的 `audioData`／`audioName` 欄位，可試播、停止、移除，並設定 Play 自動播放、循環及音量；不會改動外觀的 `srcData`、`srcType`、圖片／影片預覽或顏色替換。原本圖片／影片上傳按鈕也接受音檔，會自動分流到附加音效，不會覆蓋外觀。資源庫的音訊指定會直接附加到外觀組件；獨立「音效組件」已從新增選單隱藏，舊專案中的既有節點仍保留播放相容性。瀏覽器 ZIP 會將附加音檔封裝到 `assets/audio/`。
 
-## 網路多人連線（PlumeCore2D 12.6.5）
+## 網路多人連線（PlumeCore2D 12.6.6）
 
 Engine Suite「網路多人」提供伺服器位址、房間類型、玩家名稱、建立房間與使用房間連線碼加入。請注意：`roomName` 是伺服器註冊的房間類型；房主建立房間後回傳的 `roomId` 才是玩家要分享的連線碼。專案設定會保存伺服器位址與房間類型，HTML／ZIP 匯出包含客戶端模組。
 
@@ -60,9 +60,15 @@ npm start
 
 開發者把自己的伺服器位址預先設定在遊戲中；房主建立房間後，遊戲取得 `PlumeNetwork.getStatus().roomId` 並顯示／分享給其他玩家。加入者輸入該代碼，再呼叫 `PlumeNetwork.joinById(code)`。玩家不需要安裝 Node.js 或自行啟動伺服器。若使用自動配對，玩家必須使用相同伺服器位址及房間類型。
 
+### Steamworks（Windows x64 桌面版）
+
+Engine Suite「連線方式」可選擇 Steamworks，設定自己的 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與最大玩家數。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.2 載入，選取 Valve Steamworks SDK 的 `redistributable_bin\win64\steam_api64.dll`；Builder 會檢查 PE 架構並封裝原生模組。遊戲透過 Steam Lobby 建立／搜尋／加入房間，並開啟 Steam Overlay 邀請好友；玩家位置與自訂事件使用 Steam P2P Messages 傳送。Steam 用戶端必須正在執行，開發者需使用有效的 Steamworks App ID。App ID 480 是 Valve Spacewar 測試 App，不是正式遊戲 ID。
+
+Steamworks 只適用於 Builder 封裝的 Windows x64 EXE；瀏覽器預覽、HTML 與 ZIP 不載入 Steam 原生 DLL，Colyseus 與 Supabase 仍可用於網頁／一般桌面遊戲。Steam P2P 目前是客戶端同步，不是權威遊戲伺服器或反作弊系統；正式發布前仍需以真實 App ID 和多個 Steam 帳戶測試。
+
 ### 目前範圍與安全限制
 
-Colyseus 範本同步房間玩家加入／離開及 2D Player 座標，遠端玩家以臨時矩形物件顯示；客戶端回報座標，伺服器只做數值範圍驗證並同步房間狀態，並非伺服器權威移動／碰撞或防作弊系統。Supabase 私人頻道可提供匿名 Auth 身分與 topic 範圍 RLS，但不等於一般帳號登入，也沒有逐房間成員名單。兩種後端都尚未提供伺服器權威遊戲規則、反作弊、預測／回滾、延遲補償或 3D 同步。
+Colyseus 範本同步房間玩家加入／離開及 2D Player 座標，遠端玩家以臨時矩形物件顯示；客戶端回報座標，伺服器只做數值範圍驗證並同步房間狀態，並非伺服器權威移動／碰撞或防作弊系統。Supabase 私人頻道可提供匿名 Auth 身分與 topic 範圍 RLS，但不等於一般帳號登入，也沒有逐房間成員名單。這些傳輸尚未提供伺服器權威遊戲規則、反作弊、預測／回滾、延遲補償或 3D 同步。
 
 自訂事件 API：`PlumeNetwork.sendEvent(name, data)`；接收端可用 `PlumeEvents.on(name, handler)` 訂閱。事件名稱限定 1～64 個英數字與 `_ . : -`，JSON 資料上限 8 KB。
 

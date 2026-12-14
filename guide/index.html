@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.6.5 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.6.6 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,10 +69,10 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.6.5</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.6.6</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
-<tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
+<tr><td>PlumeCore Builder</td><td>0.1.2</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
 
@@ -414,6 +414,10 @@ npm start</pre>
 <h3>目前技術限制</h3>
 <ul><li>只有 2D Player 座標、房間加入／離開及一般訊息；3D 同步尚未接入。</li><li>位置由客戶端回報，伺服器只做座標範圍驗證、維護並同步房間狀態；目前不是伺服器權威移動、碰撞或戰鬥規則。</li><li>沒有帳號驗證、反作弊、房間密碼、配對大廳、預測／回滾、延遲補償或斷線重連流程。</li><li>獨立匯出遊戲會包含網路客戶端橋接程式，但不會把 Node.js 伺服器打包進 HTML／ZIP；SDK 會在連線時從 unpkg CDN 載入。</li><li>PlumeCore 不提供中央代管伺服器；開發者需維護自己部署的伺服器主機。伺服器主機必須持續運作，玩家才能連線。</li></ul>
 <p>伺服器資料夾及部署說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/tree/main/network-server">network-server</a>。</p>
+
+<h3>Steamworks（Windows x64）</h3>
+<p>Engine Suite「網路多人」可選擇 Steamworks，設定 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與玩家上限。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.2，選取 Valve Steamworks SDK 的 <code>redistributable_bin\win64\steam_api64.dll</code>；Builder 會檢查 DLL 為 Windows x64 PE，並在封裝時附上原生模組。遊戲支援 Steam Lobby 建立／搜尋／加入、Steam Overlay 邀請好友、玩家清單、2D Player 位置同步與自訂事件。Steam 用戶端必須執行，開發者須使用自己的 Steamworks App ID；App ID 480 是 Spacewar 測試 App，不應用作正式遊戲。</p>
+<p>Steamworks 只在 PlumeCore Builder 封裝的 Windows x64 EXE 中載入。瀏覽器預覽、HTML 與 ZIP 不使用 Steam 原生 DLL；Colyseus 與 Supabase 仍是可選連線方式。Steam P2P 是客戶端間傳輸，並非權威伺服器或反作弊。</p>
 </section>
 
 <section class="doc" id="troubleshooting">

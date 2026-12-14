@@ -295,7 +295,10 @@
         const assetRow = key === 'data' && parent && (parent.id || parent.type || parent.mime);
         const binaryAsset = assetRow && !/^text\//i.test(decoded.mime);
         if (!media && !binaryAsset && !mediaKey.test(String(key || ''))) return value;
-        return register(value, parent || {}, decoded);
+        const metadata = key === 'audioData' && parent
+          ? Object.assign({}, parent, { name: parent.audioName || parent.name || 'appearance-audio' })
+          : (parent || {});
+        return register(value, metadata, decoded);
       }
       if (Array.isArray(value)) return value.map(item => visit(item, '', null, insideCode));
       if (value && typeof value === 'object') {

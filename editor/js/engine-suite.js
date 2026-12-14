@@ -1342,7 +1342,7 @@
     const status = network.getStatus();
     const esc = escapeHtml;
     return '<h2>網路多人系統</h2>' +
-      '<p>使用 Colyseus 房間管理與伺服器權威狀態同步。先啟動專案內的 network-server，再設定伺服器網址。此階段提供 2D Player 位置同步、玩家加入／離開與自訂網路事件。</p>' +
+      '<p>使用 Colyseus 房間管理與伺服器維護的同步狀態。先啟動專案內的 network-server，再設定伺服器網址。此階段提供 2D Player 位置同步、玩家加入／離開與自訂網路事件。</p>' +
       '<div class="pc-network-grid">' +
         '<label>伺服器位址<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
         '<label>房間類型<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +

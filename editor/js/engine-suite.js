@@ -1352,7 +1352,7 @@
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
       '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label>' +
       '<label><input id="pc-network-lobby" type="checkbox" ' + (settings.showLobbyUI ? 'checked' : '') + '> 遊戲內顯示標準多人連線面板</label></div>' +
-      '<div class="pc-note">啟用後，Play／匯出遊戲會顯示建立房間、複製連線碼、輸入連線碼加入、玩家數與離開房間等介面。預設關閉，不影響既有遊戲畫面。</div>' +
+      '<div class="pc-note">啟用後，Play／匯出遊戲會顯示建立房間、複製連線碼、輸入連線碼加入、玩家數與離開房間等介面。需同時勾選「啟用此專案的多人連線」。預設關閉，不影響既有遊戲畫面。</div>' +
       '<div class="pc-network-actions">' +
         '<button class="pc-action primary" data-action="network-connect">快速配對／加入或建立</button>' +
         '<button class="pc-action" data-action="network-create">建立房間並產生連線碼</button>' +

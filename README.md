@@ -1,13 +1,13 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.1 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.2 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.6.1 及 PlumeCore3D 0.4.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.6.2 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -36,7 +36,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - 像素動畫工具需先輸出 PNG；精靈影格切格與外部動畫專案格式尚未原生匯入。Material Maker 貼圖目前先作為一般圖片素材，尚未直接綁定 3D 模型 UV／PBR 材質。
 - 外部工具不會自動取得或上傳 PlumeCore 專案內容；所有網站連結都由使用者自行開啟。
 
-## 網路多人連線（PlumeCore2D 12.6.1）
+## 網路多人連線（PlumeCore2D 12.6.2）
 
 Engine Suite「網路多人」提供伺服器位址、房間類型、玩家名稱、建立房間與使用房間連線碼加入。請注意：`roomName` 是伺服器註冊的房間類型；房主建立房間後回傳的 `roomId` 才是玩家要分享的連線碼。專案設定會保存伺服器位址與房間類型，HTML／ZIP 匯出包含客戶端模組。
 
@@ -62,7 +62,7 @@ npm start
 
 自訂事件 API：`PlumeNetwork.sendEvent(name, data)`；接收端可用 `PlumeEvents.on(name, handler)` 訂閱。事件名稱限定 1～64 個英數字與 `_ . : -`，JSON 資料上限 8 KB。
 
-完整伺服器操作見 [network-server/README.md](network-server/README.md)。
+完整伺服器操作見 [network-server/README.md](network-server/README.md)。Engine Suite 可選擇啟用遊戲內標準多人連線面板，讓玩家建立房間、分享連線碼或輸入代碼加入；此功能預設關閉。
 
 ## 瀏覽器編輯器
 

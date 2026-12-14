@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.6.0 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.6.1 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.6.0</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.6.1</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -389,20 +389,22 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="multiplayer">
-<h2>17. 網路多人連線（第一階段）</h2>
-<p>在 2D 編輯器開啟「引擎工作區」→「網路多人」。本功能使用 Colyseus 0.18.12 伺服器及 @colyseus/sdk 0.18.10 瀏覽器客戶端，提供房間建立／配對／指定 ID 加入、離開、玩家清單、2D Player 位置同步與自訂網路事件。</p>
-<h3>啟動伺服器</h3>
-<p>多人伺服器不在 GitHub Pages 執行。需在 Node.js 20+ 環境中獨立啟動 <code>network-server/</code>：</p>
+<h2>17. 網路多人連線（開發者自架）</h2>
+<p>在 2D 編輯器開啟「引擎工作區」→「網路多人」。本功能使用 Colyseus 0.18.12 伺服器及 @colyseus/sdk 0.18.10 瀏覽器客戶端，提供房間建立／配對／指定連線碼加入、離開、玩家清單、2D Player 位置同步與自訂網路事件。PlumeCore 不代管每款遊戲的房間伺服器；遊戲開發者可自行部署伺服器範本。</p>
+<h3>開發者部署伺服器</h3>
+<p>將 <code>network-server/</code> 複製到自己的 Windows 主機、VPS 或 Node.js 主機。Windows 需要 Node.js 20+，第一次執行「安裝伺服器依賴.bat」，之後執行「啟動多人伺服器.bat」；終端機方式如下：</p>
 <pre>cd network-server
 npm install
 npm start</pre>
-<p>預設伺服器位址為 <code>http://localhost:2567</code>。回到引擎工作區，在「伺服器位址」填入該位址；同一台電腦測試可使用 localhost，其他裝置請填伺服器主機的區域網路 IP。公開 HTTPS 網站應使用 HTTPS/WSS 伺服器位址，並確保伺服器及代理允許 WebSocket 連線。</p>
+<p>設定檔為 <code>network-server/server.config.json</code>，預設伺服器位址 <code>http://localhost:2567</code>、房間類型 <code>plume_room</code>。可以更改 <code>port</code> 與 <code>roomType</code>；房間類型必須和編輯器的「房間類型」一致。公開遊戲需部署到可被玩家連線的主機，並允許 WebSocket；HTTPS 遊戲應使用 HTTPS/WSS 位址。GitHub Pages 只託管靜態檔案，不會執行 Node.js 伺服器。</p>
+<h3>房間類型與玩家連線碼</h3>
+<p><code>roomName</code> 是伺服器註冊的房間類型，不是分享碼。房主呼叫 <code>PlumeNetwork.createRoom()</code> 建立房間後，以 <code>PlumeNetwork.getStatus().roomId</code> 取得伺服器產生的房間連線碼；其他玩家在遊戲內輸入後呼叫 <code>PlumeNetwork.joinById(code)</code>。開發者可預先把伺服器位址寫入遊戲，因此玩家端不需要安裝 Node.js 或啟動伺服器，只需要輸入房間連線碼。使用自動配對則需確保玩家使用相同伺服器位址與房間類型。</p>
 <h3>兩個玩家測試</h3>
-<ol><li>準備一個專案，場景中至少有一個矩形主物件的「物件定義」設為 Player。</li><li>開啟兩個該專案的瀏覽器分頁，兩邊都在「網路多人」填相同伺服器位址與房間類型，設定不同玩家名稱。</li><li>按「自動配對／加入或建立」，或勾選「Play 時自動連線」後按 Play。兩個分頁都應出現在同一房間。</li><li>移動 Player，另一個分頁會看到對方的臨時矩形玩家；停止 Play 會離開房間。</li></ol>
+<ol><li>準備一個專案，場景中至少有一個矩形主物件的「物件定義」設為 Player。</li><li>把 <code>network-server/</code> 部署到開發者自己的主機並啟動，設定編輯器的伺服器位址與房間類型。</li><li>建立房間並複製房間連線碼；另一個遊戲客戶端使用相同伺服器位址，輸入連線碼後加入。</li><li>移動 Player，另一個客戶端會看到對方的臨時矩形玩家；停止 Play 會離開房間。</li></ol>
 <h3>自訂網路事件</h3>
 <p>遊戲腳本可呼叫 <code>PlumeNetwork.sendEvent('door.open', { id: 'gate-1' })</code> 傳送事件；其他客戶端以 <code>PlumeEvents.on('door.open', handler)</code> 接收。事件名稱限 1～64 個英數字及 <code>_ . : -</code>，JSON 資料上限 8 KB。通用 <code>NetworkEvent</code> 事件也會提供 <code>{name, data, from}</code>。</p>
 <h3>目前技術限制</h3>
-<ul><li>只有 2D Player 座標、房間加入／離開及一般訊息；3D 同步尚未接入。</li><li>位置由客戶端回報，伺服器只做座標範圍驗證、維護並同步房間狀態；目前不是伺服器權威移動、碰撞或戰鬥規則。</li><li>沒有帳號驗證、反作弊、房間密碼、配對大廳、預測／回滾、延遲補償或斷線重連流程。</li><li>獨立匯出遊戲會包含網路客戶端橋接程式，但不會把 Node.js 伺服器打包進 HTML／ZIP；SDK 會在連線時從 unpkg CDN 載入。</li><li>GitHub Pages 只提供靜態網站，不會替專案啟動多人伺服器。正式競技遊戲不可信任客戶端送來的座標。</li></ul>
+<ul><li>只有 2D Player 座標、房間加入／離開及一般訊息；3D 同步尚未接入。</li><li>位置由客戶端回報，伺服器只做座標範圍驗證、維護並同步房間狀態；目前不是伺服器權威移動、碰撞或戰鬥規則。</li><li>沒有帳號驗證、反作弊、房間密碼、配對大廳、預測／回滾、延遲補償或斷線重連流程。</li><li>獨立匯出遊戲會包含網路客戶端橋接程式，但不會把 Node.js 伺服器打包進 HTML／ZIP；SDK 會在連線時從 unpkg CDN 載入。</li><li>PlumeCore 不提供中央代管伺服器；開發者需維護自己部署的伺服器主機。伺服器主機必須持續運作，玩家才能連線。</li></ul>
 <p>伺服器資料夾及部署說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/tree/main/network-server">network-server</a>。</p>
 </section>
 
@@ -422,7 +424,7 @@ npm start</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.54 · 2D Engine 12.6.0 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.56 · 2D Engine 12.6.1 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

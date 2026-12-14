@@ -32,6 +32,8 @@ assert.ok(platform.includes("'js/collision-filter-system.js'"), 'Standalone expo
 assert.ok(worker.includes('"editor/js/collision-filter-system.js"'), 'Service worker must precache the collision filter module.');
 assert.ok(html.includes('js/collision-filter-system.js') && html.indexOf('js/collision-filter-system.js') < html.indexOf('js/component-system.js'), 'Collision filter must load before component inspector initialization.');
 assert.ok(platform.includes("'js/multiplayer-network.js'"), 'Standalone exports must include the multiplayer network bridge.');
+assert.ok(read('js/multiplayer-network.js').includes("const SUPABASE_SDK_VERSION = '2.120.0'"), 'Multiplayer bridge must pin the verified Supabase JS SDK version.');
+assert.ok(read('js/multiplayer-network.js').includes("type: 'broadcast'") && read('js/multiplayer-network.js').includes("channel.on('presence'"), 'Supabase transport must use Realtime Broadcast and Presence.');
 assert.ok(platform.includes("'js/contact-event-system.js'"), 'Standalone exports must include the shared contact event system before core.js.');
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');

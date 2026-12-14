@@ -1,16 +1,17 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.5.14 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.0 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.5.14 及 PlumeCore3D 0.4.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.6.0 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
+- `network-server/README.md`：Colyseus 多人伺服器範本啟動、區域網路與部署說明。
 - `hub/README.md`：Google OAuth 與雲端同步設定。
 
 ## 網站搜尋與說明文件
@@ -35,6 +36,31 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - 像素動畫工具需先輸出 PNG；精靈影格切格與外部動畫專案格式尚未原生匯入。Material Maker 貼圖目前先作為一般圖片素材，尚未直接綁定 3D 模型 UV／PBR 材質。
 - 外部工具不會自動取得或上傳 PlumeCore 專案內容；所有網站連結都由使用者自行開啟。
 
+## 網路多人連線（PlumeCore2D 12.6.0）
+
+Engine Suite「網路多人」頁面已接入 Colyseus。可設定伺服器 URL、房間類型與玩家名稱，建立／自動配對／以房間 ID 加入／離開；專案設定會寫入 JSON，HTML／ZIP 匯出包含客戶端模組。勾選 Play 自動連線後，編輯器 Play 會自動加入房間，Stop 會離開。
+
+### 本機伺服器快速啟動
+
+需要 Node.js 20+。在終端機執行：
+
+```powershell
+cd network-server
+npm install
+npm start
+```
+
+伺服器預設監聽 `2567` 埠。在引擎工作區「網路多人」將伺服器位址設為 `http://localhost:2567`。建立同一專案的兩個瀏覽器分頁，讓兩邊的場景都有物件定義為 Player 的主物件，兩邊都按 Play 並加入同一房間，即可查看彼此的遠端矩形玩家。
+
+其他電腦需填入伺服器主機的區域網路 IP；公開 HTTPS 網站需使用支援 WebSocket 的 HTTPS/WSS 伺服器。GitHub Pages 僅託管靜態檔案，不能執行 Node.js 多人伺服器；請將 `network-server/` 獨立部署到 Node.js 主機。客戶端 SDK `@colyseus/sdk@0.18.10` 會在連線時從 unpkg CDN 載入，因此遊戲用戶端亦需能存取該 CDN。
+
+### 目前範圍與安全限制
+
+第一階段同步房間玩家加入／離開及 2D Player 座標，遠端玩家以臨時矩形物件顯示；臨時玩家不會寫回場景 JSON。位置由客戶端回報，伺服器只做數值範圍驗證並同步房間狀態。這**不是**伺服器權威移動／碰撞或防作弊系統。帳號驗證、房間密碼、伺服器端遊戲規則、預測／回滾、配對大廳、語音與 3D 同步尚未接入。正式競技遊戲不可把客戶端座標視為可信資料。
+
+自訂事件 API：`PlumeNetwork.sendEvent(name, data)`；接收端可用 `PlumeEvents.on(name, handler)` 訂閱。事件名稱限定 1～64 個英數字與 `_ . : -`，JSON 資料上限 8 KB。
+
+完整伺服器操作見 [network-server/README.md](network-server/README.md)。
 ## 瀏覽器編輯器
 
 - v12.5.6 碰撞／粒子修正：爆發模式改用逐一碰撞物的接觸進入事件；角色貼著地板時撞上另一面牆仍會觸發。Sweep-and-Prune 廣相位改用實際 SAT 多邊形 AABB，不再因自訂／細部碰撞形狀超出父物件矩形而漏掉碰撞配對。

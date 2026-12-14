@@ -15,7 +15,7 @@ let fakeSteamLobbyId = '';
 const fakePlumeSteam = {
   async getStatus() { return { connected: !!fakeSteamLobbyId, lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
   async createLobby(options) { steamSent.push({ action: 'create', options }); fakeSteamLobbyId = '76561198000000003'; return { lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
-  async joinLobby(id) { steamSent.push({ action: 'join', id }); fakeSteamLobbyId = String(id); return { lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
+  async joinLobby(id, options) { steamSent.push({ action: 'join', id, options }); fakeSteamLobbyId = String(id); return { lobbyId: fakeSteamLobbyId, steamId: '76561198000000002', members: [{ id: '76561198000000002', name: 'Steam Test' }] }; },
   async listLobbies(options) { steamSent.push({ action: 'list', options }); return []; },
   async leaveLobby() { steamSent.push({ action: 'leave' }); fakeSteamLobbyId = ''; return { connected: false }; },
   async openInviteDialog() { steamSent.push({ action: 'invite' }); return true; },
@@ -185,6 +185,11 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   await network.leave();
   assert.equal(steamSent.at(-1).action, 'leave');
   assert.equal(network.getStatus().connected, false);
+  const joinedSteamRoom = await network.joinById('76561198000000004');
+  assert.equal(joinedSteamRoom.lobbyId, '76561198000000004');
+  assert.equal(steamSent.at(-1).action, 'join');
+  assert.equal(steamSent.at(-1).options.playerName, network.getSettings().playerName);
+  await network.leave();
 
   const privateSql = fs.readFileSync(path.join(__dirname, '../../network-server/supabase-private-realtime.sql'), 'utf8');
   assert.ok(privateSql.includes('on realtime.messages') && privateSql.includes('realtime.topic()') && privateSql.includes("('broadcast', 'presence')"), 'The private channel SQL template must use topic-scoped Broadcast and Presence policies.');

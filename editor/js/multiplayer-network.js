@@ -1,8 +1,8 @@
 /* PlumeCore Multiplayer — Colyseus 0.18 client bridge. */
-(() => {
+(global => {
   'use strict';
 
-  const SDK_VERSION = '0.18.12';
+  const SDK_VERSION = '0.18.10';
   const DEFAULTS = {
     enabled: false,
     autoConnect: false,
@@ -366,4 +366,4 @@
 
   global.PlumeNetwork = API;
   startAutoWatch();
-})();
+})(window);

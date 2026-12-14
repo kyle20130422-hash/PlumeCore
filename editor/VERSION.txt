@@ -1,4 +1,4 @@
-PlumeCore2D 12.6.2
+PlumeCore2D 12.6.3
 網路多人第一階段：Engine Suite 新增「網路多人」，採 Colyseus 0.18.12 伺服器與 @colyseus/sdk 0.18.10 瀏覽器客戶端；支援伺服器位址、房間類型、建立／配對／指定 ID 加入／離開、玩家名稱、Play 自動連線、2D Player 位置同步、玩家加入離開及自訂事件。專案 JSON 保存多人連線設定，HTML／ZIP 匯出包含客戶端橋接模組。
 多人同步限制：目前為 2D 位置中繼，客戶端回報座標、伺服器做範圍驗證並維護房間狀態；尚無伺服器權威移動／碰撞、帳號驗證、反作弊、預測回滾、配對大廳或 3D 同步。伺服器需獨立部署，GitHub Pages 不會執行 Node.js 伺服器。
 外部工具中心：編輯器頂端新增可搜尋分類工具庫，提供官方網站、素材匯入捷徑及每種交換格式的能力限制；圖片／音訊／字型直達 Engine Suite 資源庫，3D 工作區可匯入 OBJ 網格。
@@ -33,3 +33,5 @@ isTrigger 感應碰撞：標記為 isTrigger 的碰撞組件會執行重疊偵�
 多人連線部署流程改善：明確區分房間類型 roomName 與伺服器產生的房間連線碼 roomId；Engine Suite 可複製連線碼。新增 network-server/server.config.json，允許開發者設定伺服器連接埠及房間類型；新增 Windows 安裝依賴與啟動伺服器批次檔。伺服器範本定位為開發者自行部署的可選專案，PlumeCore 不代管所有遊戲伺服器。
 
 遊戲內標準多人連線 UI：在 Engine Suite 勾選「遊戲內顯示標準多人連線面板」後，Play 與匯出遊戲會出現可建立房間、輸入／複製連線碼、快速配對、查看玩家數與離開房間的面板；玩家名稱可於遊戲中設定。此功能預設關閉，舊專案不改變畫面。
+
+多傳輸後端：網路多人新增 Supabase Realtime 選項，使用 @supabase/supabase-js 2.120.0、Broadcast 同步 2D Player 位置與自訂事件，Presence 顯示在線玩家；支援建立隨機房間碼、指定連線碼加入及固定頻道快速配對。Supabase Project URL 與 Publishable Key 保存於專案多人連線設定；禁止 Secret／Service Role Key。第一階段使用公開頻道並限制位置同步最高 5 Hz，不需 Node.js 遊戲伺服器，但房間碼屬加入憑證，沒有 Auth 私有頻道、RLS、權威規則或反作弊。Colyseus 自架後端保留為另一種選項。

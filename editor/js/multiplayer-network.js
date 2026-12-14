@@ -139,7 +139,13 @@
   function getSettings() { return Object.assign({}, settings); }
 
   function updateSettings(raw) {
-    const merged = Object.assign({}, settings, raw || {});
+    const patch = raw && typeof raw === 'object' ? raw : {};
+    if ((room || supabaseChannel) && patch.provider && patch.provider !== settings.provider) {
+      throw new Error('請先離開目前房間，再切換連線方式。');
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'supabaseUrl')) normalizeSupabaseUrl(patch.supabaseUrl);
+    if (Object.prototype.hasOwnProperty.call(patch, 'supabaseKey')) normalizeSupabaseKey(patch.supabaseKey);
+    const merged = Object.assign({}, settings, patch);
     settings = normalizeSettings(merged);
     if (typeof global.markProjectDirty === 'function') global.markProjectDirty();
     publishStatus('多人連線設定已更新。');
@@ -542,7 +548,8 @@
 
   function startSync() {
     stopSync();
-    const interval = Math.max(33, Math.round(1000 / settings.syncRate));
+    const effectiveRate = settings.provider === 'supabase' ? Math.min(settings.syncRate, 8) : settings.syncRate;
+    const interval = Math.max(33, Math.round(1000 / effectiveRate));
     syncTimer = global.setInterval(() => {
       if (!room && !supabaseChannel) return;
       const player = getLocalPlayer();

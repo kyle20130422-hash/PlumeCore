@@ -6,11 +6,11 @@ const path = require('node:path');
 const MAX_MESSAGE_BYTES = 8192;
 const CHANNEL = 0;
 function cleanText(value, maxLength, fallback) {
-  return String(value || fallback || '').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, maxLength) || fallback || '';
+  return String(value || fallback || '').replace(/[<>\x00-\x1f]/g, '').trim().slice(0, maxLength) || fallback || '';
 }
 function validSteamId(value) {
   const id = String(value || '');
-  return /^\\d{1,20}$/.test(id) ? id : '';
+  return /^\d{1,20}$/.test(id) ? id : '';
 }
 function validAppId(value) {
   const id = Number(value);

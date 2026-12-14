@@ -2721,7 +2721,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function stopAppearanceAudio() {
       const obj = findObject(selectedObjId);
       if (!obj) return false;
-      return !!window.PlumeAudio?.stop?.('appearance-audio-preview-' + obj.id);
+      const previewStopped = !!window.PlumeAudio?.stop?.('appearance-audio-preview-' + obj.id);
+      const runtimeStopped = !!window.PlumeAudio?.stop?.('appearance-audio-' + obj.id);
+      return previewStopped || runtimeStopped;
     }
 
     function clearAppearanceAudio() {
@@ -2751,7 +2753,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           return;
         }
         const mime = String(file.type || '').toLowerCase();
-        if (!mime.startsWith('image/') && !mime.startsWith('video/')) {
+        const extension = String(file.name || '').split('.').pop().toLowerCase();
+        const inferredVideo = ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'mkv'].includes(extension);
+        const inferredImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'svg', 'bmp', 'ico'].includes(extension);
+        const isVideo = mime.startsWith('video/') || (!mime && inferredVideo);
+        const isImage = mime.startsWith('image/') || (!mime && inferredImage);
+        if (!isImage && !isVideo) {
           if (typeof window.alert === 'function') window.alert('請選擇圖片、影片或音訊檔案。');
           return;
         }
@@ -2763,7 +2770,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
           obj._imgEl = null;
           obj.srcData = evt.target.result;
-          obj.srcType = mime.startsWith('video/') ? 'video' : 'image';
+          obj.srcType = isVideo ? 'video' : 'image';
           document.getElementById('propAppSrcType').value = obj.srcType;
           const soundSection = document.getElementById('videoSoundSection');
           soundSection.style.display = obj.srcType === 'video' ? 'flex' : 'none';

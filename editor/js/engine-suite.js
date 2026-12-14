@@ -615,13 +615,16 @@
         appearance.assetId = asset.id;
       }
     } else if (asset.type === 'audio') {
-      if (typeof global.createNewObject !== 'function') throw new Error('無法建立音訊組件。');
-      const audio = global.createNewObject(target.id, 'audio', asset.name);
-      audio.assetId = asset.id;
-      audio.srcData = asset.data;
-      audio.srcName = asset.name;
-      audio.autoplay = false;
-      audio.loop = false;
+      if (typeof global.createNewObject !== 'function') throw new Error('無法建立外觀組件。');
+      const appearance = target.nodeType === 'appearance'
+        ? target
+        : global.createNewObject(target.id, 'appearance', asset.name);
+      const helper = global.PlumeAppearanceAudio;
+      if (!helper?.attach) throw new Error('外觀音訊模組尚未載入，請重新整理編輯器。');
+      helper.attach(appearance, { name: asset.name, type: asset.mime, size: asset.size }, asset.data);
+      if (!Number.isFinite(Number(appearance.audioVolume))) appearance.audioVolume = 1;
+      appearance.audioAutoplay = false;
+      appearance.audioLoop = false;
     } else {
       throw new Error('這種資源不能直接套用到場景物件。');
     }
@@ -702,14 +705,27 @@
   function onPlayStart(objects) {
     startAnimationClips();
     for (const component of objects || []) {
+      if (component.nodeType === 'appearance' && component.audioAutoplay && component.audioData) {
+        try {
+          playAudio(component.audioData, {
+            loop: !!component.audioLoop,
+            volume: clamp(component.audioVolume, 0, 1, 1),
+            bus: 'sfx',
+            key: 'appearance-audio-' + component.id
+          });
+        } catch (error) {
+          if (typeof global.log === 'function') global.log('外觀音效「' + (component.audioName || component.name || '') + '」無法播放：' + error.message, 'warn');
+        }
+        continue;
+      }
+      // Backward compatibility: existing projects with legacy audio components still play.
       if (component.nodeType !== 'audio' || !component.autoplay) continue;
-      const parent = (objects || []).find(item => String(item.id) === String(component.parentId));
       const source = component.assetId || component.srcData;
       if (!source) continue;
       try {
         playAudio(source, { loop: !!component.loop, volume: clamp(component.volume, 0, 1, 1), bus: 'sfx', key: 'component-' + component.id });
       } catch (error) {
-        if (typeof global.log === 'function') global.log('音訊組件「' + (component.name || '') + '」無法播放：' + error.message, 'warn');
+        if (typeof global.log === 'function') global.log('舊版音效組件「' + (component.name || '') + '」無法播放：' + error.message, 'warn');
       }
     }
   }

@@ -4348,6 +4348,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         saveSnapshot();
         window.PlumeWorldStreaming?.resetRuntime?.();
         window.PlumeEngineSuite?.onPlayStart?.(gameObjects);
+        window.PlumeNetwork?.onPlayStart?.(gameObjects);
         cameraZoom = gameCameraZoom;
         if (window.PlumeUISystem) { PlumeUISystem.clearTouchInput?.(); PlumeUISystem.resetForPlay(gameObjects); }
         PlumeCommands.reset(); PlumeLowCode.reset();
@@ -4420,6 +4421,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         invokeAllScriptHooks('onStop', 0);
         window.__plumePostDraw = null;
         window.PlumeEngineSuite?.onPlayStop?.();
+        window.PlumeNetwork?.onPlayStop?.();
         window.PlumeWorldStreaming?.resetRuntime?.();
         restoreSnapshot();
         applyMouseCursorSettings(true);

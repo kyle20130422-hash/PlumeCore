@@ -1963,17 +1963,21 @@
       const network = global.PlumeNetwork;
       if (!network) { alert('多人連線模組尚未載入。'); return; }
       try {
-        network.updateSettings({
+        const networkSettings = {
           provider: state.ui.root.querySelector('#pc-network-provider')?.value,
-          serverUrl: state.ui.root.querySelector('#pc-network-server')?.value,
-          supabaseUrl: state.ui.root.querySelector('#pc-network-supabase-url')?.value,
-          supabaseKey: state.ui.root.querySelector('#pc-network-supabase-key')?.value,
           roomName: state.ui.root.querySelector('#pc-network-room')?.value,
           playerName: state.ui.root.querySelector('#pc-network-player')?.value,
           enabled: !!state.ui.root.querySelector('#pc-network-enabled')?.checked,
           autoConnect: !!state.ui.root.querySelector('#pc-network-auto')?.checked,
           showLobbyUI: !!state.ui.root.querySelector('#pc-network-lobby')?.checked
-        });
+        };
+        const serverField = state.ui.root.querySelector('#pc-network-server');
+        const supabaseUrlField = state.ui.root.querySelector('#pc-network-supabase-url');
+        const supabaseKeyField = state.ui.root.querySelector('#pc-network-supabase-key');
+        if (serverField) networkSettings.serverUrl = serverField.value;
+        if (supabaseUrlField) networkSettings.supabaseUrl = supabaseUrlField.value;
+        if (supabaseKeyField) networkSettings.supabaseKey = supabaseKeyField.value;
+        network.updateSettings(networkSettings);
         if (action === 'network-save') { renderTab(); return; }
         let task;
         if (action === 'network-connect') task = network.joinOrCreate();

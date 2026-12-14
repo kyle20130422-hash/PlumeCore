@@ -1,8 +1,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
+const { spawnSync } = require('node:child_process');
 
-const source = fs.readFileSync(__dirname + '/../js/multiplayer-network.js', 'utf8');
+const root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'js/multiplayer-network.js'), 'utf8');
 new vm.Script(source, { filename: 'multiplayer-network.js' });
 
 const events = [];
@@ -19,38 +22,59 @@ context.window = context;
 vm.createContext(context);
 vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
 
-const network = context.PlumeNetwork;
-assert.ok(network, 'PlumeNetwork API must be installed.');
-assert.equal(network.sdkVersion, '0.18.12');
-assert.equal(network.normalizeServerUrl('ws://localhost:2567'), 'http://localhost:2567');
-assert.equal(network.normalizeServerUrl('wss://game.example.com/room/'), 'https://game.example.com/room');
-assert.throws(() => network.normalizeServerUrl('file:///tmp/server'), /只允許/);
-assert.throws(() => network.normalizeServerUrl('https://user:pass@example.com'), /帳號密碼/);
+(async () => {
+  const network = context.PlumeNetwork;
+  assert.ok(network, 'PlumeNetwork API must be installed.');
+  assert.equal(network.sdkVersion, '0.18.10');
+  assert.equal(network.normalizeServerUrl('ws://localhost:2567'), 'http://localhost:2567');
+  assert.equal(network.normalizeServerUrl('wss://game.example.com/room/'), 'https://game.example.com/room');
+  assert.throws(() => network.normalizeServerUrl('file:///tmp/server'), /只允許/);
+  assert.throws(() => network.normalizeServerUrl('https://user:pass@example.com'), /帳號密碼/);
 
-const normalized = network.normalizeSettings({
-  enabled: true,
-  autoConnect: true,
-  serverUrl: 'https://play.example.com/',
-  roomName: 'room name!v1',
-  playerName: '玩家 <One>',
-  syncRate: 99
+  const normalized = network.normalizeSettings({
+    enabled: true,
+    autoConnect: true,
+    serverUrl: 'https://play.example.com/',
+    roomName: 'room name!v1',
+    playerName: '玩家 <One>',
+    syncRate: 99
+  });
+  assert.equal(normalized.enabled, true);
+  assert.equal(normalized.autoConnect, true);
+  assert.equal(normalized.serverUrl, 'https://play.example.com');
+  assert.equal(normalized.roomName, 'roomnamev1');
+  assert.equal(normalized.playerName, '玩家 One');
+  assert.equal(normalized.syncRate, 30);
+
+  network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player' });
+  const saved = network.serialize();
+  assert.equal(saved.version, 1);
+  assert.equal(saved.settings.playerName, 'Test Player');
+  network.load({ version: 1, settings: { serverUrl: 'http://127.0.0.1:2567', roomName: 'test_room' } });
+  assert.equal(network.getSettings().serverUrl, 'http://127.0.0.1:2567');
+  assert.equal(network.getSettings().roomName, 'test_room');
+  assert.equal(network.getStatus().connected, false);
+  assert.equal(network.getRemotePlayers().length, 0);
+  await assert.rejects(network.joinById(''), /請輸入房間 ID/);
+  assert.throws(() => network.sendEvent('test', {}), /尚未加入/);
+
+  const serverFiles = [
+    path.join(__dirname, '../../network-server/src/index.js'),
+    path.join(__dirname, '../../network-server/src/rooms/PlumeRoom.js')
+  ];
+  for (const file of serverFiles) {
+    const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+    assert.equal(result.status, 0, path.basename(file) + ' syntax check failed: ' + result.stderr);
+  }
+  const serverEntry = fs.readFileSync(serverFiles[0], 'utf8');
+  const room = fs.readFileSync(serverFiles[1], 'utf8');
+  assert.ok(serverEntry.includes('defineServer') && serverEntry.includes('defineRoom(PlumeRoom)'), 'Colyseus server entry must register PlumeRoom.');
+  assert.ok(room.includes('class PlumeRoom extends Room') && room.includes('maxClients = 16'), 'Multiplayer room must enforce its player limit.');
+  assert.ok(room.includes('this.state.players.set(client.sessionId, player)') && room.includes('this.state.players.delete(client.sessionId)'), 'Room must add/remove the authoritative player state.');
+  assert.ok(room.includes('player.x = finiteCoordinate(payload.x)') && room.includes('player.y = finiteCoordinate(payload.y)'), 'Server must validate and own player position updates.');
+
+  console.log('PASS: PlumeNetwork settings, safe URLs, persistence, offline guards and Colyseus server syntax/contracts.');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
 });
-assert.equal(normalized.enabled, true);
-assert.equal(normalized.autoConnect, true);
-assert.equal(normalized.serverUrl, 'https://play.example.com');
-assert.equal(normalized.roomName, 'roomnamev1');
-assert.equal(normalized.playerName, '玩家 One');
-assert.equal(normalized.syncRate, 30);
-
-network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player' });
-const saved = network.serialize();
-assert.equal(saved.version, 1);
-assert.equal(saved.settings.playerName, 'Test Player');
-network.load({ version: 1, settings: { serverUrl: 'http://127.0.0.1:2567', roomName: 'test_room' } });
-assert.equal(network.getSettings().serverUrl, 'http://127.0.0.1:2567');
-assert.equal(network.getSettings().roomName, 'test_room');
-assert.equal(network.getStatus().connected, false);
-assert.equal(network.getRemotePlayers().length, 0);
-assert.throws(() => network.joinById(''), /請輸入房間 ID/);
-assert.throws(() => network.sendEvent('test', {}), /尚未加入/);
-console.log('PASS: PlumeNetwork config normalization, persistence, safe URL validation and offline API guards.');

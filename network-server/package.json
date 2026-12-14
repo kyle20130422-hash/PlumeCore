@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "test": "node --check src/index.js && node --check src/rooms/PlumeRoom.js && node tests/room-smoke.js"
   },
   "dependencies": {
     "@colyseus/schema": "5.0.45",

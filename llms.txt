@@ -22,9 +22,9 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.57.
+- PlumeCore Web: 1.4.58.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.6.2. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.6.3. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
@@ -243,3 +243,11 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - Active virtual keys are cleared on pointer cancellation, page blur, document hide, and Play stop.
 
 - In-game multiplayer lobby UI is opt-in via Engine Suite `showLobbyUI`; it exposes room creation, join-by-roomId, copying the current room ID, quick matchmaking and leave controls. Players do not configure server address or room type in the runtime panel.
+
+## Multiplayer transports (PlumeCore2D 12.6.3)
+- `window.PlumeNetwork` supports `provider: 'colyseus' | 'supabase'` while preserving the shared create/join/leave/sendEvent API.
+- Supabase transport pins `@supabase/supabase-js@2.120.0` from jsDelivr, uses Realtime Broadcast for position/events and Presence for player lists. It does not use Postgres tables.
+- Supabase settings: `supabaseUrl`, `supabaseKey` (Publishable Key or legacy anon key), and `roomName` (shared quick-match channel). Secret / Service Role keys are rejected.
+- Supabase mode uses public channels. `createRoom()` creates a client-side 96-bit random room code; `joinById(code)` joins the corresponding channel. Quick matchmaking joins the shared `quick-<roomName>` channel. Position broadcasting is capped at 5 Hz. The room code acts as a bearer credential; public channels are not equivalent to Auth-protected private channels.
+- Private Realtime channels with Supabase Auth and `realtime.messages` RLS are future work. Supabase mode is not server-authoritative, and developers should review Realtime connection/message quotas and message fan-out costs.
+- Engine Suite network provider selector persists configuration in the project. The opt-in in-game multiplayer UI uses the same common API regardless of provider.

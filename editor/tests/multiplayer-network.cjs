@@ -13,6 +13,9 @@ const supabaseSent = [];
 const supabaseHandlers = {};
 let supabasePresence = {};
 let lastSupabaseClientConfig = null;
+let fakeSupabaseSession = null;
+let anonymousSignInCount = 0;
+let lastRealtimeAuthToken = '';
 const fakeSupabaseChannel = {
   topic: '',
   presenceKey: '',
@@ -27,6 +30,15 @@ const fakeSupabase = {
   createClient(url, key, options) {
     lastSupabaseClientConfig = { url, key, options };
     return {
+      auth: {
+        async getSession() { return { data: { session: fakeSupabaseSession }, error: null }; },
+        async signInAnonymously() {
+          anonymousSignInCount++;
+          fakeSupabaseSession = { access_token: 'anonymous-test-token', user: { id: 'anon-user', is_anonymous: true } };
+          return { data: { session: fakeSupabaseSession }, error: null };
+        }
+      },
+      realtime: { async setAuth(token) { lastRealtimeAuthToken = token; } },
       channel(topic, options) { fakeSupabaseChannel.topic = topic; fakeSupabaseChannel.options = options; return fakeSupabaseChannel; },
       async removeChannel(channel) { return channel === fakeSupabaseChannel ? 'ok' : 'error'; }
     };
@@ -84,6 +96,8 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(normalized.playerName, '玩家 One');
   assert.equal(normalized.showLobbyUI, true);
   assert.equal(normalized.syncRate, 30);
+  assert.equal(normalized.supabaseChannelAccess, 'public', 'Existing projects must keep public Supabase channels by default.');
+  assert.equal(network.normalizeSettings({ supabaseChannelAccess: 'private' }).supabaseChannelAccess, 'private');
 
   network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player', showLobbyUI: true });
   const saved = network.serialize();
@@ -106,6 +120,8 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(lastSupabaseClientConfig.key, 'sb_publishable_test_key');
   assert.equal(fakeSupabaseChannel.topic, 'plume:game:' + supabaseRoom.roomId);
   assert.equal(fakeSupabaseChannel.options.config.private, false);
+  assert.equal(lastSupabaseClientConfig.options.auth.persistSession, false, 'Public mode must not create an Auth session.');
+  assert.equal(anonymousSignInCount, 0, 'Public mode must not trigger anonymous sign-in.');
   assert.equal(network.getStatus().connected, true);
   assert.equal(network.getStatus().players, 1);
   assert.equal(network.getStatus().provider, 'supabase');
@@ -117,6 +133,26 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   await network.leave();
   assert.equal(network.getStatus().connected, false);
   assert.equal(network.getRemotePlayers().length, 0);
+
+  network.updateSettings({ supabaseChannelAccess: 'private' });
+  const privateRoom = await network.createRoom();
+  assert.match(privateRoom.roomId, /^[A-F0-9]{24}$/);
+  assert.equal(fakeSupabaseChannel.options.config.private, true, 'Private mode must create a private Realtime channel.');
+  assert.equal(lastSupabaseClientConfig.options.auth.persistSession, true);
+  assert.equal(lastSupabaseClientConfig.options.auth.autoRefreshToken, true);
+  assert.equal(anonymousSignInCount, 1, 'A first private connection must create an anonymous Auth session.');
+  assert.equal(lastRealtimeAuthToken, 'anonymous-test-token', 'The Auth JWT must be forwarded to Realtime.');
+  assert.throws(() => network.updateSettings({ supabaseChannelAccess: 'public' }), /先離開目前房間/);
+  await network.leave();
+  fakeSupabaseSession = { access_token: 'persisted-private-token', user: { id: 'saved-user', is_anonymous: true } };
+  await network.createRoom();
+  assert.equal(anonymousSignInCount, 1, 'A saved private Auth session must be reused.');
+  assert.equal(lastRealtimeAuthToken, 'persisted-private-token');
+  await network.leave();
+
+  const privateSql = fs.readFileSync(path.join(__dirname, '../../network-server/supabase-private-realtime.sql'), 'utf8');
+  assert.ok(privateSql.includes('on realtime.messages') && privateSql.includes('realtime.topic()') && privateSql.includes("('broadcast', 'presence')"), 'The private channel SQL template must use topic-scoped Broadcast and Presence policies.');
+  assert.ok(!privateSql.includes('ALTER TABLE realtime.messages'), 'Do not attempt to change Supabase-managed realtime schema or RLS enablement.');
 
   const serverFiles = [
     path.join(__dirname, '../../network-server/src/index.js'),
@@ -139,7 +175,7 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.ok(room.includes('this.state.players.set(client.sessionId, player)') && room.includes('this.state.players.delete(client.sessionId)'), 'Room must add/remove the authoritative player state.');
   assert.ok(room.includes('player.x = finiteCoordinate(payload.x)') && room.includes('player.y = finiteCoordinate(payload.y)'), 'Server must validate and own player position updates.');
 
-  console.log('PASS: PlumeNetwork settings, safe URLs, persistence, offline guards and Colyseus server syntax/contracts.');
+  console.log('PASS: PlumeNetwork settings, public/private Supabase Auth channels, RLS template, safe URLs, persistence, offline guards and Colyseus server syntax/contracts.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

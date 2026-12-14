@@ -791,6 +791,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           obj.colorReplace = PlumeColorReplace.normalize(raw.colorReplace);
           obj.videoSound = !!raw.videoSound;
           obj.videoVolume = typeof raw.videoVolume === 'number' ? raw.videoVolume : 1.0;
+          window.PlumeAppearanceAudio?.normalize?.(obj);
           obj._wasPressed = false;
           obj._activeUntil = 0;
           obj._lastTriggerTime = 0;
@@ -1640,6 +1641,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj.srcData = '';
         obj.videoSound = false;
         obj.videoVolume = 1.0;
+        window.PlumeAppearanceAudio?.normalize?.(obj);
         obj._wasPressed = false;
         obj._activeUntil = 0;
         obj._lastTriggerTime = 0;
@@ -2160,6 +2162,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         }
         syncAppearanceColorReplaceControls(obj);
         updateAppearancePreview(obj);
+        syncAppearanceAudioControls(obj);
         updateAppParsedHint(obj);
       }
 
@@ -2591,6 +2594,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         obj.videoVolume = parseFloat(document.getElementById('propVideoVolume').value);
         if (isNaN(obj.videoVolume)) obj.videoVolume = 1.0;
         document.getElementById('propVideoVolumeVal').textContent = Math.round(obj.videoVolume * 100) + '%';
+        obj.audioAutoplay = !!document.getElementById('propAppearanceAudioAutoplay')?.checked;
+        obj.audioLoop = !!document.getElementById('propAppearanceAudioLoop')?.checked;
+        obj.audioVolume = Math.max(0, Math.min(1, Number(document.getElementById('propAppearanceAudioVolume')?.value ?? obj.audioVolume ?? 1)));
+        const audioVolumeLabel = document.getElementById('propAppearanceAudioVolumeValue');
+        if (audioVolumeLabel) audioVolumeLabel.textContent = Math.round(obj.audioVolume * 100) + '%';
         obj.colorReplace = PlumeColorReplace.normalize({
           enabled: document.getElementById('propAppColorReplaceEnabled').checked,
           sourceColor: document.getElementById('propAppSourceColor').value,
@@ -2637,15 +2645,116 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
     }
 
+    function syncAppearanceAudioControls(obj) {
+      if (!obj || obj.nodeType !== 'appearance') return;
+      window.PlumeAppearanceAudio?.normalize?.(obj);
+      const name = document.getElementById('appearanceAudioName');
+      const preview = document.getElementById('appearanceAudioPreviewButton');
+      const stop = document.getElementById('appearanceAudioStopButton');
+      const clear = document.getElementById('appearanceAudioClearButton');
+      const autoplay = document.getElementById('propAppearanceAudioAutoplay');
+      const loop = document.getElementById('propAppearanceAudioLoop');
+      const volume = document.getElementById('propAppearanceAudioVolume');
+      const volumeValue = document.getElementById('propAppearanceAudioVolumeValue');
+      if (name) name.textContent = obj.audioName ? '已附加音效：' + obj.audioName : '尚未附加音效';
+      const hasAudio = !!obj.audioData;
+      if (preview) preview.disabled = !hasAudio;
+      if (stop) stop.disabled = !hasAudio;
+      if (clear) clear.disabled = !hasAudio;
+      if (autoplay) autoplay.checked = !!obj.audioAutoplay;
+      if (loop) loop.checked = !!obj.audioLoop;
+      if (volume) volume.value = String(obj.audioVolume);
+      if (volumeValue) volumeValue.textContent = Math.round(obj.audioVolume * 100) + '%';
+    }
+
+    function attachAppearanceAudioFile(obj, file) {
+      const helper = window.PlumeAppearanceAudio;
+      if (!helper) {
+        log('音訊上傳模組尚未載入，請重新整理編輯器。', 'error');
+        return;
+      }
+      helper.readFile(file).then(dataUrl => {
+        helper.attach(obj, file, dataUrl);
+        syncAppearanceAudioControls(obj);
+        markProjectDirty();
+        refreshHierarchy();
+        log('已將音效附加到外觀組件：' + (obj.audioName || file.name), 'sys');
+      }).catch(error => {
+        if (typeof window.alert === 'function') window.alert('音效上傳失敗：' + error.message);
+      });
+    }
+
+    function uploadAppearanceAudio() {
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance') return;
+      const helper = window.PlumeAppearanceAudio;
+      if (!helper) { log('音訊上傳模組尚未載入。', 'error'); return; }
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = helper.ACCEPT;
+      input.onchange = event => {
+        const file = event.target?.files?.[0];
+        if (file) attachAppearanceAudioFile(obj, file);
+        if (event.target) event.target.value = '';
+      };
+      input.click();
+    }
+
+    function previewAppearanceAudio() {
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance' || !obj.audioData) return false;
+      try {
+        if (!window.PlumeAudio?.play) throw new Error('音訊播放模組尚未載入。');
+        window.PlumeAudio.play(obj.audioData, {
+          volume: Math.max(0, Math.min(1, Number(obj.audioVolume) || 0)),
+          loop: false,
+          bus: 'sfx',
+          key: 'appearance-audio-preview-' + obj.id
+        });
+        return true;
+      } catch (error) {
+        if (typeof window.alert === 'function') window.alert('音效試播失敗：' + error.message);
+        return false;
+      }
+    }
+
+    function stopAppearanceAudio() {
+      const obj = findObject(selectedObjId);
+      if (!obj) return false;
+      return !!window.PlumeAudio?.stop?.('appearance-audio-preview-' + obj.id);
+    }
+
+    function clearAppearanceAudio() {
+      const obj = findObject(selectedObjId);
+      if (!obj || obj.nodeType !== 'appearance') return false;
+      stopAppearanceAudio();
+      obj.audioData = '';
+      obj.audioName = '';
+      syncAppearanceAudioControls(obj);
+      markProjectDirty();
+      refreshHierarchy();
+      return true;
+    }
+
     function uploadAppearanceFile() {
       const obj = findObject(selectedObjId);
       if (!obj || obj.nodeType !== 'appearance') return;
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/*,video/*';
+      input.accept = 'image/*,video/*,' + (window.PlumeAppearanceAudio?.ACCEPT || 'audio/*');
       input.onchange = (e) => {
-        const file = e.target.files[0];
+        const file = e.target?.files?.[0];
         if (!file) return;
+        if (window.PlumeAppearanceAudio?.isAudioFile?.(file)) {
+          attachAppearanceAudioFile(obj, file);
+          if (e.target) e.target.value = '';
+          return;
+        }
+        const mime = String(file.type || '').toLowerCase();
+        if (!mime.startsWith('image/') && !mime.startsWith('video/')) {
+          if (typeof window.alert === 'function') window.alert('請選擇圖片、影片或音訊檔案。');
+          return;
+        }
         const reader = new FileReader();
         reader.onload = (evt) => {
           if (obj._videoEl) {
@@ -2654,7 +2763,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           }
           obj._imgEl = null;
           obj.srcData = evt.target.result;
-          obj.srcType = file.type.startsWith('video') ? 'video' : 'image';
+          obj.srcType = mime.startsWith('video/') ? 'video' : 'image';
           document.getElementById('propAppSrcType').value = obj.srcType;
           const soundSection = document.getElementById('videoSoundSection');
           soundSection.style.display = obj.srcType === 'video' ? 'flex' : 'none';
@@ -2663,7 +2772,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           renderScene();
           log(`已載入外觀檔案：${file.name}`, 'sys');
         };
+        reader.onerror = () => {
+          if (typeof window.alert === 'function') window.alert('無法讀取外觀檔案。');
+        };
         reader.readAsDataURL(file);
+        if (e.target) e.target.value = '';
       };
       input.click();
     }
@@ -4540,6 +4653,11 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.updateMaterialModel = updateMaterialModel;
     window.updateMaterialProps = updateMaterialProps;
     window.updateAppearanceColorReplace = updateAppearanceColorReplace;
+    window.uploadAppearanceFile = uploadAppearanceFile;
+    window.uploadAppearanceAudio = uploadAppearanceAudio;
+    window.previewAppearanceAudio = previewAppearanceAudio;
+    window.stopAppearanceAudio = stopAppearanceAudio;
+    window.clearAppearanceAudio = clearAppearanceAudio;
     window.createNewObject = createNewObject;
     window.selectGameObject = selectGameObject;
     window.selectPlumeCoreAI = selectPlumeCoreAI;

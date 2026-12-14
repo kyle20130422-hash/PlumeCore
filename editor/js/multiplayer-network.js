@@ -199,13 +199,13 @@
     const callbacks = sdk.Callbacks.get(room);
     callbacks.onAdd('players', (player, sessionId) => {
       if (String(sessionId) === String(room.sessionId)) return;
-      const sync = () => updateRemotePlayer(sessionId, player);
+      const sync = () => { updateRemotePlayer(sessionId, player); refreshLobbyUI(); };
       sync();
       for (const field of ['x', 'y', 'name', 'color']) {
         try { callbacks.listen(player, field, sync); } catch (_) {}
       }
     });
-    callbacks.onRemove('players', (_player, sessionId) => removeRemotePlayer(sessionId));
+    callbacks.onRemove('players', (_player, sessionId) => { removeRemotePlayer(sessionId); refreshLobbyUI(); });
     room.onMessage('plume:event', payload => {
       if (!payload || typeof payload.name !== 'string') return;
       const name = payload.name.slice(0, 64);

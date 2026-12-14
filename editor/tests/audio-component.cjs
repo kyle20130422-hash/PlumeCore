@@ -39,7 +39,9 @@ const played = [];
 const stopped = [];
 class FakeFileReader {
   readAsDataURL(file) {
-    this.result = 'data:audio/mpeg;base64,QUJD';
+    this.result = file.type
+      ? 'data:' + file.type + ';base64,QUJD'
+      : 'data:application/octet-stream;base64,QUJD';
     this.onload?.();
   }
 }
@@ -102,6 +104,9 @@ assert.equal(status.textContent, '已上傳：footstep.mp3');
 assert.equal(dirtyCount, 1, 'Uploading must mark the project dirty.');
 assert.equal(renderCount, 1, 'Uploading must refresh the preview.');
 assert.ok(logLines.some(line => line.includes('footstep.mp3')));
+const serializedAudio = JSON.parse(JSON.stringify(component));
+assert.equal(serializedAudio.srcData, component.srcData, 'Uploaded audio must remain in serializable project component data.');
+assert.equal(serializedAudio.srcName, 'footstep.mp3');
 
 previewButton.onclick();
 assert.equal(played.length, 1);
@@ -117,6 +122,12 @@ assert.equal(component.assetId, '');
 assert.equal(status.textContent.startsWith('尚未上傳音效'), true);
 assert.equal(dirtyCount, 2);
 assert.equal(renderCount, 2);
+
+fileInput.onchange({ target: { files: [{ name: 'ambient.ogg', type: '', size: 4 }], value: '' } });
+assert.equal(component.srcName, 'ambient.ogg');
+assert.equal(component.srcData, 'data:audio/ogg;base64,QUJD', 'Unknown binary MIME should be inferred from a supported audio extension.');
+assert.equal(dirtyCount, 3);
+assert.equal(renderCount, 3);
 
 fileInput.onchange({ target: { files: [{ name: 'movie.mp4', type: 'video/mp4', size: 4 }], value: '' } });
 assert.ok(alerts.some(message => message.includes('音訊檔案')));

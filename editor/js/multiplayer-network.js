@@ -3,11 +3,15 @@
   'use strict';
 
   const SDK_VERSION = '0.18.10';
+  const SUPABASE_SDK_VERSION = '2.120.0';
   const DEFAULTS = {
     enabled: false,
     autoConnect: false,
+    provider: 'colyseus',
     serverUrl: 'http://localhost:2567',
     roomName: 'plume_room',
+    supabaseUrl: '',
+    supabaseKey: '',
     playerName: 'Player',
     showLobbyUI: false,
     syncRate: 20
@@ -16,6 +20,11 @@
   let client = null;
   let room = null;
   let sdkPromise = null;
+  let supabaseSdkPromise = null;
+  let supabaseClient = null;
+  let supabaseChannel = null;
+  let supabaseSessionId = '';
+  let supabaseRoomId = '';
   let syncTimer = 0;
   let autoWatchTimer = 0;
   let lastSent = null;
@@ -42,15 +51,50 @@
     return parsed.origin + parsed.pathname.replace(/\/+$/, '');
   }
 
+  function normalizeSupabaseUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    let parsed;
+    try { parsed = new URL(raw); } catch (_) { throw new Error('Supabase Project URL 格式錯誤。'); }
+    const localHttp = parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+    if ((!['https:', 'http:'].includes(parsed.protocol)) || (parsed.protocol !== 'https:' && !localHttp) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+      throw new Error('Supabase Project URL 必須是 HTTPS 專案根網址（本機 localhost 可使用 HTTP）。');
+    }
+    return parsed.origin;
+  }
+
+  function normalizeSupabaseKey(value) {
+    const key = String(value || '').trim();
+    if (!key) return '';
+    if (key.length > 512 || /^sb_secret_/i.test(key)) throw new Error('不可使用 Supabase Secret／Service Role Key；請使用 Publishable Key 或舊版 anon key。');
+    const parts = key.split('.');
+    if (parts.length === 3) {
+      try {
+        const payload = JSON.parse(global.atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (payload && payload.role === 'service_role') throw new Error('不可將 Service Role Key 放入玩家端遊戲。');
+      } catch (error) {
+        if (/不可將 Service Role Key/.test(String(error.message || error))) throw error;
+      }
+    }
+    return key;
+  }
+
   function normalizeSettings(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
     let serverUrl = DEFAULTS.serverUrl;
     try { serverUrl = normalizeServerUrl(source.serverUrl || DEFAULTS.serverUrl); } catch (_) {}
+    let supabaseUrl = '';
+    try { supabaseUrl = normalizeSupabaseUrl(source.supabaseUrl || ''); } catch (_) {}
+    let supabaseKey = '';
+    try { supabaseKey = normalizeSupabaseKey(source.supabaseKey || ''); } catch (_) {}
     return {
       enabled: source.enabled === true,
+      provider: source.provider === 'supabase' ? 'supabase' : 'colyseus',
       autoConnect: source.autoConnect === true,
       serverUrl,
       roomName: String(source.roomName || DEFAULTS.roomName).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || DEFAULTS.roomName,
+      supabaseUrl,
+      supabaseKey,
       playerName: String(source.playerName || DEFAULTS.playerName).trim().replace(/[<>\u0000-\u001f]/g, '').slice(0, 24) || DEFAULTS.playerName,
       showLobbyUI: source.showLobbyUI === true,
       syncRate: Math.round(clamp(source.syncRate, 5, 30, DEFAULTS.syncRate))
@@ -76,12 +120,19 @@
 
   function getStatus() {
     let players = 0;
-    try { players = room?.state?.players?.size || 0; } catch (_) {}
+    try {
+      if (room) players = room.state?.players?.size || 0;
+      else if (supabaseChannel) {
+        const presence = supabaseChannel.presenceState?.() || {};
+        players = Object.values(presence).reduce((sum, members) => sum + (Array.isArray(members) ? members.length : 0), 0);
+      }
+    } catch (_) {}
     return Object.assign({}, status, {
-      connected: !!room && status.connected,
-      roomId: room?.roomId || status.roomId || '',
-      sessionId: room?.sessionId || status.sessionId || '',
-      players
+      connected: !!(room || supabaseChannel) && status.connected,
+      roomId: room?.roomId || supabaseRoomId || status.roomId || '',
+      sessionId: room?.sessionId || supabaseSessionId || status.sessionId || '',
+      players,
+      provider: settings.provider
     });
   }
 
@@ -132,6 +183,32 @@
     return sdkPromise;
   }
 
+  function ensureSupabaseSDK() {
+    if (global.supabase?.createClient) return Promise.resolve(global.supabase);
+    if (supabaseSdkPromise) return supabaseSdkPromise;
+    if (typeof document === 'undefined') return Promise.reject(new Error('目前環境無法載入 Supabase SDK。'));
+    supabaseSdkPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-plume-supabase-sdk]');
+      const script = existing || document.createElement('script');
+      const done = () => {
+        if (global.supabase?.createClient) resolve(global.supabase);
+        else reject(new Error('Supabase SDK 載入完成，但 createClient API 不存在。'));
+      };
+      script.addEventListener('load', done, { once: true });
+      script.addEventListener('error', () => reject(new Error('無法載入 Supabase SDK。請確認網路或 CDN 是否可連線。')), { once: true });
+      if (!existing) {
+        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + SUPABASE_SDK_VERSION;
+        script.async = true;
+        script.dataset.plumeSupabaseSdk = 'true';
+        document.head.appendChild(script);
+      }
+    }).catch(error => {
+      supabaseSdkPromise = null;
+      throw error;
+    });
+    return supabaseSdkPromise;
+  }
+
   function getSceneObjects() {
     try { return global.__plumeWorldRuntime?.getObjects?.() || []; } catch (_) { return []; }
   }
@@ -149,7 +226,7 @@
   }
 
   function updateRemotePlayer(sessionId, playerState) {
-    if (!room || !sessionId || sessionId === room.sessionId || !playerState) return null;
+    if ((!room && !supabaseChannel) || !sessionId || sessionId === (room?.sessionId || supabaseSessionId) || !playerState) return null;
     const key = String(sessionId);
     let object = remotePlayers.get(key);
     if (!object) {
@@ -238,8 +315,143 @@
     };
   }
 
+  function createRoomCode() {
+    if (!global.crypto?.getRandomValues) throw new Error('建立 Supabase 房間需要安全亂數，請在 HTTPS 或 localhost 環境執行。');
+    const bytes = new Uint8Array(12);
+    global.crypto.getRandomValues(bytes);
+    return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  function supabasePlayerSnapshot() {
+    const player = getLocalPlayer();
+    const position = player
+      ? (global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y })
+      : { x: 0, y: 0 };
+    return {
+      id: supabaseSessionId,
+      name: runtimePlayerName || settings.playerName,
+      color: safeColor(player?.color || '#47c7a4'),
+      x: clamp(position?.x, -100000, 100000, 0),
+      y: clamp(position?.y, -100000, 100000, 0)
+    };
+  }
+
+  function updateSupabasePresence() {
+    if (!supabaseChannel) return;
+    const stateMap = supabaseChannel.presenceState?.() || {};
+    const seen = new Set();
+    for (const members of Object.values(stateMap)) {
+      if (!Array.isArray(members)) continue;
+      for (const member of members) {
+        if (!member || !member.id) continue;
+        seen.add(String(member.id));
+        if (String(member.id) !== supabaseSessionId) updateRemotePlayer(String(member.id), member);
+      }
+    }
+    for (const key of [...remotePlayers.keys()]) {
+      if (!seen.has(key)) removeRemotePlayer(key);
+    }
+    refreshLobbyUI();
+  }
+
+  function receiveSupabaseMessage(raw) {
+    const message = raw?.payload || raw || {};
+    if (!message || typeof message !== 'object') return;
+    if (message.kind === 'move' && message.player && message.player.id) {
+      updateRemotePlayer(String(message.player.id), message.player);
+      refreshLobbyUI();
+      return;
+    }
+    if (message.kind === 'event' && typeof message.name === 'string') {
+      const name = message.name.slice(0, 64);
+      const eventData = { name, data: message.data, from: String(message.from || '') };
+      if (global.PlumeEvents?.emit) global.PlumeEvents.emit('NetworkEvent', eventData);
+      if (global.PlumeEvents?.emit) global.PlumeEvents.emit(name, eventData);
+    }
+  }
+
+  function sendSupabaseMessage(payload) {
+    if (!supabaseChannel) throw new Error('尚未加入 Supabase Realtime 房間。');
+    const task = supabaseChannel.send({ type: 'broadcast', event: 'plume', payload });
+    Promise.resolve(task).then(result => {
+      if (result && result !== 'ok' && result.status && result.status !== 'ok') setStatus({ error: String(result.status) }, 'Supabase Realtime 訊息傳送失敗。');
+    }).catch(error => setStatus({ error }, 'Supabase Realtime 訊息傳送失敗。', error));
+    return true;
+  }
+
+  async function joinSupabaseRoom(roomCode) {
+    const code = String(roomCode || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(code)) throw new Error('Supabase 房間連線碼格式錯誤（4～64 個英數字、底線或連字號）。');
+    if (!settings.supabaseUrl || !settings.supabaseKey) throw new Error('請先在引擎工作區填入 Supabase Project URL 與 Publishable Key。');
+    if (room || supabaseChannel) await leave();
+    setStatus({ connecting: true, error: '' }, '正在載入 Supabase Realtime…');
+    let sdk;
+    let channel;
+    try {
+      sdk = await ensureSupabaseSDK();
+      supabaseClient = sdk.createClient(settings.supabaseUrl, settings.supabaseKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        realtime: { params: { eventsPerSecond: Math.max(10, settings.syncRate * 2) } }
+      });
+      supabaseSessionId = createRoomCode();
+      supabaseRoomId = code;
+      channel = supabaseClient.channel('plume:game:' + code, {
+        config: {
+          private: false,
+          broadcast: { self: false, ack: false },
+          presence: { key: supabaseSessionId }
+        }
+      });
+      channel.on('broadcast', { event: 'plume' }, receiveSupabaseMessage);
+      channel.on('presence', { event: 'sync' }, updateSupabasePresence);
+      channel.on('presence', { event: 'join' }, updateSupabasePresence);
+      channel.on('presence', { event: 'leave' }, updateSupabasePresence);
+      supabaseChannel = channel;
+      setStatus({ connecting: true }, '正在加入 Supabase 房間…');
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const timeout = global.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error('Supabase Realtime 連線逾時。請檢查 Project URL、Key 與 Realtime 設定。'));
+        }, 20000);
+        channel.subscribe((stateName, error) => {
+          if (settled) return;
+          if (stateName === 'SUBSCRIBED') {
+            settled = true;
+            global.clearTimeout(timeout);
+            resolve();
+          } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(stateName)) {
+            settled = true;
+            global.clearTimeout(timeout);
+            reject(error || new Error('Supabase Realtime 頻道狀態：' + stateName));
+          }
+        });
+      });
+      await channel.track(supabasePlayerSnapshot());
+      remotePlayers.clear();
+      setStatus({ connected: true, connecting: false, roomId: code, sessionId: supabaseSessionId, error: '' }, '已加入 Supabase Realtime 房間：' + code);
+      updateSupabasePresence();
+      startSync();
+      return { roomId: code, sessionId: supabaseSessionId, provider: 'supabase' };
+    } catch (error) {
+      if (channel && supabaseClient) {
+        try { await supabaseClient.removeChannel(channel); } catch (_) {}
+      }
+      if (supabaseChannel === channel) supabaseChannel = null;
+      supabaseClient = null;
+      supabaseSessionId = '';
+      supabaseRoomId = '';
+      clearRemotePlayers();
+      setStatus({ connected: false, connecting: false, roomId: '', sessionId: '' }, 'Supabase Realtime 連線失敗。', error);
+      throw error;
+    }
+  }
+
   async function joinOrCreate() {
     if (room) return room;
+    if (supabaseChannel) return { roomId: supabaseRoomId, sessionId: supabaseSessionId, provider: 'supabase' };
+    if (settings.provider === 'supabase') return joinSupabaseRoom('quick-' + settings.roomName);
     let sdk;
     try {
       settings = normalizeSettings(settings);
@@ -258,6 +470,7 @@
 
   async function createRoom() {
     if (room) return room;
+    if (settings.provider === 'supabase') return joinSupabaseRoom(createRoomCode());
     let sdk;
     try {
       settings = normalizeSettings(settings);
@@ -276,6 +489,7 @@
   async function joinById(roomId) {
     const id = String(roomId || '').trim();
     if (!id) throw new Error('請輸入房間 ID。');
+    if (settings.provider === 'supabase') return joinSupabaseRoom(id);
     if (room) await leave();
     let sdk;
     try {
@@ -294,8 +508,24 @@
 
   async function leave() {
     const current = room;
+    const realtimeChannel = supabaseChannel;
     stopSync();
     clearRemotePlayers();
+    if (realtimeChannel) {
+      supabaseChannel = null;
+      try {
+        await realtimeChannel.untrack?.();
+        if (supabaseClient) await supabaseClient.removeChannel(realtimeChannel);
+      } finally {
+        supabaseClient = null;
+        supabaseSessionId = '';
+        supabaseRoomId = '';
+        client = null;
+        room = null;
+        setStatus({ connected: false, connecting: false, roomId: '', sessionId: '', players: 0 }, '已離開 Supabase Realtime 房間。');
+      }
+      return getStatus();
+    }
     if (!current) {
       room = null;
       client = null;
@@ -314,7 +544,7 @@
     stopSync();
     const interval = Math.max(33, Math.round(1000 / settings.syncRate));
     syncTimer = global.setInterval(() => {
-      if (!room) return;
+      if (!room && !supabaseChannel) return;
       const player = getLocalPlayer();
       if (!player) return;
       const position = global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y };
@@ -322,7 +552,10 @@
       const y = clamp(position?.y, -100000, 100000, 0);
       if (lastSent && Math.abs(lastSent.x - x) < 0.35 && Math.abs(lastSent.y - y) < 0.35) return;
       lastSent = { x, y };
-      try { room.send('move', { x, y }); } catch (error) { setStatus({ error }, '玩家位置傳送失敗。', error); }
+      try {
+        if (room) room.send('move', { x, y });
+        else sendSupabaseMessage({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { x, y }) });
+      } catch (error) { setStatus({ error }, '玩家位置傳送失敗。', error); }
     }, interval);
   }
 
@@ -333,13 +566,14 @@
   }
 
   function sendEvent(name, data) {
-    if (!room) throw new Error('尚未加入多人房間。');
+    if (!room && !supabaseChannel) throw new Error('尚未加入多人房間。');
     const eventName = String(name || '').trim();
     if (!/^[a-zA-Z0-9_.:-]{1,64}$/.test(eventName)) throw new Error('網路事件名稱只允許 1～64 個英數字與 _ . : -。');
     let encoded;
     try { encoded = JSON.stringify(data === undefined ? null : data); } catch (_) { throw new Error('網路事件資料必須是可 JSON 序列化的內容。'); }
     if (encoded.length > 8192) throw new Error('網路事件資料不可超過 8 KB。');
-    room.send('plume:event', { name: eventName, data: data === undefined ? null : data });
+    if (room) room.send('plume:event', { name: eventName, data: data === undefined ? null : data });
+    else sendSupabaseMessage({ kind: 'event', name: eventName, data: data === undefined ? null : data, from: supabaseSessionId });
     return true;
   }
 
@@ -482,14 +716,17 @@
       const gameMode = !!(global.document?.body?.classList?.contains('game-mode') || global.__PC_BROWSER_GAME_DATA__);
       if (!gameMode || !settings.enabled) return;
       if (settings.showLobbyUI && !lobbyRoot) installLobbyUI();
-      if (settings.autoConnect && !room && !status.connecting) joinOrCreate().catch(() => {});
+      if (settings.autoConnect && !room && !supabaseChannel && !status.connecting) joinOrCreate().catch(() => {});
     }, 500);
   }
 
   const API = Object.freeze({
     sdkVersion: SDK_VERSION,
+    supabaseSdkVersion: SUPABASE_SDK_VERSION,
     normalizeSettings,
     normalizeServerUrl,
+    normalizeSupabaseUrl,
+    normalizeSupabaseKey,
     serialize,
     load,
     getSettings,
@@ -506,12 +743,12 @@
     closeLobbyUI() { if (lobbyRoot) lobbyRoot.hidden = true; },
     onPlayStart() {
       if (settings.enabled && settings.showLobbyUI) installLobbyUI();
-      if (settings.enabled && settings.autoConnect && !room && !status.connecting) joinOrCreate().catch(() => {});
+      if (settings.enabled && settings.autoConnect && !room && !supabaseChannel && !status.connecting) joinOrCreate().catch(() => {});
     },
     onPlayStop() {
       if (lobbyRoot) lobbyRoot.hidden = true;
       runtimePlayerName = '';
-      if (room) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
+      if (room || supabaseChannel) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
     }
   });
 

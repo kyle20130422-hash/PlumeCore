@@ -1342,30 +1342,32 @@
     const status = network.getStatus();
     const esc = escapeHtml;
     return '<h2>網路多人系統</h2>' +
-      '<p>使用 Colyseus 房間管理與伺服器維護的同步狀態。先啟動專案內的 network-server，再設定伺服器網址。此階段提供 2D Player 位置同步、玩家加入／離開與自訂網路事件。</p>' +
+      '<p>這是遊戲開發者的連線設定與測試工具。PlumeCore 不代管各款遊戲的多人伺服器；開發者可將伺服器範本部署到自己的主機。伺服器位址設定好後，玩家只需要遊戲提供的房間連線碼，不必安裝 Node.js。</p>' +
       '<div class="pc-network-grid">' +
-        '<label>伺服器位址<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
-        '<label>房間類型<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +
+        '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
+        '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +
         '<label>玩家名稱<input id="pc-network-player" type="text" value="' + esc(settings.playerName) + '" maxlength="24"></label>' +
-        '<label>房間 ID（加入指定房間）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="建立房間後會顯示 ID"></label>' +
+        '<label>房間連線碼（建立房間後分享）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="輸入其他玩家分享的連線碼"></label>' +
       '</div>' +
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
-      '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（匯出遊戲也會套用）</label></div>' +
+      '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label></div>' +
       '<div class="pc-network-actions">' +
-        '<button class="pc-action primary" data-action="network-connect">自動配對／加入或建立</button>' +
-        '<button class="pc-action" data-action="network-create">建立新房間</button>' +
-        '<button class="pc-action" data-action="network-join">依 ID 加入</button>' +
+        '<button class="pc-action primary" data-action="network-connect">快速配對／加入或建立</button>' +
+        '<button class="pc-action" data-action="network-create">建立房間並產生連線碼</button>' +
+        '<button class="pc-action" data-action="network-join">使用連線碼加入</button>' +
+        '<button class="pc-action" data-action="network-copy-code">複製目前連線碼</button>' +
         '<button class="pc-action danger" data-action="network-leave">離開房間</button>' +
         '<button class="pc-action" data-action="network-save">保存設定</button>' +
       '</div>' +
       '<div class="pc-network-status" id="pc-network-status">' +
         '<strong>' + (status.connected ? '已連線' : status.connecting ? '連線中' : '未連線') + ' · ' + esc(status.message || '') + '</strong>' +
-        '<small>房間 ID：' + esc(status.roomId || '—') + '　｜　Session：' + esc(status.sessionId || '—') + '　｜　玩家數：' + Number(status.players || 0) + '</small>' +
+        '<small>房間連線碼：' + esc(status.roomId || '—') + '　｜　Session：' + esc(status.sessionId || '—') + '　｜　玩家數：' + Number(status.players || 0) + '</small>' +
         (status.error ? '<small>錯誤：' + esc(status.error) + '</small>' : '') +
       '</div>' +
-      '<div class="pc-note">測試方式：本機執行 <code>cd network-server</code>、<code>npm install</code>、<code>npm start</code>；再開兩個 PlumeCore 分頁並加入相同房間。場景中需有一個物件的「物件定義」設為 Player。遠端玩家會以臨時物件顯示，不會污染專案存檔。</div>' +
-      '<div class="pc-note" style="margin-top:8px">部署限制：GitHub Pages 不能執行 Node.js 房間伺服器。公開 HTTPS 網站請使用 HTTPS/WSS 伺服器位址；多人連線伺服器需另外部署。此版本先支援 2D，3D 同步、帳號驗證與伺服器權威遊戲規則尚未接入。</div>' +
-      '<div class="pc-suite-row"><a href="https://docs.colyseus.io/" target="_blank" rel="noopener">Colyseus 官方文件</a><a href="../network-server/README.md" target="_blank" rel="noopener">伺服器範本說明</a></div>';
+      '<div class="pc-note">開發者部署：下載或複製專案中的 <code>network-server/</code> 資料夾到自己的伺服器主機，Windows 可執行「啟動多人伺服器.bat」。第一次啟動會安裝依賴，之後伺服器保持運作即可；不需要為每一位玩家各開一台伺服器。</div>' +
+      '<div class="pc-note" style="margin-top:8px">連線碼說明：建立房間後，伺服器會產生房間 ID，這才是要分享給玩家的連線碼。玩家端遊戲應預先設定伺服器位址，再讓玩家輸入房間 ID。若使用自動配對，則需確保玩家使用相同的伺服器位址與房間類型。</div>' +
+      '<div class="pc-note" style="margin-top:8px">技術限制：GitHub Pages 只能託管靜態遊戲，不能執行 Node.js 房間伺服器；公開 HTTPS 遊戲需使用可連線的 HTTPS/WSS 伺服器。此版本同步 2D Player 位置與網路事件，尚未提供伺服器權威物理、反作弊、帳號驗證或 3D 同步。</div>' +
+      '<div class="pc-suite-row"><a href="https://docs.colyseus.io/" target="_blank" rel="noopener">Colyseus 官方文件</a><a href="../network-server/README.md" target="_blank" rel="noopener">開發者伺服器部署說明</a></div>';
   }
 
   function renderWorldStreamingTab() {
@@ -1931,6 +1933,18 @@
       renderTab();
     }
     if (action === 'refresh-debug') renderTab();
+    if (action === 'network-copy-code') {
+      const network = global.PlumeNetwork;
+      const code = String(network?.getStatus?.().roomId || state.ui.root.querySelector('#pc-network-room-id')?.value || '').trim();
+      if (!code) { alert('目前沒有房間連線碼。請先建立房間，或輸入要分享的連線碼。'); return; }
+      const clipboard = global.navigator?.clipboard;
+      if (clipboard?.writeText) {
+        clipboard.writeText(code).then(() => alert('已複製房間連線碼：' + code)).catch(() => global.prompt('請手動複製房間連線碼：', code));
+      } else {
+        global.prompt('請手動複製房間連線碼：', code);
+      }
+      return;
+    }
     if (action === 'network-save' || action === 'network-connect' || action === 'network-create' || action === 'network-join' || action === 'network-leave') {
       const network = global.PlumeNetwork;
       if (!network) { alert('多人連線模組尚未載入。'); return; }

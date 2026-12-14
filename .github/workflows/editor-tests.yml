@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "editor/**"
+      - "builder/**"
       - "network-server/**"
       - "supabase/**"
       - "hub/**"
@@ -33,6 +34,9 @@ jobs:
 
       - name: Run PlumeCore editor and Hub tests
         run: npm test --prefix editor
+
+      - name: Run PlumeCore Builder tests
+        run: npm test --prefix builder
 
       - name: Run Colyseus multiplayer server tests
         run: npm test --prefix network-server

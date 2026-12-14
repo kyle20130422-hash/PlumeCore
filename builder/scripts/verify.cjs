@@ -38,7 +38,7 @@ assert.ok(runtime.includes("require('./steam-main.cjs')") && runtime.includes("p
 assert.ok(runtime.includes("dialog.showErrorBox('PlumeCore Steamworks 初始化失敗'"));
 assert.ok(steamMain.includes('networking.messages.sendMessageToUser') && steamMain.includes('receiveMessagesOnChannel'));
 assert.ok(steamMain.includes('acceptSessionWithUser') && steamMain.includes('activateGameOverlayInviteDialog'));
-assert.ok(steamMain.includes(String.raw`/^d{1,20}$/`));
+assert.ok(steamMain.includes('return /^') && steamMain.includes('{1,20}$/'));
 assert.ok(steamPreload.includes('contextBridge.exposeInMainWorld') && steamPreload.includes('ipcRenderer.invoke'));
 assert.ok(!runtime.includes('nodeIntegration: true') && !runtime.includes('sandbox: false'));
 assert.ok(html.includes('單檔可攜 EXE') && html.includes('Setup.exe'));

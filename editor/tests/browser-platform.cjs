@@ -13,7 +13,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, '..', 'manifest.webm
 const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
-  'js/browser-platform.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/collision-filter-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
+  'js/browser-platform.js', 'js/multiplayer-network.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/collision-filter-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
   'js/authoring-system.js', 'js/ui-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
@@ -31,6 +31,7 @@ assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/a
 assert.ok(platform.includes("'js/collision-filter-system.js'"), 'Standalone exports must include the collision filter module.');
 assert.ok(worker.includes('"editor/js/collision-filter-system.js"'), 'Service worker must precache the collision filter module.');
 assert.ok(html.includes('js/collision-filter-system.js') && html.indexOf('js/collision-filter-system.js') < html.indexOf('js/component-system.js'), 'Collision filter must load before component inspector initialization.');
+assert.ok(platform.includes("'js/multiplayer-network.js'"), 'Standalone exports must include the multiplayer network bridge.');
 assert.ok(platform.includes("'js/contact-event-system.js'"), 'Standalone exports must include the shared contact event system before core.js.');
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');
@@ -57,10 +58,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12.5.14'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.5.14'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.5.14'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.5.14/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12.6.0'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12.6.0'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.6.0'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.6.0/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
@@ -118,3 +119,7 @@ assert.ok(read('js/three-d-system.js').includes("engine=3d"), 'A newly created 3
 assert.ok(html.includes('PlumeExternalTools.open()'), 'Editor header must expose the external tools center.');
 assert.ok(html.includes('id="threeDImportObj"'), '3D workspace must expose OBJ model import.');
 assert.ok(worker.includes('editor/js/external-tools.js'), 'Service Worker must precache the external tools module.');
+assert.ok(worker.includes('editor/js/multiplayer-network.js'), 'Service Worker must precache the multiplayer network bridge.');
+assert.ok(html.includes('js/multiplayer-network.js'), 'Editor must load the multiplayer bridge before core runtime initialization.');
+assert.ok(core.includes('networking: window.PlumeNetwork?.serialize?.() || null'), 'Project JSON must persist multiplayer settings.');
+assert.ok(core.includes('window.PlumeNetwork?.load?.(data.networking || {})'), 'Project loading must restore multiplayer settings.');

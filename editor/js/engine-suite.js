@@ -1383,14 +1383,19 @@
     return '<h2>網路多人系統</h2>' +
       '<p>這是遊戲開發者的連線設定與測試工具。PlumeCore 不代管各款遊戲的多人伺服器；開發者可將伺服器範本部署到自己的主機。伺服器位址設定好後，玩家只需要遊戲提供的房間連線碼，不必安裝 Node.js。</p>' +
       '<div class="pc-network-grid">' +
-        '<label>連線方式<select id="pc-network-provider"><option value="colyseus"' + (settings.provider === 'colyseus' ? ' selected' : '') + '>Colyseus 自架伺服器</option><option value="supabase"' + (settings.provider === 'supabase' ? ' selected' : '') + '>Supabase Realtime</option></select></label>' +
+        '<label>連線方式<select id="pc-network-provider"><option value="colyseus"' + (settings.provider === 'colyseus' ? ' selected' : '') + '>Colyseus 自架伺服器</option><option value="supabase"' + (settings.provider === 'supabase' ? ' selected' : '') + '>Supabase Realtime</option><option value="steam"' + (settings.provider === 'steam' ? ' selected' : '') + '>Steamworks（Windows EXE）</option></select></label>' +
         (settings.provider === 'supabase'
           ? '<label>Supabase Project URL<input id="pc-network-supabase-url" type="url" value="' + esc(settings.supabaseUrl) + '" placeholder="https://your-project.supabase.co"></label>' +
             '<label>Supabase Publishable Key<input id="pc-network-supabase-key" type="password" value="' + esc(settings.supabaseKey) + '" autocomplete="off" placeholder="sb_publishable_..."></label>' +
             '<label>頻道存取<select id="pc-network-supabase-access"><option value="public"' + (settings.supabaseChannelAccess === 'public' ? ' selected' : '') + '>公開頻道（不需登入）</option><option value="private"' + (settings.supabaseChannelAccess === 'private' ? ' selected' : '') + '>私人頻道（Auth + RLS）</option></select></label>' +
             '<label>快速配對頻道名稱<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>'
-          : '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
-            '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>') +
+          : settings.provider === 'steam'
+            ? '<label>Steam App ID<input id="pc-network-steam-app-id" type="number" min="1" max="4294967295" step="1" value="' + esc(settings.steamAppId) + '" placeholder="Steamworks 後台提供的 App ID"></label>' +
+              '<label>Steam 房間名稱<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>' +
+              '<label>房間可見性<select id="pc-network-steam-visibility"><option value="friends"' + (settings.steamLobbyVisibility === 'friends' ? ' selected' : '') + '>好友可見</option><option value="public"' + (settings.steamLobbyVisibility === 'public' ? ' selected' : '') + '>公開</option><option value="private"' + (settings.steamLobbyVisibility === 'private' ? ' selected' : '') + '>私人／僅受邀</option></select></label>' +
+              '<label>最大玩家數<input id="pc-network-steam-max-players" type="number" min="2" max="16" step="1" value="' + esc(settings.steamMaxPlayers) + '"></label>'
+            : '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
+              '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>') +
         '<label>玩家名稱<input id="pc-network-player" type="text" value="' + esc(settings.playerName) + '" maxlength="24"></label>' +
         '<label>房間連線碼（建立房間後分享）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="輸入其他玩家分享的連線碼"></label>' +
       '</div>' +
@@ -1398,7 +1403,9 @@
         ? (settings.supabaseChannelAccess === 'private'
           ? '<div class="pc-note">私人頻道會先建立／恢復 Supabase 匿名玩家身分，再以 Auth JWT 加入 private Broadcast／Presence。請先在 Supabase → Authentication → Providers 啟用 Anonymous Sign-Ins，並在 SQL Editor 執行下方 RLS 範本。Publishable Key 可放在遊戲端；禁止使用 Secret／Service Role Key。</div>'
           : '<div class="pc-note">公開頻道使用 Broadcast 傳位置／事件、Presence 維護在線玩家清單，不需 Auth。持有 Project Publishable Key 與房間代碼的人都可能加入；不可填入 Secret Key 或 Service Role Key。</div>')
-        : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。</div>') +
+        : settings.provider === 'steam'
+          ? '<div class="pc-note">Steamworks 僅在 PlumeCore Builder 封裝的 Windows x64 EXE 中運作；瀏覽器預覽、HTML 與 ZIP 不會載入原生 Steam 模組。請填入你自己的 Steam App ID，並在 Builder 選取 Steamworks SDK 的 steam_api64.dll。Steam 用戶端必須正在執行。Steam Lobby 管理房間與好友邀請，Steam P2P Messages 傳輸遊戲資料。</div>'
+          : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。</div>') +
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
       '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label>' +
       '<label><input id="pc-network-lobby" type="checkbox" ' + (settings.showLobbyUI ? 'checked' : '') + '> 遊戲內顯示標準多人連線面板</label></div>' +
@@ -2026,6 +2033,12 @@
           autoConnect: !!state.ui.root.querySelector('#pc-network-auto')?.checked,
           showLobbyUI: !!state.ui.root.querySelector('#pc-network-lobby')?.checked
         };
+        const steamAppIdField = state.ui.root.querySelector('#pc-network-steam-app-id');
+        const steamVisibilityField = state.ui.root.querySelector('#pc-network-steam-visibility');
+        const steamMaxPlayersField = state.ui.root.querySelector('#pc-network-steam-max-players');
+        if (steamAppIdField) networkSettings.steamAppId = steamAppIdField.value;
+        if (steamVisibilityField) networkSettings.steamLobbyVisibility = steamVisibilityField.value;
+        if (steamMaxPlayersField) networkSettings.steamMaxPlayers = steamMaxPlayersField.value;
         const supabaseAccessField = state.ui.root.querySelector('#pc-network-supabase-access');
         if (supabaseAccessField) networkSettings.supabaseChannelAccess = supabaseAccessField.value;
         const serverField = state.ui.root.querySelector('#pc-network-server');

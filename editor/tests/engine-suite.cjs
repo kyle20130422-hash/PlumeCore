@@ -192,6 +192,7 @@ suite.setCollisionPreset('pve');
 if (collisionFilter.canCollide({ collisionLayer: 'PlayerProjectile' }, { collisionLayer: 'Enemy' }) !== true) throw new Error('Engine Suite collision preset application failed.');
 if (!source.includes('data-suite-tab="network"') || !source.includes('renderNetworkTab') || !source.includes('network-connect')) throw new Error('Engine Suite must expose the PlumeCore multiplayer connection tab.');
 if (!source.includes('network-copy-code') || !source.includes('房間連線碼（建立房間後分享）') || !source.includes('開發者部署')) throw new Error('Multiplayer UI must distinguish the generated room code from developer-hosted server configuration.');
+if (!source.includes('pc-network-lobby') || !source.includes('showLobbyUI')) throw new Error('Engine Suite must allow opting into the standard in-game multiplayer lobby.');
 if (!source.includes('function renderCollisionPreview') || !source.includes('最終結果：')) throw new Error('Collision Matrix tab must render the live preview result and blocker explanations.');
 if (!source.includes('data-collision-preview-layer') || !source.includes('data-collision-preview-mask')) throw new Error('Live preview must allow independent selection of both test layers and masks.');
 if (!source.includes('getCollisionPreviewTargets') || !source.includes('data-collision-preview-object') || !source.includes('inspectPair')) throw new Error('Collision preview must be able to inspect real scene colliders.');

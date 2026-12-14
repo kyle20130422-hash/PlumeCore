@@ -61,7 +61,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.6.4 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.6.5 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.34</span><span class="status">Builder 0.1.1</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -69,7 +69,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.6.4</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.6.5</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.1</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
@@ -125,7 +125,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <tr><td>事件</td><td>計時器、隨機、觸發區域、按鍵觸發</td><td>時間事件、範圍隨機、進入／離開／停留觸發與互動按鍵。</td></tr>
 <tr><td>效果與邏輯</td><td>狀態效果、狀態機</td><td>中毒、燃燒、冰凍、暈眩、減速、加速、護盾、回復等狀態，以及狀態切換。</td></tr>
 <tr><td>管理</td><td>物件池</td><td>管理可重複使用的物件池名稱與容量資料。</td></tr>
-<tr><td>音訊</td><td>音效組件</td><td>音量、循環、自動播放；Inspector 可直接上傳、試播、停止及移除音效檔案。</td></tr>
+<tr><td>音訊</td><td>外觀組件附加音效</td><td>上傳音檔、試播、停止、移除；設定自動播放、循環與音量，完全獨立於圖片／影片外觀。</td></tr>
 <tr><td>房間</td><td>房間傳送組件</td><td>指定目標房間、傳送方式、抵達座標與是否保留速度。</td></tr>
 <tr><td>UI</td><td>UI 畫布、面板、文字、按鈕、計時器、血條、隨機數字、進度條、勾選框、滑桿</td><td>建立 HUD、互動控制、數值顯示與事件。</td></tr>
 <tr><td>外觀／世界</td><td>外觀組件、粒子系統、世界邊界、攝影機跟隨、2D 點光源</td><td>圖片／影片、粒子、世界限制、鏡頭跟隨與局部光照。</td></tr>
@@ -219,7 +219,8 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="card"><h3>專案資源庫</h3><p>匯入圖片、音訊、字型及其他資源，將 Data URL 資料保存至專案並套用到場景節點。限制：最多 100 個資源、單一 20 MB、總量 80 MB。</p></div>
 <div class="card"><h3>Tilemap 地圖</h3><p>格狀地圖、圖塊調色盤、碰撞開關、網格顯示、地圖尺寸調整、擦除與清空。Tilemap 可保存並參與 Play 及匯出；支援依背景物件自動對齊格數與尺寸。</p></div>
 <div class="card"><h3>動畫時間軸</h3><p>對物件 X、Y、寬度、高度建立關鍵影格；可設定線性、緩入、緩出、緩入緩出、循環與 Play 時自動播放。</p></div>
-<div class="card"><h3>音訊混音器</h3><p>Master、Music、SFX 三個音量 Bus。可控制背景音樂、音效音量、播放與停止。場景音效組件可直接上傳音訊檔案並試播。</p></div>
+<div class="card"><h3>音訊混音器</h3><p>Master、Music、SFX 三個音量 Bus。可控制背景音樂、音效音量、播放與停止；外觀組件可獨立附加音檔，不影響圖片／影片顯示。</p></div>
+<p>外觀組件的音效資料使用獨立欄位 <code>audioData</code>／<code>audioName</code>。附加音效不會修改視覺媒體的 <code>srcData</code> 或 <code>srcType</code>，也不會影響圖片預覽、影片預覽及顏色替換。舊版獨立音效組件已從新增清單隱藏，但載入舊專案時仍支援播放。</p>
 <div class="card"><h3>Prefab 預製物件</h3><p>把選定場景節點與完整子階層保存為 Prefab，之後在場景中生成副本，並重新指派新節點 ID。</p></div>
 <div class="card"><h3>Action Map</h3><p>定義自訂遊戲動作及按鍵，例如 Skill1、Interact、Dash，並在專案中保存動作映射。</p></div>
 <div class="card"><h3>事件與尋路</h3><p>事件匯流排支援 on／once／off／emit；提供四方向格狀 A* 尋路函式。</p></div>
@@ -380,7 +381,7 @@ PlumeSave.keys()</pre>
 <ul>
 <li><strong>3D 模型：</strong>Blender、Blockbench 等工具匯出 Wavefront OBJ，在 PlumeCore3D 工作區選「匯入 OBJ」。目前轉入網格幾何；不包含 UV、貼圖、PBR 材質、骨架或動畫。</li>
 <li><strong>圖片：</strong>從像素繪圖、影像編輯工具輸出 PNG／JPG／WebP，按工具中心「匯入素材」，資料會進入 Engine Suite 資源庫，再套用到圖片外觀。</li>
-<li><strong>音訊：</strong>可匯入 Engine Suite 資源庫，或選取場景中的音效組件直接上傳 WAV／MP3／OGG／M4A／AAC／FLAC／OPUS（單檔 20 MB 上限），在 Inspector 試播、停止或移除；原有資源庫及混音器流程保留。</li>
+<li><strong>音訊：</strong>可匯入 Engine Suite 資源庫，或在外觀組件的「附加音效」區上傳 WAV／MP3／OGG／M4A／AAC／FLAC／OPUS（單檔 20 MB 上限）。音檔與圖片／影片分開保存，支援試播、Play 自動播放、循環及音量，匯出 ZIP 時封裝到 <code>assets/audio/</code>。</li>
 <li><strong>字型：</strong>TTF／OTF 等可匯入資源庫並隨專案保存；目前尚未提供完整的遊戲文字元件字型指定介面。</li>
 <li><strong>外部關卡：</strong>Tiled／LDtk 可先輸出 PNG 作為背景，再用 PlumeCore Tilemap「對齊背景」；JSON、圖層、Entity 與碰撞需手動重建。</li>
 </ul>
@@ -431,7 +432,7 @@ npm start</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.59 · 2D Engine 12.6.4 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.60 · 2D Engine 12.6.5 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "editor/**"
+      - "network-server/**"
       - "supabase/**"
       - "hub/**"
       - ".github/workflows/editor-tests.yml"
@@ -27,5 +28,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Colyseus server dependencies
+        run: npm install --prefix network-server --no-audit --no-fund
+
       - name: Run PlumeCore editor and Hub tests
         run: npm test --prefix editor
+
+      - name: Run Colyseus multiplayer server tests
+        run: npm test --prefix network-server

@@ -619,6 +619,7 @@
       const audio = global.createNewObject(target.id, 'audio', asset.name);
       audio.assetId = asset.id;
       audio.srcData = asset.data;
+      audio.srcName = asset.name;
       audio.autoplay = false;
       audio.loop = false;
     } else {
@@ -1335,6 +1336,28 @@
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
   }
 
+  const SUPABASE_PRIVATE_RLS_SQL = [
+    '-- PlumeCore Supabase Realtime private-channel baseline policies',
+    '-- Run in Supabase SQL Editor. realtime.messages already has RLS enabled.',
+    '-- This permits authenticated users to access plume:game:* topics when they know the room code.',
+    '-- For per-room membership enforcement, replace the topic-prefix checks with a rooms/members table lookup.',
+    'drop policy if exists "PlumeCore private room read" on realtime.messages;',
+    'create policy "PlumeCore private room read"',
+    'on realtime.messages for select to authenticated',
+    'using (',
+    "  (select realtime.topic()) like 'plume:game:%'",
+    "  and realtime.messages.extension in ('broadcast', 'presence')",
+    ');',
+    '',
+    'drop policy if exists "PlumeCore private room write" on realtime.messages;',
+    'create policy "PlumeCore private room write"',
+    'on realtime.messages for insert to authenticated',
+    'with check (',
+    "  (select realtime.topic()) like 'plume:game:%'",
+    "  and realtime.messages.extension in ('broadcast', 'presence')",
+    ');'
+  ].join('\\n');
+
   function renderNetworkTab() {
     const network = global.PlumeNetwork;
     if (!network) return '<h2>網路多人</h2><div class="pc-empty">多人連線模組尚未載入。請重新整理編輯器。</div>';
@@ -1348,6 +1371,7 @@
         (settings.provider === 'supabase'
           ? '<label>Supabase Project URL<input id="pc-network-supabase-url" type="url" value="' + esc(settings.supabaseUrl) + '" placeholder="https://your-project.supabase.co"></label>' +
             '<label>Supabase Publishable Key<input id="pc-network-supabase-key" type="password" value="' + esc(settings.supabaseKey) + '" autocomplete="off" placeholder="sb_publishable_..."></label>' +
+            '<label>頻道存取<select id="pc-network-supabase-access"><option value="public"' + (settings.supabaseChannelAccess === 'public' ? ' selected' : '') + '>公開頻道（不需登入）</option><option value="private"' + (settings.supabaseChannelAccess === 'private' ? ' selected' : '') + '>私人頻道（Auth + RLS）</option></select></label>' +
             '<label>快速配對頻道名稱<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>'
           : '<label>伺服器位址（開發者部署後設定）<input id="pc-network-server" type="url" value="' + esc(settings.serverUrl) + '" placeholder="https://your-server.example.com"></label>' +
             '<label>房間類型（須與伺服器設定一致）<input id="pc-network-room" type="text" value="' + esc(settings.roomName) + '" maxlength="48"></label>') +
@@ -1355,7 +1379,9 @@
         '<label>房間連線碼（建立房間後分享）<input id="pc-network-room-id" type="text" value="' + esc(status.roomId) + '" placeholder="輸入其他玩家分享的連線碼"></label>' +
       '</div>' +
       (settings.provider === 'supabase'
-        ? '<div class="pc-note">Supabase 模式使用 Broadcast 傳位置／事件、Presence 維護線上玩家清單。房間代碼會成為公開頻道名稱，請只分享給預期玩家；持有 Project Publishable Key 與房間代碼的人都可能加入。不可填入 Secret Key 或 Service Role Key。</div>'
+        ? (settings.supabaseChannelAccess === 'private'
+          ? '<div class="pc-note">私人頻道會先建立／恢復 Supabase 匿名玩家身分，再以 Auth JWT 加入 private Broadcast／Presence。請先在 Supabase → Authentication → Providers 啟用 Anonymous Sign-Ins，並在 SQL Editor 執行下方 RLS 範本。Publishable Key 可放在遊戲端；禁止使用 Secret／Service Role Key。</div>'
+          : '<div class="pc-note">公開頻道使用 Broadcast 傳位置／事件、Presence 維護在線玩家清單，不需 Auth。持有 Project Publishable Key 與房間代碼的人都可能加入；不可填入 Secret Key 或 Service Role Key。</div>')
         : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。</div>') +
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
       '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label>' +
@@ -1375,9 +1401,12 @@
         (status.error ? '<small>錯誤：' + esc(status.error) + '</small>' : '') +
       '</div>' +
       (settings.provider === 'supabase'
-        ? '<div class="pc-note">Supabase Realtime 目前使用公開 Broadcast／Presence 頻道，不需要建立遊戲資料表或 Node.js 伺服器。建立房間會產生隨機連線碼；快速配對則所有使用相同 Project、頻道名稱的玩家會進入同一個公共房間。</div>' +
-          '<div class="pc-note" style="margin-top:8px">安全提醒：目前 Supabase 版是公開頻道模式，房間代碼就是加入憑證；不要用於保存機密資料或競技遊戲的權威判定。正式版本可再加入 Supabase Auth、Private Channel 與 realtime.messages RLS 授權。</div>' +
-          '<div class="pc-suite-row"><a href="https://supabase.com/docs/guides/realtime/broadcast" target="_blank" rel="noopener">Supabase Broadcast 文件</a><a href="https://supabase.com/docs/guides/realtime/presence" target="_blank" rel="noopener">Supabase Presence 文件</a></div>'
+        ? (settings.supabaseChannelAccess === 'private'
+          ? '<div class="pc-note">私人頻道準備：Supabase 專案需啟用 Anonymous Sign-Ins，並在 SQL Editor 套用 RLS 範本。若你要讓此專案只接受私人頻道，請到 Realtime Settings 關閉「Allow public access to channels」；這是整個 Supabase 專案的設定，會一併拒絕該專案其他公開頻道。</div>' +
+            '<div class="pc-note" style="margin-top:8px">目前範本授權已登入使用者存取 plume:game:* topic；房間碼仍是加入憑證。它不是逐房間成員名單，也不是權威伺服器或反作弊。若要限制特定玩家，還需建立房間成員資料表或可信任的邀請／授權服務。</div>' +
+            '<div class="pc-network-actions"><button class="pc-action primary" data-action="network-copy-supabase-sql">複製私人頻道 RLS SQL</button></div>'
+          : '<div class="pc-note">公開頻道不需要 Auth、RLS 或遊戲資料表；建立房間會產生隨機 96-bit 連線碼，快速配對則所有使用相同 Project 與頻道名稱的玩家會進入同一頻道。這不是帳號驗證或權威遊戲伺服器。</div>') +
+          '<div class="pc-suite-row"><a href="https://supabase.com/docs/guides/realtime/authorization" target="_blank" rel="noopener">Supabase 私人頻道與 RLS 文件</a><a href="https://supabase.com/docs/guides/auth/auth-anonymous" target="_blank" rel="noopener">Supabase 匿名登入文件</a><a href="https://supabase.com/docs/guides/realtime/settings" target="_blank" rel="noopener">Realtime 專案設定</a></div>'
         : '<div class="pc-note">開發者部署：下載或複製專案中的 <code>network-server/</code> 資料夾到自己的伺服器主機，Windows 可執行「啟動多人伺服器.bat」。第一次啟動會安裝依賴，之後伺服器保持運作即可；不需要為每一位玩家各開一台伺服器。</div>' +
           '<div class="pc-note" style="margin-top:8px">連線碼說明：建立房間後，伺服器會產生房間 ID，這才是要分享給玩家的連線碼。玩家端遊戲應預先設定伺服器位址，再讓玩家輸入房間 ID。若使用自動配對，則需確保玩家使用相同的伺服器位址與房間類型。</div>' +
           '<div class="pc-note" style="margin-top:8px">技術限制：GitHub Pages 不能執行 Node.js 房間伺服器；公開 HTTPS 遊戲需使用可連線的 HTTPS/WSS 伺服器。此版本同步 2D Player 位置與網路事件，尚未提供伺服器權威物理、反作弊、帳號驗證或 3D 同步。</div>' +
@@ -1947,6 +1976,16 @@
       renderTab();
     }
     if (action === 'refresh-debug') renderTab();
+    if (action === 'network-copy-supabase-sql') {
+      const copyText = SUPABASE_PRIVATE_RLS_SQL;
+      const clipboard = global.navigator?.clipboard;
+      if (clipboard?.writeText) {
+        clipboard.writeText(copyText).then(() => alert('已複製私人頻道 RLS SQL。請貼到 Supabase SQL Editor 執行。')).catch(() => global.prompt('請手動複製以下 SQL：', copyText));
+      } else {
+        global.prompt('請手動複製以下 SQL：', copyText);
+      }
+      return;
+    }
     if (action === 'network-copy-code') {
       const network = global.PlumeNetwork;
       const code = String(network?.getStatus?.().roomId || state.ui.root.querySelector('#pc-network-room-id')?.value || '').trim();
@@ -1971,6 +2010,8 @@
           autoConnect: !!state.ui.root.querySelector('#pc-network-auto')?.checked,
           showLobbyUI: !!state.ui.root.querySelector('#pc-network-lobby')?.checked
         };
+        const supabaseAccessField = state.ui.root.querySelector('#pc-network-supabase-access');
+        if (supabaseAccessField) networkSettings.supabaseChannelAccess = supabaseAccessField.value;
         const serverField = state.ui.root.querySelector('#pc-network-server');
         const supabaseUrlField = state.ui.root.querySelector('#pc-network-supabase-url');
         const supabaseKeyField = state.ui.root.querySelector('#pc-network-supabase-key');

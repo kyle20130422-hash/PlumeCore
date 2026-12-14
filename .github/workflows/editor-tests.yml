@@ -38,8 +38,5 @@ jobs:
       - name: Run PlumeCore Builder tests
         run: npm test --prefix builder
 
-      - name: Run PlumeCore Builder tests
-        run: npm test --prefix builder
-
       - name: Run Colyseus multiplayer server tests
         run: npm test --prefix network-server

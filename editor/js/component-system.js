@@ -237,7 +237,7 @@
               mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4',
               aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg'
             }[extension];
-            if (inferredMime) data = data.replace(/^data:application\\/octet-stream/, 'data:' + inferredMime);
+            if (inferredMime) data = data.replace(/^data:application\/octet-stream/, 'data:' + inferredMime);
           }
           if (!data.startsWith('data:audio/')) {
             if (typeof global.alert === 'function') global.alert('音效檔案讀取結果無效。');

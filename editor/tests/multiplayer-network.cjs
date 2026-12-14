@@ -9,9 +9,37 @@ const source = fs.readFileSync(path.join(root, 'js/multiplayer-network.js'), 'ut
 new vm.Script(source, { filename: 'multiplayer-network.js' });
 
 const events = [];
+const supabaseSent = [];
+const supabaseHandlers = {};
+let supabasePresence = {};
+let lastSupabaseClientConfig = null;
+const fakeSupabaseChannel = {
+  topic: '',
+  presenceKey: '',
+  on(type, filter, handler) { supabaseHandlers[type + ':' + filter.event] = handler; return this; },
+  subscribe(callback) { callback('SUBSCRIBED'); return this; },
+  async track(value) { this.presenceKey = value.id; supabasePresence[this.presenceKey] = [value]; return 'ok'; },
+  presenceState() { return supabasePresence; },
+  send(message) { supabaseSent.push(message); return Promise.resolve('ok'); },
+  async untrack() { supabasePresence = {}; return 'ok'; }
+};
+const fakeSupabase = {
+  createClient(url, key, options) {
+    lastSupabaseClientConfig = { url, key, options };
+    return {
+      channel(topic, options) { fakeSupabaseChannel.topic = topic; fakeSupabaseChannel.options = options; return fakeSupabaseChannel; },
+      async removeChannel(channel) { return channel === fakeSupabaseChannel ? 'ok' : 'error'; }
+    };
+  }
+};
 const context = {
   URL,
   Math, Date, Map, Set, Object, String, Number, Array, RegExp, Error, JSON,
+  atob,
+  crypto: require('node:crypto').webcrypto,
+  supabase: fakeSupabase,
+  setTimeout,
+  clearTimeout,
   setInterval: () => 1,
   clearInterval() {},
   dispatchEvent(event) { events.push(event); },
@@ -29,6 +57,12 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(typeof network.openLobbyUI, 'function', 'Runtime multiplayer UI must be exposed to the engine.');
   assert.ok(source.includes('data-plume-network-action="create"') && source.includes('data-plume-network-action="join"'), 'Runtime multiplayer UI must expose create and join actions.');
   assert.equal(network.sdkVersion, '0.18.10');
+  assert.equal(network.supabaseSdkVersion, '2.120.0');
+  assert.equal(network.normalizeSupabaseUrl('https://sample-project.supabase.co'), 'https://sample-project.supabase.co');
+  assert.throws(() => network.normalizeSupabaseUrl('http://remote.supabase.co'), /HTTPS/);
+  assert.throws(() => network.normalizeSupabaseKey('sb_secret_do_not_ship'), /不可使用 Supabase Secret/);
+  const serviceRoleToken = 'header.eyJyb2xlIjoic2VydmljZV9yb2xlIn0=.signature';
+  assert.throws(() => network.normalizeSupabaseKey(serviceRoleToken), /Service Role Key/);
   assert.equal(network.normalizeServerUrl('ws://localhost:2567'), 'http://localhost:2567');
   assert.equal(network.normalizeServerUrl('wss://game.example.com/room/'), 'https://game.example.com/room');
   assert.throws(() => network.normalizeServerUrl('file:///tmp/server'), /只允許/);
@@ -64,6 +98,25 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(network.getRemotePlayers().length, 0);
   await assert.rejects(network.joinById(''), /請輸入房間 ID/);
   assert.throws(() => network.sendEvent('test', {}), /尚未加入/);
+
+  network.updateSettings({ provider: 'supabase', enabled: true, supabaseUrl: 'https://sample-project.supabase.co', supabaseKey: 'sb_publishable_test_key', roomName: 'test_room' });
+  const supabaseRoom = await network.createRoom();
+  assert.match(supabaseRoom.roomId, /^[A-F0-9]{24}$/);
+  assert.equal(lastSupabaseClientConfig.url, 'https://sample-project.supabase.co');
+  assert.equal(lastSupabaseClientConfig.key, 'sb_publishable_test_key');
+  assert.equal(fakeSupabaseChannel.topic, 'plume:game:' + supabaseRoom.roomId);
+  assert.equal(fakeSupabaseChannel.options.config.private, false);
+  assert.equal(network.getStatus().connected, true);
+  assert.equal(network.getStatus().players, 1);
+  assert.equal(network.getStatus().provider, 'supabase');
+  network.sendEvent('round.started', { round: 2 });
+  assert.equal(supabaseSent.at(-1).event, 'plume');
+  assert.equal(supabaseSent.at(-1).payload.kind, 'event');
+  assert.equal(supabaseSent.at(-1).payload.name, 'round.started');
+  assert.throws(() => network.updateSettings({ provider: 'colyseus' }), /先離開目前房間/);
+  await network.leave();
+  assert.equal(network.getStatus().connected, false);
+  assert.equal(network.getRemotePlayers().length, 0);
 
   const serverFiles = [
     path.join(__dirname, '../../network-server/src/index.js'),

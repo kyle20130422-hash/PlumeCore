@@ -1,13 +1,13 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.4 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.5 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.6.4 及 PlumeCore3D 0.4.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.6.5 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -36,11 +36,11 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - 像素動畫工具需先輸出 PNG；精靈影格切格與外部動畫專案格式尚未原生匯入。Material Maker 貼圖目前先作為一般圖片素材，尚未直接綁定 3D 模型 UV／PBR 材質。
 - 外部工具不會自動取得或上傳 PlumeCore 專案內容；所有網站連結都由使用者自行開啟。
 
-### 音效組件直接上傳
+### 外觀組件附加音效
 
-在場景中選取「音效組件」，Inspector 可直接上傳 MP3、WAV、OGG、M4A、AAC、FLAC 或 OPUS（單檔最多 20 MB），也可試播、停止試播及移除。音訊資料會內嵌保存於組件的專案資料中，Play 時可用「自動播放」執行；既有 Engine Suite 資源庫匯入／指定流程仍保留。
+選取場景中的「外觀組件」，在 Inspector 的「附加音效」區上傳 MP3、WAV、OGG、M4A、AAC、FLAC 或 OPUS（單檔最多 20 MB）。音檔存於獨立的 `audioData`／`audioName` 欄位，可試播、停止、移除，並設定 Play 自動播放、循環及音量；不會改動外觀的 `srcData`、`srcType`、圖片／影片預覽或顏色替換。原本圖片／影片上傳按鈕也接受音檔，會自動分流到附加音效，不會覆蓋外觀。資源庫的音訊指定會直接附加到外觀組件；獨立「音效組件」已從新增選單隱藏，舊專案中的既有節點仍保留播放相容性。瀏覽器 ZIP 會將附加音檔封裝到 `assets/audio/`。
 
-## 網路多人連線（PlumeCore2D 12.6.4）
+## 網路多人連線（PlumeCore2D 12.6.5）
 
 Engine Suite「網路多人」提供伺服器位址、房間類型、玩家名稱、建立房間與使用房間連線碼加入。請注意：`roomName` 是伺服器註冊的房間類型；房主建立房間後回傳的 `roomId` 才是玩家要分享的連線碼。專案設定會保存伺服器位址與房間類型，HTML／ZIP 匯出包含客戶端模組。
 

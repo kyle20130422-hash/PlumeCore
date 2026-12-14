@@ -361,7 +361,13 @@
     leave,
     sendEvent,
     getLocalPlayer,
-    getRemotePlayers: () => [...remotePlayers.values()].map(player => ({ id: player.id, name: player.name, x: player.x, y: player.y }))
+    getRemotePlayers: () => [...remotePlayers.values()].map(player => ({ id: player.id, name: player.name, x: player.x, y: player.y })),
+    onPlayStart() {
+      if (settings.enabled && settings.autoConnect && !room && !status.connecting) joinOrCreate().catch(() => {});
+    },
+    onPlayStop() {
+      if (room) leave().catch(error => publishStatus('停止遊戲時離開多人房間失敗。', error));
+    }
   });
 
   global.PlumeNetwork = API;

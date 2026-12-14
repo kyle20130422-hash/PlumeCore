@@ -63,18 +63,18 @@ jobs:
       - name: Publish Builder release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: plumecore-builder-v0.1.1
-          name: PlumeCore Builder 0.1.1
+          tag_name: plumecore-builder-v0.1.2
+          name: PlumeCore Builder 0.1.2
           body: |
-            PlumeCore Builder 0.1.1 for Windows x64.
+            PlumeCore Builder 0.1.2 for Windows x64, including optional Steamworks desktop-game packaging.
 
             Assets:
-            - PlumeCore-Builder-0.1.1-x64.exe: portable Builder application.
-            - PlumeCoreBuilder-Source.zip: full Builder source and launch scripts.
+            - PlumeCore-Builder-0.1.2-x64.exe: portable Builder application.
+            - PlumeCoreBuilder-Source.zip: full Builder source and launch scripts, including Steamworks packaging templates.
 
-            Building a game requires Node.js 22+ and an internet connection for the initial Electron toolchain download.
+            Building a normal game requires Node.js 22+; building a Steamworks game requires Node.js 22.18+, the Steam client, a developer-owned Steam App ID, and Valve's Steamworks SDK redistributable steam_api64.dll. The SDK DLL is supplied by the game developer.
           files: |
-            builder/dist/PlumeCore-Builder-0.1.1-x64.exe
+            builder/dist/PlumeCore-Builder-0.1.2-x64.exe
             PlumeCoreBuilder-Source.zip
           draft: false
           prerelease: false

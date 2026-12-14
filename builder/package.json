@@ -1,12 +1,12 @@
 {
   "name": "plumecore-builder",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "PlumeCore Windows game packaging tool",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node scripts/verify.cjs",
+    "test": "node scripts/verify.cjs && node scripts/steam-bridge.cjs",
     "dist:win:portable": "electron-builder --win portable --x64",
     "dist:win:installer": "electron-builder --win nsis --x64",
     "dist:win:all": "electron-builder --win nsis portable --x64"

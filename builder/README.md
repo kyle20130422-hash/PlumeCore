@@ -1,4 +1,4 @@
-# PlumeCore Builder 0.1.1
+# PlumeCore Builder 0.1.2
 
 PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽器編輯器匯出的單檔 HTML 遊戲，封裝成桌面 Windows 程式。
 
@@ -25,6 +25,17 @@ PlumeCore Builder 是 Windows x64 本機打包工具。它把 PlumeCore 瀏覽�
 5. 設定輸出資料夾並按「開始建置」。
 
 完成後的遊戲 EXE 內含 Electron/Chromium 執行環境。遊戲玩家不需要 Node.js；Node.js 22+ 是本機建置者的需求。第一次建置會在使用者資料夾的 PlumeCore Builder\toolchain 安裝 Windows 封裝工具，並下載 Electron 45.7.0。
+
+### Steamworks 多人連線（選用）
+
+當 Engine Suite「網路多人」選擇 Steamworks，匯出的 Windows HTML 會攜帶 Steam App ID。Builder 偵測到 Steam 設定後會顯示原生封裝區：
+
+1. 從 Valve Steamworks SDK 的 `redistributable_bin\win64\steam_api64.dll` 選取 64 位元 DLL。Builder 會檢查 PE 標頭必須為 AMD64；PlumeCore 不代下載 Valve SDK。
+2. Steam 遊戲建置需要 Node.js 22.18 或更新版本；Builder 會安裝 `@node-3d/steam-api` 原生 Node.js 綁定，並將原生模組解包，將 `steam_api64.dll` 放在遊戲 EXE 旁。
+3. Steamworks 在 Electron 主程序初始化，Renderer 只能透過受控 Preload IPC 使用有限 API。遊戲視窗保持 `contextIsolation`、`sandbox`、`webSecurity`，並關閉 Node.js integration。
+4. 玩家需要安裝並執行 Steam 用戶端。正式遊戲必須使用自己的 Steamworks App ID；App ID 480 是 Valve Spacewar 測試應用，不可作為正式遊戲 ID。
+
+支援 Steam Lobby 建立、搜尋／加入、好友可見／公開／私人、Steam Overlay 好友邀請、玩家清單，以及 Steam P2P Messages 的玩家位置與自訂事件傳輸。HTML／ZIP／瀏覽器預覽不載入 Steamworks；Colyseus 與 Supabase 模式不受影響。Steam P2P 是客戶端同步，不是權威遊戲伺服器或反作弊系統。
 
 ## 建置 Builder 本身
 

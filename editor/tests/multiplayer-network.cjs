@@ -25,6 +25,9 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
 (async () => {
   const network = context.PlumeNetwork;
   assert.ok(network, 'PlumeNetwork API must be installed.');
+  assert.equal(network.getSettings().showLobbyUI, false, 'The in-game multiplayer panel must stay opt-in for existing projects.');
+  assert.equal(typeof network.openLobbyUI, 'function', 'Runtime multiplayer UI must be exposed to the engine.');
+  assert.ok(source.includes('data-plume-network-action="create"') && source.includes('data-plume-network-action="join"'), 'Runtime multiplayer UI must expose create and join actions.');
   assert.equal(network.sdkVersion, '0.18.10');
   assert.equal(network.normalizeServerUrl('ws://localhost:2567'), 'http://localhost:2567');
   assert.equal(network.normalizeServerUrl('wss://game.example.com/room/'), 'https://game.example.com/room');
@@ -37,6 +40,7 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
     serverUrl: 'https://play.example.com/',
     roomName: 'room name!v1',
     playerName: '玩家 <One>',
+    showLobbyUI: true,
     syncRate: 99
   });
   assert.equal(normalized.enabled, true);
@@ -44,15 +48,18 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.equal(normalized.serverUrl, 'https://play.example.com');
   assert.equal(normalized.roomName, 'roomnamev1');
   assert.equal(normalized.playerName, '玩家 One');
+  assert.equal(normalized.showLobbyUI, true);
   assert.equal(normalized.syncRate, 30);
 
-  network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player' });
+  network.updateSettings({ enabled: true, autoConnect: false, playerName: 'Test Player', showLobbyUI: true });
   const saved = network.serialize();
   assert.equal(saved.version, 1);
   assert.equal(saved.settings.playerName, 'Test Player');
+  assert.equal(saved.settings.showLobbyUI, true);
   network.load({ version: 1, settings: { serverUrl: 'http://127.0.0.1:2567', roomName: 'test_room' } });
   assert.equal(network.getSettings().serverUrl, 'http://127.0.0.1:2567');
   assert.equal(network.getSettings().roomName, 'test_room');
+  assert.equal(network.getSettings().showLobbyUI, false);
   assert.equal(network.getStatus().connected, false);
   assert.equal(network.getRemotePlayers().length, 0);
   await assert.rejects(network.joinById(''), /請輸入房間 ID/);

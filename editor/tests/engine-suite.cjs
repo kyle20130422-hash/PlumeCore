@@ -131,6 +131,7 @@ suite.assignAsset('sfx-1', appearanceTarget);
 const attachedAppearance = context.objects.find(item => item.nodeType === 'appearance' && item.parentId === appearanceTarget.id);
 if (!attachedAppearance || attachedAppearance.audioData !== 'data:audio/wav;base64,QUJD' || attachedAppearance.audioName !== 'click.wav') throw new Error('Assigning a library audio asset must attach it to the appearance component without a separate audio node.');
 if (attachedAppearance.srcData || attachedAppearance.srcType !== undefined) throw new Error('Audio library assignment must not alter the appearance visual source.');
+suite.removeAsset('sfx-1'); // Keep the existing asset-library serialization fixture isolated to one image.
 
 const target = { id: 'target-1', name: 'Target', nodeType: 'rect', x: 0, y: 0, width: 32, height: 32 };
 const clip = suite.addTween(target, 'x', 100, 1, { easing: 'linear', loop: false, autoplay: false });

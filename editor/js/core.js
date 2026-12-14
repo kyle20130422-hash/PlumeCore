@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.5.14';
+    const ENGINE_VERSION = '12.6.0';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -364,6 +364,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         postProcessSettings: PlumePostProcess.normalizeSettings(postProcessSettings),
         actionMap: typeof PlumeComponentSystem !== 'undefined' ? PlumeComponentSystem.actionMap : {},
         engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
+        networking: window.PlumeNetwork?.serialize?.() || null,
         worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null,
         threeDScene: window.PlumeCore3D?.serialize?.() || null,
         objects
@@ -802,6 +803,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       gameObjects = loaded;
       window.PlumeEngineSuite?.load?.(data.engineSuite || {});
+      window.PlumeNetwork?.load?.(data.networking || {});
       window.PlumeWorldStreaming?.load?.(data.worldStreaming || {});
       renderSettings = PlumeLighting.normalizeSettings(data.renderSettings);
       mouseCursorSettings = normalizeMouseCursorSettings(data.mouseCursorSettings);

@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.3 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.4 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -36,7 +36,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - 像素動畫工具需先輸出 PNG；精靈影格切格與外部動畫專案格式尚未原生匯入。Material Maker 貼圖目前先作為一般圖片素材，尚未直接綁定 3D 模型 UV／PBR 材質。
 - 外部工具不會自動取得或上傳 PlumeCore 專案內容；所有網站連結都由使用者自行開啟。
 
-## 網路多人連線（PlumeCore2D 12.6.3）
+## 網路多人連線（PlumeCore2D 12.6.4）
 
 Engine Suite「網路多人」提供伺服器位址、房間類型、玩家名稱、建立房間與使用房間連線碼加入。請注意：`roomName` 是伺服器註冊的房間類型；房主建立房間後回傳的 `roomId` 才是玩家要分享的連線碼。專案設定會保存伺服器位址與房間類型，HTML／ZIP 匯出包含客戶端模組。
 
@@ -56,6 +56,10 @@ npm start
 
 開發者把自己的伺服器位址預先設定在遊戲中；房主建立房間後，遊戲取得 `PlumeNetwork.getStatus().roomId` 並顯示／分享給其他玩家。加入者輸入該代碼，再呼叫 `PlumeNetwork.joinById(code)`。玩家不需要安裝 Node.js 或自行啟動伺服器。若使用自動配對，玩家必須使用相同伺服器位址及房間類型。
 
+### 音效組件直接上傳
+
+在場景中選取「音效組件」，Inspector 可直接上傳 MP3、WAV、OGG、M4A、AAC、FLAC 或 OPUS（單檔最多 20 MB），也可試播、停止試播及移除。音訊資料會內嵌保存於組件的專案資料中，Play 時可用「自動播放」執行；既有 Engine Suite 資源庫匯入／指定流程仍保留。
+
 ### 目前範圍與安全限制
 
 目前同步房間玩家加入／離開及 2D Player 座標，遠端玩家以臨時矩形物件顯示；客戶端回報座標，伺服器只做數值範圍驗證並同步房間狀態，並非伺服器權威移動／碰撞或防作弊系統。帳號驗證、房間密碼、伺服器端遊戲規則、預測／回滾、配對大廳與 3D 同步尚未接入。
@@ -66,7 +70,7 @@ npm start
 
 Engine Suite 可在「連線方式」切換到 Supabase Realtime。設定 Supabase Project URL 與 Publishable Key 後，使用 Broadcast 傳送玩家位置／自訂事件、Presence 顯示在線玩家；不需要額外部署 Node.js 遊戲伺服器或建立遊戲資料表。`@supabase/supabase-js@2.120.0` 由 CDN 載入。`roomName` 是快速配對共用頻道名稱；「建立房間」則在客戶端產生 96-bit 隨機房間碼，再透過相同頻道 topic 加入。HTML／ZIP 匯出會保存此設定與客戶端橋接。
 
-目前採公開 Realtime 頻道模式，知道房間碼即可加入；房間碼相當於存取憑證，請勿公開貼出。Publishable Key／舊版 anon key 是可放在瀏覽器的公開金鑰；絕不可填入 `sb_secret_`、`service_role` 或其他伺服器秘密金鑰。此模式不是帳號驗證、私有頻道或反作弊機制；競技遊戲及重要遊戲狀態仍應使用伺服器權威架構。Supabase Realtime 有連線、訊息與 Presence 額度，且 Broadcast 訊息會依訂閱者數量增加計量；目前客戶端將位置同步限制在每秒最多 5 次，仍需依遊戲同時在線人數與方案額度評估。
+Supabase 可選擇「公開頻道」或「私人頻道（Auth + RLS）」。公開頻道不需登入，持有房間碼即可加入；私人模式會自動建立／恢復 Supabase 匿名 Auth Session，並使用 private Realtime Channel。私人模式需先在 Supabase Authentication → Providers 啟用 Anonymous Sign-Ins，並在 SQL Editor 執行 network-server/supabase-private-realtime.sql；Engine Suite 也提供複製 SQL 按鈕。若要讓整個 Supabase 專案只接受私人頻道，請在 Realtime Settings 關閉「Allow public access to channels」，注意這會影響同一專案所有頻道。範本的 RLS 只允許已登入使用者存取 plume:game:* topic，房間碼仍是加入憑證，並非逐房間成員名單；需要精確成員授權時，仍須加入資料表或可信任的邀請服務。Publishable Key／舊版 anon key 可放在瀏覽器；絕不可填入 `sb_secret_`、`service_role` 或其他伺服器秘密金鑰。兩種模式都不是權威遊戲伺服器或反作弊機制。Supabase Realtime 有連線、訊息與 Presence 額度，Broadcast 訊息會依訂閱者數量增加計量；目前客戶端將位置同步限制在每秒最多 5 次。
 
 完整 Colyseus 自架伺服器操作見 [network-server/README.md](network-server/README.md)。Engine Suite 可選擇啟用遊戲內標準多人連線面板，讓玩家建立房間、分享連線碼或輸入代碼加入；此功能預設關閉。
 

@@ -29,6 +29,7 @@
     'js/engine-suite.js',
     'js/multiplayer-network.js',
     'js/particle-contact-events.js',
+    'js/appearance-audio.js',
     'js/core.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'

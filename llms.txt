@@ -22,15 +22,15 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.58.
+- PlumeCore Web: 1.4.59.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.6.3. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.6.4. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.1. Windows x64 local packaging utility.
 
 Always distinguish available 2D features from experimental or planned 3D features. Do not describe 3D rigid-body physics, 3D collision solving, GLTF/GLB import, UV/texture binding, skeleton animation, Transform Gizmo, 3D script runtime, or a complete 3D game publishing pipeline as implemented. Current 3D editor supports basic cube/sphere/plane meshes, Wavefront OBJ geometry import (triangulated mesh only; no UV/material/rig/animation), real perspective WebGL rendering, selection, XYZ transforms, a few physical material presets, lighting/shadows, and first-person/third-person/fixed camera modes.
 
-## Network multiplayer (PlumeCore2D 12.6.2)
+## Network multiplayer (PlumeCore2D 12.6.4)
 
 - Engine Suite tab: 網路多人. Client bridge: `window.PlumeNetwork`; server framework: Colyseus 0.18.12; browser SDK loaded lazily from unpkg as `@colyseus/sdk@0.18.10`.
 - Developers deploy the optional `network-server/` template themselves; PlumeCore does not host game servers. `roomName` is the registered room type; the generated `roomId` is the shareable player connection code. The server port and room type are configurable in `network-server/server.config.json`.
@@ -39,7 +39,9 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Features: create/join-or-create/join-by-room-ID/leave; 2D Player position relay; remote players as transient runtime rectangles; player add/remove; custom events via `PlumeNetwork.sendEvent(name, data)` and `PlumeEvents.on(name, handler)`.
 - Project networking settings persist in project JSON. Editor Play can auto-connect; Stop leaves the room. Exported browser games auto-connect when enabled.
 - Important trust boundary: the client reports its own position; the server validates coordinate bounds and stores/replicates room state. This is NOT authoritative movement, collision, combat, or anti-cheat. Do not trust client coordinates in competitive games.
-- Not implemented: 3D sync, login/authentication, room passwords, authoritative game rules, matchmaking lobby, prediction/rollback, lag compensation, voice, and reliable reconnect flow.
+- Supabase Realtime supports public channels (no login) and optional private channels. Private mode persists Supabase anonymous Auth sessions, uses private Broadcast/Presence channels and RLS policies on `realtime.messages`; enable Anonymous Sign-Ins and apply `network-server/supabase-private-realtime.sql`. Disabling Realtime "Allow public access to channels" enforces private-only channels project-wide and also rejects other public channels in that project.
+- The supplied RLS baseline grants authenticated users access to `plume:game:*` topics; room code remains a bearer credential, not a per-room membership ACL. Use a room membership table or trusted invite service for strict room authorization. Anonymous Auth users use the `authenticated` role and can lose the session after clearing browser data or signing out.
+- Not implemented: 3D sync, per-room membership authorization, authoritative game rules, anti-cheat, prediction/rollback, lag compensation, voice, and reliable reconnect flow.
 - GitHub Pages hosts static files only. Deploy the Node.js server separately. HTTPS sites need an HTTPS/WSS endpoint; clients need access to the unpkg CDN to load the browser SDK.
 
 ## External tools and exchange workflows
@@ -70,7 +72,7 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Events: timer, random, trigger area.
 - Effects and logic: status effect, state machine.
 - Management: object pool.
-- Audio: audio component.
+- Audio: audio component. The Inspector supports direct MP3/WAV/OGG/M4A/AAC/FLAC/OPUS upload (20 MB per file), preview, stop and clear. Uploaded audio is embedded in component `srcData`; the Engine Suite asset library remains available.
 - Rooms: room portal.
 - UI: UI Canvas, UI Panel, UI Text, UI Button, UI Timer (countdown/stopwatch), UI Health Bar, UI Random Number, UI Progress Bar, UI Checkbox, UI Slider. UI Text supports newline-separated multiline text, optional width-based wrapping, and a configurable text colour.
 - Scene `shape_text` nodes support multiline input, optional width-based wrapping, adjustable text-box dimensions, font size, and per-node text colour. `textWrap` defaults to true; set false to keep explicit line breaks without automatic wrapping.

@@ -384,7 +384,7 @@
     if (!supabaseChannel) throw new Error('尚未加入 Supabase Realtime 房間。');
     const task = supabaseChannel.send({ type: 'broadcast', event: 'plume', payload });
     Promise.resolve(task).then(result => {
-      if (result && result !== 'ok' && result.status && result.status !== 'ok') setStatus({ error: String(result.status) }, 'Supabase Realtime 訊息傳送失敗。');
+      if (result === 'error' || (result && result !== 'ok' && result.status && result.status !== 'ok')) setStatus({ error: String(result.status || result) }, 'Supabase Realtime 訊息傳送失敗。');
     }).catch(error => setStatus({ error }, 'Supabase Realtime 訊息傳送失敗。', error));
     return true;
   }
@@ -438,7 +438,8 @@
           }
         });
       });
-      await channel.track(supabasePlayerSnapshot());
+      const presenceStatus = await channel.track(supabasePlayerSnapshot());
+      if (presenceStatus && presenceStatus !== 'ok') throw new Error('Supabase Presence 註冊失敗：' + presenceStatus);
       remotePlayers.clear();
       setStatus({ connected: true, connecting: false, roomId: code, sessionId: supabaseSessionId, error: '' }, '已加入 Supabase Realtime 房間：' + code);
       updateSupabasePresence();

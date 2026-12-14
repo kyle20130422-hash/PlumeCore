@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.6.3",
+  "version": "12.6.4",
   "window": {
-    "title": "PlumeCore2D v12.6.3｜雲端 AI 工具操作版",
+    "title": "PlumeCore2D v12.6.4｜雲端 AI 工具操作版",
     "width": 1440,
     "height": 900,
     "min_width": 1000,
@@ -12,7 +12,7 @@
     "icon": "assets/plumecore.ico"
   },
   "scripts": {
-    "test": "node tests/collision-filter.cjs && node tests/contact-events.cjs && node tests/physics-debug-view.cjs && node tests/particle-continuous.cjs && node tests/physics-query.cjs && node tests/asset-database.cjs && node tests/script-lifecycle.cjs && node tests/color-replace.cjs && node tests/three-d-system.cjs && node tests/external-tools.cjs && node tests/multiplayer-network.cjs && node tests/browser-storage.cjs && node tests/parser.cjs && node tests/runtime.cjs && node tests/priority.cjs && node tests/authoring.cjs && node tests/lighting.cjs && node tests/material-core.cjs && node tests/material-renderer.cjs && node tests/material-integration.cjs && node tests/lighting-integration.cjs && node tests/ai.cjs && node tests/ai-inspector.cjs && node tests/engine-source-access.cjs && node tests/package-zip.cjs && node tests/text-layout.cjs && node tests/ui-system.cjs && node tests/mobile-input.cjs && node tests/ui-access.cjs && node tests/ui-inspector.cjs && node tests/post-process.cjs && node tests/canvas-layout.cjs && node tests/browser-platform.cjs && node tests/browser-zip.cjs && node tests/browser-assets-export.cjs && node tests/engine-suite.cjs && node tests/world-streaming-system.cjs && node tests/room-system.cjs && node tests/item-definitions.cjs && node tests/click-cursor.cjs && node tests/trigger-area.cjs && node tests/hub-web.cjs",
+    "test": "node tests/collision-filter.cjs && node tests/contact-events.cjs && node tests/physics-debug-view.cjs && node tests/particle-continuous.cjs && node tests/physics-query.cjs && node tests/asset-database.cjs && node tests/script-lifecycle.cjs && node tests/color-replace.cjs && node tests/three-d-system.cjs && node tests/external-tools.cjs && node tests/multiplayer-network.cjs && node tests/audio-component.cjs && node tests/browser-storage.cjs && node tests/parser.cjs && node tests/runtime.cjs && node tests/priority.cjs && node tests/authoring.cjs && node tests/lighting.cjs && node tests/material-core.cjs && node tests/material-renderer.cjs && node tests/material-integration.cjs && node tests/lighting-integration.cjs && node tests/ai.cjs && node tests/ai-inspector.cjs && node tests/engine-source-access.cjs && node tests/package-zip.cjs && node tests/text-layout.cjs && node tests/ui-system.cjs && node tests/mobile-input.cjs && node tests/ui-access.cjs && node tests/ui-inspector.cjs && node tests/post-process.cjs && node tests/canvas-layout.cjs && node tests/browser-platform.cjs && node tests/browser-zip.cjs && node tests/browser-assets-export.cjs && node tests/engine-suite.cjs && node tests/world-streaming-system.cjs && node tests/room-system.cjs && node tests/item-definitions.cjs && node tests/click-cursor.cjs && node tests/trigger-area.cjs && node tests/hub-web.cjs",
     "build:material-wasm": "sh native/build-wasm.sh",
     "build:material-wasm:win": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build-wasm.ps1"
   }

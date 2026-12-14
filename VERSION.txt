@@ -1,5 +1,5 @@
-PlumeCore Web 1.4.57
-Engine: PlumeCore2D v12.6.2
+PlumeCore Web 1.4.58
+Engine: PlumeCore2D v12.6.3
 PlumeCore3D: 0.4.0 (Three.js r187 WebGL; camera frustum culling, shared primitive geometry, adaptive pixel-ratio cap, lighter shadow budget and OBJ mesh geometry import)
 Hub: Web 1.4.34 (stable Hub without template library; public product homepage and full documentation)
 Builder: PlumeCore Builder 0.1.1 (Windows x64)
@@ -8,3 +8,5 @@ Features: PlumeCore2D 12.6.2 adds the first Colyseus 0.18.12 multiplayer integra
 PlumeCore2D 12.6.2 improves developer-hosted multiplayer setup: `roomName` is the registered room type and generated `roomId` is the shareable room code; Engine Suite can copy the code; the Node.js server template reads `server.config.json` and includes Windows dependency-install and launch scripts. PlumeCore does not host game servers for developers.
 
 PlumeCore2D 12.6.2 adds an opt-in in-game multiplayer lobby panel with create-room, copy/share room ID, join-by-code, quick matchmaking, player count, leave-room and per-session player-name controls. Engine Suite controls the feature; it is disabled by default for backward-compatible visuals. Browser platform tests are aligned to 12.6.2.
+
+PlumeCore2D 12.6.3 adds a second multiplayer transport: Supabase Realtime via pinned @supabase/supabase-js 2.120.0, using Broadcast for player positions/custom events and Presence for online player lists. It supports client-generated room codes, join-by-code and a shared quick-match topic, with a conservative 5 Hz position sync cap. Colyseus remains available. Supabase uses public channels and client Publishable/legacy anon keys only; never ship Secret or Service Role keys. Supabase rooms are not server-authoritative and require careful room-code sharing and quota monitoring.

@@ -246,7 +246,7 @@ Read the full manual: https://kyle20130422-hash.github.io/PlumeCore/guide/
 
 - In-game multiplayer lobby UI is opt-in via Engine Suite `showLobbyUI`; it exposes room creation, join-by-roomId, copying the current room ID, quick matchmaking and leave controls. Players do not configure server address or room type in the runtime panel.
 
-## Multiplayer transports (PlumeCore2D 12.6.3)
+## Multiplayer transports (PlumeCore2D 12.6.4)
 - `window.PlumeNetwork` supports `provider: 'colyseus' | 'supabase'` while preserving the shared create/join/leave/sendEvent API.
 - Supabase transport pins `@supabase/supabase-js@2.120.0` from jsDelivr, uses Realtime Broadcast for position/events and Presence for player lists. It does not use Postgres tables.
 - Supabase settings: `supabaseUrl`, `supabaseKey` (Publishable Key or legacy anon key), and `roomName` (shared quick-match channel). Secret / Service Role keys are rejected.

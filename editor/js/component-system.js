@@ -24,7 +24,7 @@
     status_effect: { label: '狀態效果組件', category: '效果', defaults: { effect: 'poison', duration: 3, magnitude: 1, stacks: 1, active: false, remaining: 0 } },
     state_machine: { label: '狀態機組件', category: '邏輯', defaults: { state: 'Idle', previousState: '', eventName: 'StateChanged' } },
     object_pool: { label: '物件池組件', category: '管理', defaults: { poolName: 'DefaultPool', capacity: 20 } },
-    audio: { label: '音效組件', category: '音訊', defaults: { volume: 1, loop: false, autoplay: false, srcData: '', assetId: '' } },
+    audio: { label: '音效組件', category: '音訊', defaults: { volume: 1, loop: false, autoplay: false, srcData: '', srcName: '', assetId: '' } },
     rigid_body: { label: '2D 剛體', category: '物理', defaults: { bodyType: 'dynamic', mass: 1, gravityScale: 1, drag: 0.02, friction: 0.12, restitution: 0, velocityX: 0, velocityY: 0, enabled: true } },
     wall_collider: { label: '碰撞箱', category: '物理', defaults: { friction: 0.6, collisionLayer: 'Default', collisionMask: [...ALL_COLLISION_MASK] } },
     char_collider: { label: '角色碰撞箱', category: '物理', defaults: { friction: 0.6, collisionLayer: 'Default', collisionMask: [...ALL_COLLISION_MASK] } },
@@ -65,7 +65,7 @@
     status_effect: [['effect', '效果類型', 'select', ['poison', 'burn', 'freeze', 'stun', 'slow', 'haste', 'shield', 'regen']], ['duration', '持續時間（秒）', 'number'], ['magnitude', '效果強度', 'number'], ['stacks', '層數', 'number']],
     state_machine: [['state', '目前狀態', 'text'], ['eventName', '狀態變更事件', 'text']],
     object_pool: [['poolName', '物件池名稱', 'text'], ['capacity', '容量', 'number']],
-    audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox'], ['assetId', '資源 ID', 'text']],
+    audio: [['volume', '音量', 'number'], ['loop', '循環播放', 'checkbox'], ['autoplay', '自動播放', 'checkbox']],
     rigid_body: [['bodyType', '剛體類型', 'select', ['dynamic', 'static', 'kinematic']], ['mass', '質量', 'number'], ['gravityScale', '重力倍率', 'number'], ['drag', '阻尼', 'number'], ['friction', '摩擦力', 'number'], ['restitution', '彈性', 'number'], ['enabled', '啟用', 'checkbox']],
     wall_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
     char_collider: [['isTrigger', '僅觸發、不阻擋', 'checkbox'], ['friction', '表面摩擦力', 'number'], ['collisionLayer', '碰撞圖層', 'select', COLLISION_LAYERS.map(layer => layer.id)]],
@@ -148,6 +148,113 @@
       input.oninput = type === 'text' || type === 'number' ? input.onchange : null;
       row.append(labelEl, input); fields.appendChild(row);
     }
+    if (obj.nodeType === 'audio') {
+      const panel = document.createElement('div');
+      panel.className = 'prop-row audio-upload-panel';
+      panel.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:9px 0;border-top:1px solid #303b47;';
+      const heading = document.createElement('label');
+      heading.textContent = '音效檔案';
+      const status = document.createElement('div');
+      status.className = 'hint';
+      status.style.cssText = 'overflow-wrap:anywhere;';
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus';
+      fileInput.hidden = true;
+      const controls = document.createElement('div');
+      controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+      const uploadButton = document.createElement('button');
+      uploadButton.type = 'button';
+      uploadButton.className = 'btn-file';
+      uploadButton.textContent = '📁 上傳音效';
+      uploadButton.onclick = () => fileInput.click();
+      const previewButton = document.createElement('button');
+      previewButton.type = 'button';
+      previewButton.className = 'btn-file';
+      previewButton.textContent = '▶ 試播';
+      const stopButton = document.createElement('button');
+      stopButton.type = 'button';
+      stopButton.className = 'btn-file';
+      stopButton.textContent = '■ 停止試播';
+      const clearButton = document.createElement('button');
+      clearButton.type = 'button';
+      clearButton.className = 'btn-file';
+      clearButton.textContent = '移除音效';
+      const previewKey = 'plume-audio-inspector-' + String(obj.id || 'selected');
+      const hasSource = () => !!(obj.assetId || obj.srcData);
+      const syncAudioStatus = () => {
+        if (obj.srcName) status.textContent = '已上傳：' + obj.srcName;
+        else if (obj.assetId) status.textContent = '已連結資源庫音效（' + String(obj.assetId) + '）';
+        else if (obj.srcData) status.textContent = '已載入音效檔案';
+        else status.textContent = '尚未上傳音效。支援 MP3、WAV、OGG、M4A、AAC、FLAC、OPUS；單檔上限 20 MB。';
+        previewButton.disabled = !hasSource();
+        stopButton.disabled = !hasSource();
+        clearButton.disabled = !hasSource();
+      };
+      previewButton.onclick = () => {
+        if (!hasSource()) return;
+        try {
+          if (!global.PlumeAudio?.play) throw new Error('音訊播放模組尚未載入。');
+          global.PlumeAudio.play(obj.assetId || obj.srcData, {
+            volume: Math.max(0, Math.min(1, Number(obj.volume) || 0)),
+            loop: false,
+            key: previewKey
+          });
+        } catch (error) {
+          if (typeof global.alert === 'function') global.alert('音效試播失敗：' + error.message);
+        }
+      };
+      stopButton.onclick = () => global.PlumeAudio?.stop?.(previewKey);
+      clearButton.onclick = () => {
+        global.PlumeAudio?.stop?.(previewKey);
+        obj.srcData = '';
+        obj.srcName = '';
+        obj.assetId = '';
+        syncAudioStatus();
+        if (typeof global.markProjectDirty === 'function') global.markProjectDirty();
+        if (typeof renderScene === 'function') renderScene();
+      };
+      fileInput.onchange = event => {
+        const file = event?.target?.files?.[0];
+        if (event?.target) event.target.value = '';
+        if (!file) return;
+        const validAudio = String(file.type || '').toLowerCase().startsWith('audio/')
+          || /\\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(String(file.name || ''));
+        if (!validAudio) {
+          if (typeof global.alert === 'function') global.alert('請選擇支援的音訊檔案。');
+          return;
+        }
+        if (Number(file.size) > 20 * 1024 * 1024) {
+          if (typeof global.alert === 'function') global.alert('單一音效檔案不可超過 20 MB。');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const data = String(reader.result || '');
+          if (!data.startsWith('data:audio/') && !data.startsWith('data:application/octet-stream')) {
+            if (typeof global.alert === 'function') global.alert('音效檔案讀取結果無效。');
+            return;
+          }
+          global.PlumeAudio?.stop?.(previewKey);
+          obj.srcData = data;
+          obj.srcName = String(file.name || 'audio');
+          obj.assetId = '';
+          syncAudioStatus();
+          if (typeof global.markProjectDirty === 'function') global.markProjectDirty();
+          if (typeof renderScene === 'function') renderScene();
+          if (typeof global.log === 'function') global.log('已載入音效檔案：' + obj.srcName, 'sys');
+        };
+        reader.onerror = () => {
+          if (typeof global.alert === 'function') global.alert('無法讀取音效檔案。');
+        };
+        reader.readAsDataURL(file);
+      };
+      controls.append(uploadButton, previewButton, stopButton, clearButton);
+      panel.append(heading, controls, status, fileInput);
+      fields.appendChild(panel);
+      syncAudioStatus();
+    }
+
     if (['wall_collider', 'char_collider', 'box_collider', 'trigger_area'].includes(obj.nodeType)) {
       const maskGroup = document.createElement('div');
       maskGroup.className = 'prop-row';

@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,follow">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.6.4 + PlumeCore3D 0.4.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.6.5 + PlumeCore3D 0.4.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -372,8 +372,33 @@
             </div>
           </div>
 
-          <button class="btn-file" style="width:100%; padding:6px;" onclick="uploadAppearanceFile()">📁 上傳圖片 / 影片</button>
+          <button class="btn-file" style="width:100%; padding:6px;" onclick="uploadAppearanceFile()">📁 上傳圖片 / 影片 / 音檔</button>
           <div class="app-preview-box" id="app-preview">尚未上傳檔案</div>
+
+          <div id="appearanceAudioSection" style="display:flex; flex-direction:column; gap:7px; margin-top:9px; padding:9px; background:#171d26; border:1px solid #354353; border-radius:5px;">
+            <strong style="color:#8dded2;">🔊 附加音效（獨立於外觀）</strong>
+            <div class="hint">音檔只作為這個外觀節點的音訊資料，不會取代圖片／影片，也不會改變畫面。</div>
+            <div class="hint" id="appearanceAudioName">尚未附加音效</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="btn-file" onclick="uploadAppearanceAudio()">📁 上傳音檔</button>
+              <button type="button" class="btn-file" id="appearanceAudioPreviewButton" onclick="previewAppearanceAudio()" disabled>▶ 試播</button>
+              <button type="button" class="btn-file" id="appearanceAudioStopButton" onclick="stopAppearanceAudio()" disabled>■ 停止</button>
+              <button type="button" class="btn-file" id="appearanceAudioClearButton" onclick="clearAppearanceAudio()" disabled>移除</button>
+            </div>
+            <div class="prop-row">
+              <label style="width:auto; flex:1;">Play 時自動播放</label>
+              <input type="checkbox" id="propAppearanceAudioAutoplay" onchange="updateComponentProp()">
+            </div>
+            <div class="prop-row">
+              <label style="width:auto; flex:1;">循環播放</label>
+              <input type="checkbox" id="propAppearanceAudioLoop" onchange="updateComponentProp()">
+            </div>
+            <div class="prop-row">
+              <label>音量</label>
+              <input type="range" id="propAppearanceAudioVolume" min="0" max="1" step="0.05" value="1" oninput="updateComponentProp()" style="flex:1;">
+              <span id="propAppearanceAudioVolumeValue" style="color:#888; font-size:10px; width:36px; text-align:right;">100%</span>
+            </div>
+          </div>
 
           <div class="color-replace-panel" id="appearanceColorReplacePanel">
             <div class="color-replace-title">指定顏色替換</div>
@@ -746,6 +771,7 @@
   <script src="js/engine-suite.js"></script><script src="js/multiplayer-network.js"></script><script src="js/three-d-system.js"></script>
   <script type="module" src="js/three-d-renderer.mjs"></script>
   <script src="js/particle-contact-events.js"></script>
+  <script src="js/appearance-audio.js"></script>
   <script src="js/core.js"></script>
   <script src="js/authoring-system.js"></script>
   <script src="js/plumecore-ai.js"></script>

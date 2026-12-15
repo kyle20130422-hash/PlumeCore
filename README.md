@@ -42,9 +42,9 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 
 ### 外部程式碼編輯器（PlumeCore2D 12.6.7）
 
-Engine Suite「程式碼編輯器」可設定本機專案資料夾絕對路徑，使用 VS Code 官方 \`vscode://file/{full path}\` URI 開啟資料夾，或開啟資料夾內的相對檔案。設定儲存在目前裝置的瀏覽器資料，不會寫入專案 JSON、Hub 雲端資料或遊戲匯出檔。Chrome／Edge 可能會詢問是否允許啟動外部應用程式；需安裝 VS Code 並由作業系統註冊 vscode:// 協定。
+Engine Suite「程式碼編輯器」可設定本機專案資料夾絕對路徑，使用 VS Code 官方 `vscode://file/{full path}` URI 開啟資料夾，或開啟資料夾內的相對檔案。設定儲存在目前裝置的瀏覽器資料，不會寫入專案 JSON、Hub 雲端資料或遊戲匯出檔。Chrome／Edge 可能會詢問是否允許啟動外部應用程式；需安裝 VS Code 並由作業系統註冊 vscode:// 協定。
 
-第一階段只提供開啟外部工作區與檔案。PlumeCore Inspector 的 \`scriptText\`／\`commandText\` 仍保存在專案資料中，尚未提供獨立 JavaScript 檔的雙向即時同步；不要在 PlumeCore 自動儲存期間直接改寫 \`Project/current-project.json\`。
+第一階段只提供開啟外部工作區與檔案。PlumeCore Inspector 的 `scriptText`／`commandText` 仍保存在專案資料中，尚未提供獨立 JavaScript 檔的雙向即時同步；不要在 PlumeCore 自動儲存期間直接改寫 `Project/current-project.json`。
 
 ## 網路多人連線（PlumeCore2D 12.6.7）
 

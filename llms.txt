@@ -32,11 +32,11 @@ Always distinguish available 2D features from experimental or planned 3D feature
 
 ## External code editor (PlumeCore2D 12.6.7)
 
-- Engine Suite tab: 程式碼編輯器. The first phase opens a local VS Code workspace folder or a relative file through the official \`vscode://file/{full path}\` URI handler.
+- Engine Suite tab: 程式碼編輯器. The first phase opens a local VS Code workspace folder or a relative file through the official `vscode://file/{full path}` URI handler.
 - Configure a device-local absolute workspace path in Engine Suite. The path is stored in the current browser profile and is intentionally not written to project JSON or exported games.
-- The browser may ask the user to allow opening Visual Studio Code; VS Code must be installed and the operating system must register the \`vscode://\` protocol.
+- The browser may ask the user to allow opening Visual Studio Code; VS Code must be installed and the operating system must register the `vscode://` protocol.
 - The optional file path is relative to the configured workspace; parent-directory traversal is rejected.
-- This is a launcher integration only. Inline object \`scriptText\` / \`commandText\` are still stored in PlumeCore project data and are not yet bidirectionally synchronized with independent \`.js\` files.
+- This is a launcher integration only. Inline object `scriptText` / `commandText` are still stored in PlumeCore project data and are not yet bidirectionally synchronized with independent `.js` files.
 
 ## Network multiplayer (PlumeCore2D 12.6.7)
 

@@ -49,6 +49,9 @@ assert.ok(worker.includes('"editor/js/contact-event-system.js"'), 'Service worke
 assert.ok(html.includes('js/contact-event-system.js') && html.indexOf('js/contact-event-system.js') < html.indexOf('js/component-system.js'), 'Shared contact events must load before the component system.');
 assert.ok(platform.includes("'js/particle-contact-events.js'"), 'Standalone exports must include the particle contact event helper before core.js.');
 assert.ok(worker.includes('"editor/js/particle-contact-events.js"'), 'Service worker must precache the particle contact event helper.');
+assert.ok(read('js/physics-advanced.js').includes('function solveDistanceJoint'), 'Advanced 2D physics primitives are missing.');
+assert.ok(platform.includes("'js/physics-advanced.js'"), 'Standalone exports must include advanced 2D physics primitives.');
+assert.ok(worker.includes('"editor/js/physics-advanced.js"'), 'Service worker must precache advanced 2D physics primitives.');
 assert.ok(worker.includes('"editor/js/physics-query.js"') && worker.includes('"editor/js/asset-database.js"'), 'Service worker must precache Physics and the asset database.');
 assert.ok(platform.includes("'js/world-streaming-system.js'"), 'World streaming module is missing from standalone exports.');
 assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules are missing from standalone exports.');

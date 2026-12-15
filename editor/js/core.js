@@ -4666,6 +4666,35 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.stopAppearanceAudio = stopAppearanceAudio;
     window.clearAppearanceAudio = clearAppearanceAudio;
     window.createNewObject = createNewObject;
+    function removeObjectsByIds(ids) {
+      const requested = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+      if (!requested.size) return 0;
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const object of gameObjects) {
+          if (object.parentId != null && requested.has(String(object.parentId)) && !requested.has(String(object.id))) {
+            requested.add(String(object.id));
+            changed = true;
+          }
+        }
+      }
+      for (const object of gameObjects) {
+        if (requested.has(String(object.id)) && object.nodeType === 'appearance' && object._videoEl) {
+          try { object._videoEl.pause(); object._videoEl.src = ''; } catch (_) {}
+        }
+      }
+      const before = gameObjects.length;
+      gameObjects = gameObjects.filter(object => !requested.has(String(object.id)));
+      if (selectedObjId != null && requested.has(String(selectedObjId))) selectedObjId = null;
+      rebuildObjectIndex();
+      selectGameObject(null);
+      refreshHierarchy();
+      renderScene();
+      return before - gameObjects.length;
+    }
+    window.__plumeRemoveObjects = removeObjectsByIds;
+    window.__plumeGetProjectData = () => JSON.parse(JSON.stringify(getProjectData()));
     window.selectGameObject = selectGameObject;
     window.selectPlumeCoreAI = selectPlumeCoreAI;
     window.addNodeComponent = addNodeComponent;

@@ -203,6 +203,7 @@
       }
       if (fileChanged && fileText !== projectText) {
         sync.lastSyncedText = setProjectText(sync.mode, sync.objectId, fileText);
+        if (sync.mode === 'command' && sync.lastSyncedText !== fileText) await writeHandle(sync.fileHandle, sync.lastSyncedText);
         status('已把 VS Code 的最新修改匯入 PlumeCore。', 'import');
         return { status: 'imported' };
       }
@@ -233,6 +234,7 @@
     sync.onStatus = typeof options.onStatus === 'function' ? options.onStatus : null;
     if (options.initialDirection === 'to-project' && existingText.trim()) {
       sync.lastSyncedText = setProjectText(mode, objectId, existingText);
+      if (mode === 'command' && sync.lastSyncedText !== existingText) await writeHandle(fileHandle, sync.lastSyncedText);
       status('已以檔案內容初始化同步，開始監看雙向變更。', 'connected');
     } else {
       await writeHandle(fileHandle, projectText);

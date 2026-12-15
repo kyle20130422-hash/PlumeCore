@@ -4,6 +4,7 @@ const vm = require('node:vm');
 
 const stored = new Map();
 const launched = [];
+const compileCalls = [];
 let timerCallback = null;
 let timerId = 0;
 function makeAnchor() {
@@ -54,7 +55,7 @@ const context={
   showDirectoryPicker:async()=>root,
   getSelectedObjectId:()=>object.id,
   __plumeDebug:{findObject:id=>String(id)===String(object.id)?object:null},
-  PlumeScriptLifecycle:{compile(){context.compiled=(context.compiled||0)+1;}},
+  PlumeScriptLifecycle:{compile(object){compileCalls.push(String(object.id));}},
   PlumePriority:{clearConflicts(){}},markProjectDirty(){context.dirty=(context.dirty||0)+1;},
   refreshHierarchy(){},renderScene(){},document,
 };
@@ -96,7 +97,7 @@ vm.runInContext(fs.readFileSync(__dirname+'/../js/external-editor.js','utf8'),co
   jsFile.contents='// edited in VS Code';
   await api.syncNow();
   assert.equal(object.scriptText,'// edited in VS Code');
-  assert.equal(context.compiled,1);
+  assert.deepEqual(compileCalls,['node-1']);
 
   object.scriptText='// PlumeCore concurrent edit';
   jsFile.contents='// VS Code concurrent edit';

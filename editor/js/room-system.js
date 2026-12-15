@@ -268,11 +268,18 @@
   }
   function removeRoom(id) {
     const room = getRoom(id);
-    if (!room || rooms.length <= 1 || room.id === currentId) return false;
+    if (!room || rooms.length <= 1) return false;
     const occupied = Array.isArray(gameObjects) && gameObjects.some(object =>
       String(object.roomId || rooms[0].id) === String(room.id)
     );
     if (occupied) return false;
+    if (room.id === currentId) {
+      const fallback = rooms.find(item => item.id !== room.id);
+      if (!fallback) return false;
+      currentId = fallback.id;
+      fallback.loaded = true;
+      fallback.lifecycle = 'active';
+    }
     rooms = rooms.filter(item => item.id !== room.id);
     syncSelector();
     markDirty();

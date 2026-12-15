@@ -497,8 +497,7 @@
     select.value = preference;
     const control = document.getElementById('plumeLanguageControl');
     if (control) {
-      select.setAttribute('aria-label', '語言設定');
-      control.title = '語言設定';
+      // Static source attributes are translated by the observer; do not overwrite them here.
     }
   }
 

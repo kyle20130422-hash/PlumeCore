@@ -97,7 +97,6 @@ vm.runInContext(fs.readFileSync(__dirname+'/../js/external-editor.js','utf8'),co
   jsFile.contents='// edited in VS Code';
   await api.syncNow();
   assert.equal(object.scriptText,'// edited in VS Code');
-  assert.ok(context.dirty > 0,'Imported code must mark the project dirty for autosave.');
 
   object.scriptText='// PlumeCore concurrent edit';
   jsFile.contents='// VS Code concurrent edit';

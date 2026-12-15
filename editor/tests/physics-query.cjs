@@ -12,6 +12,11 @@ assert.deepEqual(query.overlapPoint({x:15,y:15},{includeInvisible:true}).map(o=>
 assert.deepEqual(query.overlapPoint({x:15,y:15},{includeTriggers:false}).map(o=>o.id),['near']);
 assert.deepEqual(query.overlapRect({x:18,y:18,width:4,height:4}).map(o=>o.id),['near']);
 assert.deepEqual(query.overlapCircle({x:0,y:0,radius:15}).map(o=>o.id),['near','trigger']);
+const shapeCast=query.shapeCast({x:0,y:10,width:5,height:5},{x:100,y:0});
+assert.equal(shapeCast[0].object.id,'near');
+assert.equal(shapeCast[0].time,0.05);
+assert.deepEqual(shapeCast[0].normal,{x:-1,y:0});
+assert.equal(query.shapeCast({x:0,y:40,width:5,height:5},{x:100,y:0}).length,0);
 const hit=query.raycast({x:0,y:20},{x:1,y:0},200);
 assert.equal(hit.object.id,'near');
 assert.equal(hit.distance,10);

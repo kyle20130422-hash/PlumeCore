@@ -1,4 +1,4 @@
-PlumeCore Web 1.4.61
+PlumeCore Web 1.4.63
 Engine: PlumeCore2D v12.6.6
 PlumeCore3D: 0.4.0 (Three.js r187 WebGL; camera frustum culling, shared primitive geometry, adaptive pixel-ratio cap, lighter shadow budget and OBJ mesh geometry import)
 Hub: Web 1.4.34 (stable Hub without template library; public product homepage and full documentation)

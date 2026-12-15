@@ -20,6 +20,15 @@ UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), 
 - Multiplayer server instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/network-server/README.md
 - Windows server setup scripts: `network-server/安裝伺服器依賴.bat` and `network-server/啟動多人伺服器.bat`.
 
+## Extension SDK (PlumeCore2D 12.6.11)
+
+- Runtime module: editor/js/extension-sdk.js; global API: window.PlumeExtensionSDK.
+- Registration contract: register(manifest, activate, grantedPermissions). Manifest includes id, SemVer version, apiVersion 1.0 and requested permissions. Every requested permission must also be explicitly present in grantedPermissions.
+- Permissions: scene.read, scene.write, events.subscribe, events.emit, storage.read, storage.write, physics.query, network.events.
+- APIs: curated scene summary and node snapshots; safe object create/update/remove; event subscription/emission; extension-namespaced IndexedDB key/value storage; 2D overlap/raycast/shapeCast queries; multiplayer custom events.
+- Unregister executes extension cleanup and removes subscribed event handlers.
+- Trust boundary: this is a capability API, not a JavaScript sandbox. Extension source remains trusted code that may access the page environment. Developers must not load unknown code. No marketplace, automatic third-party extension downloads or visual extension manager is included.
+
 ## Current product versions and maturity
 
 The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, editor, Hub, guide and Builder. The IP country lookup uses `https://ipwho.is/` without an API key; the browser stores only the returned country code and lookup timestamp, not the returned IP or coordinates. The provider receives the visitor's network IP as part of the request.

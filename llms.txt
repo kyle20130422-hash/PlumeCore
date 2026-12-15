@@ -2,7 +2,7 @@
 
 > PlumeCore is a game-creation platform combining a browser-based 2D editor, an experimental 3D WebGL workspace, AI-assisted workflows, project management, and game publishing tools.
 
-Preferred language: Traditional Chinese (zh-TW). Product documentation and UI labels are primarily Traditional Chinese.
+UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), and Korean (ko). Common navigation and editor/Hub controls are localized; long-form guide and technical text without translation entries remains in its source language. Automatic mode infers a country from IP geolocation (cached locally for 24 hours), then falls back to device timezone and browser language. Manual language choice is stored locally and takes precedence.
 
 ## Canonical public pages
 
@@ -22,9 +22,11 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.67.
-- PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.6.10. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, editor, Hub, guide and Builder. The IP country lookup uses `https://ipwho.is/` without an API key; the browser stores only the returned country code and lookup timestamp, not the returned IP or coordinates. The provider receives the visitor's network IP as part of the request.
+
+- PlumeCore Web: 1.4.68.
+- PlumeCore Hub Web: 1.4.35.
+- PlumeCore2D: 12.6.11. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 

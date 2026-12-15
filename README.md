@@ -1,13 +1,14 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.10 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.11 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
+- `editor/js/i18n.js`：首頁、編輯器、Hub、使用手冊及 Builder 共用的繁體中文／英文／日文／韓文介面語言層；自動模式採 IP 國家推測，並以時區與瀏覽器語言備援。
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.6.10 及 PlumeCore3D 0.4.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.6.11 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -15,9 +16,13 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - `hub/README.md`：Google OAuth 與雲端同步設定。
 
 ## 網站搜尋與說明文件
-- Hub Web 1.4.34：首頁已改為完整產品入口，不再以 2D 單一定位介紹 PlumeCore；公開首頁加入 2D／3D 成熟度區分、功能索引與快速開始流程。
+- Hub Web 1.4.35：首頁已改為完整產品入口，不再以 2D 單一定位介紹 PlumeCore；公開首頁加入 2D／3D 成熟度區分、功能索引與快速開始流程。
 - 新增 `guide/` 作為可搜尋的完整使用手冊，新增 `llms.txt` 作為 AI 可讀文字索引；Sitemap 收錄首頁、使用手冊與 Builder 指南。
 - Hub／互動編輯器維持 noindex，避免工作區頁面與產品說明頁競爭搜尋結果。GitHub Pages 專案站位於 github.io 子路徑，請透過 Search Console 提交 Sitemap；網域根目錄 robots.txt 不由本專案資料夾控制。
+
+## 多語系介面
+
+首頁、2D 編輯器、Hub、使用手冊與 Builder 已接入繁體中文、英文、日文、韓文的共用翻譯層。首次使用可依 IP 國家／地區自動選擇語言（國家代碼快取 24 小時），無法判斷時再使用裝置時區與瀏覽器語言；使用者手動選擇會保存在本機並優先於自動判斷。此模式只做國家層級推測，不請求精確 GPS；IP 地理資訊請求會傳送至 ipwho.is。尚未建立翻譯條目的長篇技術文件或動態訊息會保留原始文字，語言覆蓋率可持續擴充。
 
 ## PlumeCore3D（開發中）
 

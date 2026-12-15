@@ -72,7 +72,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <tr><td>PlumeCore2D</td><td>12.6.6</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
-<tr><td>PlumeCore Builder</td><td>0.1.2</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
+<tr><td>PlumeCore Builder</td><td>0.1.3</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
 
@@ -416,7 +416,7 @@ npm start</pre>
 <p>伺服器資料夾及部署說明：<a href="https://github.com/kyle20130422-hash/PlumeCore/tree/main/network-server">network-server</a>。</p>
 
 <h3>Steamworks（Windows x64）</h3>
-<p>Engine Suite「網路多人」可選擇 Steamworks，設定 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與玩家上限。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.2，選取 Valve Steamworks SDK 的 <code>redistributable_bin\win64\steam_api64.dll</code>；Builder 會檢查 DLL 為 Windows x64 PE，並在封裝時附上原生模組。遊戲支援 Steam Lobby 建立／搜尋／加入、Steam Overlay 邀請好友、玩家清單、2D Player 位置同步與自訂事件。Steam 用戶端必須執行，開發者須使用自己的 Steamworks App ID；App ID 480 是 Spacewar 測試 App，不應用作正式遊戲。</p>
+<p>Engine Suite「網路多人」可選擇 Steamworks，設定 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與玩家上限。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.3，選取 Valve Steamworks SDK 的 <code>redistributable_bin\win64\steam_api64.dll</code>；Builder 會檢查 DLL 為 Windows x64 PE，並在封裝時附上原生模組。遊戲支援 Steam Lobby 建立／搜尋／加入、Steam Overlay 邀請好友、玩家清單、2D Player 位置同步與自訂事件。Steam 用戶端必須執行，開發者須使用自己的 Steamworks App ID；App ID 480 是 Spacewar 測試 App，不應用作正式遊戲。</p>
 <p>Steamworks 只在 PlumeCore Builder 封裝的 Windows x64 EXE 中載入。瀏覽器預覽、HTML 與 ZIP 不使用 Steam 原生 DLL；Colyseus 與 Supabase 仍是可選連線方式。Steam P2P 是客戶端間傳輸，並非權威伺服器或反作弊。</p>
 </section>
 

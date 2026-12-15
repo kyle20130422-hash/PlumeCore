@@ -125,7 +125,7 @@ assert.equal(staged.at(-1).property, 'y');
 
 api.execute('node.set_script', { node_id: player.id, script: 'function onStart() {}' }, aiOptions);
 assert.equal(staged.at(-1).type, 'set_node_script');
-assert.equal(player.scriptText, '', 'AI scripts are not applied immediately');
+assert.equal(player.scriptText, 'do-not-disclose', 'AI scripts must remain unchanged until confirmation');
 api.execute('project.set_name', { name: 'AI Proposed Name' }, aiOptions);
 assert.equal(staged.at(-1).type, 'set_project_name');
 assert.throws(() => api.execute('node.delete', { node_id: player.id }, aiOptions), /刪除物件／組件/);

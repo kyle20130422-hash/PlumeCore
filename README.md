@@ -42,7 +42,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 
 ### 外部程式碼編輯器（PlumeCore2D 12.6.8）
 
-Engine Suite「程式碼編輯器」可使用 VS Code 官方 `vscode://file/{full path}` URI 開啟本機專案資料夾，並授權資料夾讀寫以同步檔案。同步來源可選目前選取物件的 JavaScript、單行指令，或全域底層代碼；可選第一次同步方向，之後每 0.9 秒檢查檔案與 PlumeCore 內容，雙方同時修改時暫停並要求使用者決定保留哪個版本。
+Engine Suite「程式碼編輯器」可使用 VS Code 官方 `vscode://file/{full path}` URI 開啟本機專案資料夾，並授權資料夾讀寫以同步檔案。同步來源可選目前選取物件的 JavaScript、單行指令，或全域底層代碼；可選第一次同步方向，之後每 0.9 秒檢查檔案與 PlumeCore 內容，雙方同時修改時暫停並要求使用者決定保留哪個版本。同步路徑會拒絕寫入 PlumeCore 專案自動儲存 JSON，避免破壞目前專案。
 
 操作：先按「選擇／授權專案資料夾」，設定檔案相對路徑（例如 `scripts/player.js`），再選同步來源並按「開始雙向同步」。節點程式碼同步前，先在左側選取對應物件。設定路徑只存在本機，不會寫入專案 JSON；瀏覽器重新啟動後，需重新授權資料夾。Chrome／Edge 可能詢問是否允許啟動 VS Code；需安裝 VS Code 並註冊 `vscode://` 協定。
 

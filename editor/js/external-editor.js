@@ -24,7 +24,9 @@
     if (/^(?:[a-z]:\/|\/)/i.test(raw)) throw new Error('檔案路徑必須是專案資料夾內的相對路徑。');
     const segments = raw.split('/').filter(Boolean);
     if (!segments.length || segments.some(segment => segment === '..')) throw new Error('指定檔案路徑不能離開專案資料夾。');
-    return segments.filter(segment => segment !== '.').join('/');
+    const normalized = segments.filter(segment => segment !== '.').join('/');
+    if (/^(?:project\/current-project|plume-project)\.json$/i.test(normalized) || /(?:^|\/)autosave\.json$/i.test(normalized)) throw new Error('這是 PlumeCore 專案自動儲存檔，不能用程式碼同步覆寫。');
+    return normalized;
   }
   function normalizeSettings(raw = {}) {
     return {

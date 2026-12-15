@@ -17,8 +17,8 @@
 
 ## 外部程式碼編輯器與雙向同步
 
-Engine Suite「程式碼編輯器」使用 \`js/external-editor.js\`。授權資料夾後，可將目前選取物件的 \`scriptText\`、\`commandText\`，或全域 \`PlumeLowCode\` 內容同步至相對檔案。檔案變更會匯入 PlumeCore，PlumeCore 編輯變更會寫回檔案；同步輪詢間隔為 0.9 秒。
+Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資料夾後，可將目前選取物件的 `scriptText`、`commandText`，或全域 `PlumeLowCode` 內容同步至相對檔案。檔案變更會匯入 PlumeCore，PlumeCore 編輯變更會寫回檔案；同步輪詢間隔為 0.9 秒。
 
-第一次同步需明確選擇以 PlumeCore 或檔案內容為準。當兩側同時修改同一份內容時會暫停，要求使用者選擇保留哪一方。檔案路徑拒絕 \`..\` 越界；工作區絕對路徑仍只保存在本機瀏覽器設定，不寫入專案 JSON。瀏覽器重新啟動後需重新授權資料夾。
+第一次同步需明確選擇以 PlumeCore 或檔案內容為準。當兩側同時修改同一份內容時會暫停，要求使用者選擇保留哪一方。檔案路徑拒絕 `..` 越界，並禁止指定 `Project/current-project.json`、`autosave.json` 等專案自動儲存檔；工作區絕對路徑仍只保存在本機瀏覽器設定，不寫入專案 JSON。瀏覽器重新啟動後需重新授權資料夾。
 
-外部編輯器同步不等同於 Git 版本控制；開始大型修改前仍建議提交版本控制或備份。VS Code 必須安裝並註冊 \`vscode://\` URI 協定。
+外部編輯器同步不等同於 Git 版本控制；開始大型修改前仍建議提交版本控制或備份。VS Code 必須安裝並註冊 `vscode://` URI 協定。

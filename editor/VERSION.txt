@@ -1,7 +1,7 @@
 PlumeCore2D 12.6.8
 VS Code 雙向程式碼同步：引擎工作區「程式碼編輯器」可授權本機專案資料夾，匯出／匯入目前選取物件的 JavaScript、單行指令，或全域底層代碼；可選第一次同步方向，之後每 0.9 秒檢查外部檔案與 PlumeCore 內容。偵測到兩邊同時修改會暫停同步，要求選擇以 PlumeCore 或檔案為準；不會靜默覆蓋。設定的本機資料夾路徑不寫入專案 JSON。瀏覽器版使用 File System Access API，桌面版沿用 PlumeCore 的目錄存取介面；重新開啟工作區後需重新授權資料夾。
 PlumeCore2D 12.6.7
-外部程式碼編輯器：引擎工作區新增「程式碼編輯器」設定，可保存目前裝置的本機專案絕對路徑，透過 vscode://file URI 開啟專案資料夾或指定相對檔案；支援 Windows、macOS 與 Linux 絕對路徑格式，並拒絕相對路徑穿越。設定存在本機瀏覽器資料，不會寫入專案 JSON。這一階段只負責啟動與開啟檔案，尚未將 Inspector 的 scriptText／commandText 與獨立 .js 檔做雙向即時同步。
+外部程式碼編輯器：引擎工作區新增「程式碼編輯器」設定，可保存目前裝置的本機專案絕對路徑，透過 vscode://file URI 開啟專案資料夾或指定相對檔案；支援 Windows、macOS 與 Linux 絕對路徑格式，並拒絕相對路徑穿越，並禁止同步覆寫 current-project.json／autosave.json 等專案自動儲存檔。設定存在本機瀏覽器資料，不會寫入專案 JSON。這一階段只負責啟動與開啟檔案，尚未將 Inspector 的 scriptText／commandText 與獨立 .js 檔做雙向即時同步。
 PlumeCore2D 12.6.6
 Steamworks 多人連線（Windows x64）：Engine Suite 的「網路多人」新增 Steamworks 提供者，支援 App ID、好友可見／公開／私人 Lobby、快速配對、指定 Lobby 加入、Steam Overlay 好友邀請、玩家清單、2D Player 位置同步與可靠自訂事件。Steam API 僅由 PlumeCore Builder 封裝的桌面遊戲主程序載入；HTML／ZIP／瀏覽器預覽不載入 Steam DLL，Colyseus 與 Supabase 保持獨立。
 Steamworks 需要開發者自己的有效 App ID、Steam 用戶端及 Steamworks SDK 的 steam_api64.dll。Builder 檢查 DLL 為 Windows x64 並將 DLL 放在遊戲 EXE 旁；Steam 遊戲建置需 Node.js 22.18+。P2P 位置與事件傳輸仍由客戶端執行，不是權威遊戲伺服器或反作弊；上線前需用真實 App ID 和多個 Steam 客戶端測試。

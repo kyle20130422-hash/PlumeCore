@@ -36,6 +36,7 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - Authorize a local project folder, then import/export or continuously sync the selected object's JavaScript, single-line command text, or global low-level code to a relative file path.
 - The first sync direction is explicit. While sync is active, PlumeCore polls the file and project value every 0.9 seconds and transfers one-sided changes.
 - If both sides change since the previous sync point, syncing pauses and asks the user to keep the PlumeCore version or file version; no silent overwrite is performed.
+- Protected PlumeCore autosave files such as Project/current-project.json and autosave.json cannot be selected as synchronization targets.
 - The local folder path is device-local and is not serialized into the project JSON. The folder must be reauthorized after the editor is restarted.
 - Browser builds use the File System Access API; supported desktop builds use the editor's folder-access adapter. VS Code must be installed and registered for the `vscode://` protocol.
 

@@ -64,6 +64,8 @@
   let apiKeyForSession = '';
 
   const ENGINE_TOOLS = Object.freeze([
+    { name: 'engine_command_catalog', description: '讀取 PlumeCore 一次性引擎操作指令目錄，確認允許的 command 與參數。這與遊戲內 PlumeCommands／PlumeLowCode 語法完全獨立。', parameters: { type: 'object', properties: {}, additionalProperties: false } },
+    { name: 'engine_execute_command', description: '執行單一 PlumeCore 引擎操作指令。每次只可執行一項 command，parameters 必須符合該指令目錄；專案修改會加入待確認預覽，不會直接寫入。', parameters: { type: 'object', properties: { command: { type: 'string', enum: ['system.catalog','scene.inspect','scene.search','scene.select','node.inspect','node.create','node.add_component','node.update','node.delete','node.reparent','node.set_script','node.set_command','node.set_material','room.list','editor.play','editor.stop','editor.save','editor.lighting.set','suite.stats','suite.tilemap.pathfind','suite.asset.list','project.set_name','project.set_low_level_code','project.set_render_settings','3d.inspect'] }, parameters: { type: 'object' } }, required: ['command','parameters'], additionalProperties: false } },
     { name: 'inspect_scene', description: '讀取目前場景摘要、節點清單與父子階層。', parameters: { type: 'object', properties: {}, additionalProperties: false } },
     { name: 'find_nodes', description: '依名稱、ID 或 nodeType 搜尋場景節點。', parameters: { type: 'object', properties: { query: { type: 'string' }, node_type: { type: 'string' } }, required: ['query'], additionalProperties: false } },
     { name: 'inspect_node', description: '讀取指定節點的屬性及已獲授權的程式碼／材質資料。', parameters: { type: 'object', properties: { node_id: { type: ['string','number'] } }, required: ['node_id'], additionalProperties: false } },
@@ -753,7 +755,7 @@
     const permissions = getPermissions();
     return SYSTEM_PROMPT + ENGINE_SOURCE_PROMPT + '\n\n目前使用者權限設定：' + JSON.stringify(permissions) +
       '\n嚴格遵守權限：未勾選的讀取項目不得要求補充其內容；未勾選的修改項目絕對不可輸出對應操作。引擎原始碼只有在 readEngineSource 與 editEngineSource 同時授權時才能提出修改。PlumeCore 會再次在本機驗證權限。' +
-      '\n工具使用規則：需要讀取或搜尋場景時呼叫 inspect_scene、find_nodes、inspect_node；要操作編輯器時呼叫 select_node、set_play_mode、save_project，並先確認 operateEngine 權限。任何會改變專案的動作，必須使用 set_node_property、create_node、delete_node、reparent_node、set_node_script、set_node_command、set_material、set_project_name、set_low_level_code、set_render_settings 對應工具提出修改。寫入工具只建立待確認提案，不會直接變更資料；最後必須等使用者按下「確認並套用修改」。不得宣稱未經確認的修改已經完成。工具錯誤時請調整參數或如實回報，不可假裝成功。';
+      '\n工具使用規則：需要讀取或搜尋場景時呼叫 inspect_scene、find_nodes、inspect_node；要操作編輯器時呼叫 select_node、set_play_mode、save_project，並先確認 operateEngine 權限。任何會改變專案的動作，必須使用 set_node_property、create_node、delete_node、reparent_node、set_node_script、set_node_command、set_material、set_project_name、set_low_level_code、set_render_settings 對應工具提出修改。寫入工具只建立待確認提案，不會直接變更資料；最後必須等使用者按下「確認並套用修改」。不得宣稱未經確認的修改已經完成。工具錯誤時請調整參數或如實回報，不可假裝成功。' +\n      '\n新版一次性引擎操作：這是一套與 PlumeCommands／PlumeLowCode 遊戲指令完全分離的 JSON 操作介面。先呼叫 engine_command_catalog 查閱目錄，再用 engine_execute_command 每次呼叫一個 command 與 parameters；不得傳入陣列、批次或任意 JavaScript。查詢場景可用 scene.inspect、scene.search、node.inspect；節點修改可用 node.create、node.add_component、node.update、node.delete、node.reparent、node.set_script、node.set_command、node.set_material。所有會修改專案的指令必須透過 stageAction 建立待確認預覽，必須等使用者按下確認套用後才可宣稱完成。未在 AI 目錄中的控制台指令不可嘗試呼叫。';
   }
 
   function askProjectAnalysis() {
@@ -879,6 +881,20 @@
     const getProject = () => project || (project = host.getProjectData());
     const find = id => getProject().objects.find(item => String(item.id) === String(id));
     switch (name) {
+      case 'engine_command_catalog': {
+        const dispatcher = typeof window !== 'undefined' ? window.PlumeEngineCommands : null;
+        if (!dispatcher) throw new Error('PlumeCore 一次性引擎指令模組尚未載入。');
+        return dispatcher.catalog({ source: 'ai' });
+      }
+      case 'engine_execute_command': {
+        const dispatcher = typeof window !== 'undefined' ? window.PlumeEngineCommands : null;
+        if (!dispatcher) throw new Error('PlumeCore 一次性引擎指令模組尚未載入。');
+        return dispatcher.execute(args.command, args.parameters || {}, {
+          source: 'ai',
+          permissions,
+          stageAction: action => stageToolAction(action, stagedActions)
+        });
+      }
       case 'inspect_scene': {
         requireReadStructure();
         const project = getProject();

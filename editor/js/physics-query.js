@@ -146,7 +146,8 @@
     function refreshSpatialIndex(){
       if(!spatialIndex)return {indexed:false,reason:'no spatial index supplied'};
       spatialIndex.clear();
-      const list=Array.isArray(getObjects())?getObjects():[];
+      const source=getObjects();
+      const list=Array.isArray(source)?source:[];
       for(const object of list){
         if(!object||object.id==null)continue;
         const pos=getGlobalPos(object)||{x:0,y:0};

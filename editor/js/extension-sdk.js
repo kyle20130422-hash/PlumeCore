@@ -129,6 +129,7 @@
             clamp(options.height, 0.1, 100000, 40),
             color
           );
+          global.__plumeMarkProjectDirty?.();
           global.renderScene?.();
           return publicNode(node);
         },
@@ -158,7 +159,9 @@
         removeNode(nodeId) {
           requirePermission(grants, 'scene.write');
           if (typeof global.__plumeRemoveObjects !== 'function') fail('場景刪除介面尚未載入。');
-          return global.__plumeRemoveObjects([String(nodeId)]) > 0;
+          const removed = global.__plumeRemoveObjects([String(nodeId)]) > 0;
+          if (removed) global.__plumeMarkProjectDirty?.();
+          return removed;
         }
       }),
       events: Object.freeze({

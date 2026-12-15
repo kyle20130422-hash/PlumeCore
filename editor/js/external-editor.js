@@ -234,7 +234,7 @@
     sync.mode = mode; sync.objectId = objectId; sync.filePath = filePath;
     sync.fileHandle = fileHandle; sync.running = true; sync.conflict = false;
     sync.onStatus = typeof options.onStatus === 'function' ? options.onStatus : null;
-    if (options.initialDirection === 'to-project' && existingText.trim()) {
+    if (options.initialDirection === 'to-project') {
       sync.lastSyncedText = setProjectText(mode, objectId, existingText);
       if (mode === 'command' && sync.lastSyncedText !== existingText) await writeHandle(fileHandle, sync.lastSyncedText);
       status('已以檔案內容初始化同步，開始監看雙向變更。', 'connected');

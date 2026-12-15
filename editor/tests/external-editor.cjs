@@ -114,6 +114,9 @@ vm.runInContext(fs.readFileSync(__dirname+'/../js/external-editor.js','utf8'),co
   await api.syncNow();
   assert.equal(context.PlumeLowCode.text,'// from global file');
   api.stopSync();
+  await api.startSync({mode:'script',objectId:object.id,filePath:'scripts/empty.js',initialDirection:'to-project'});
+  assert.equal(object.scriptText,'','An explicitly selected empty file must initialize the project with empty code.');
+  api.stopSync();
   assert.equal(api.getSyncStatus().running,false);
 
   assert.equal(api.buildUri('/home/test/My Project',true),'vscode://file//home/test/My%20Project/');

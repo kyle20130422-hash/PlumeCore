@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,follow">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.6.6 + PlumeCore3D 0.4.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.6.9 + PlumeCore3D 0.4.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
@@ -105,7 +105,9 @@
           <span id="console-status">✔ 系統正常</span>
           <button id="console-clear" onclick="clearConsole()">清除</button>
         </div>
-        <div id="console-box"></div>
+        <div id="console-box" aria-live="polite"></div>
+        <div id="console-command-row"><input id="console-command-input" type="text" autocomplete="off" spellcheck="false" aria-label="引擎一次性指令" placeholder='{"command":"scene.inspect","parameters":{}}'><button type="button" id="console-command-submit">執行指令</button></div>
+        <div id="console-command-hint">一次輸入一個 JSON 指令；system.catalog 可查看目錄。AI 使用相同的引擎操作介面。</div>
       </div>
     </section>
 
@@ -775,6 +777,7 @@
   <script src="js/appearance-audio.js"></script>
   <script src="js/core.js"></script>
   <script src="js/authoring-system.js"></script>
+  <script src="js/engine-commands.js"></script>
   <script src="js/plumecore-ai.js"></script>
   <script src="js/browser-platform.js"></script>
   <script src="js/external-tools.js"></script>

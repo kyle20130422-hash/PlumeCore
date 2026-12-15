@@ -1,3 +1,6 @@
+PlumeCore2D 12.6.9
+獨立一次性引擎操作指令：控制台新增 JSON 指令輸入列；指令以 command + parameters 單次執行，與遊戲內 PlumeCommands／PlumeLowCode 完全分離。引擎操作目錄涵蓋場景節點、組件、房間、Play／儲存、相機、光影、UI、引擎工作區、音訊、動畫、Prefab、Tilemap、資產、外部 VS Code 與 3D 工作區；回傳成功結果或明確錯誤。PlumeCoreAI 使用相同的指令目錄與 engine_execute_command function tool；AI 可用操作依權限過濾，會修改專案的動作沿用待確認預覽，不會繞過使用者確認。控制台日誌仍只顯示事件與結果，並加高少量、預留底部按鈕空間。
+
 PlumeCore2D 12.6.8
 VS Code 雙向程式碼同步：引擎工作區「程式碼編輯器」可授權本機專案資料夾，匯出／匯入目前選取物件的 JavaScript、單行指令，或全域底層代碼；可選第一次同步方向，之後每 0.9 秒檢查外部檔案與 PlumeCore 內容。偵測到兩邊同時修改會暫停同步，要求選擇以 PlumeCore 或檔案為準；不會靜默覆蓋。設定的本機資料夾路徑不寫入專案 JSON。瀏覽器版使用 File System Access API，桌面版沿用 PlumeCore 的目錄存取介面；重新開啟工作區後需重新授權資料夾。
 PlumeCore2D 12.6.7

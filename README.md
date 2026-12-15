@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.10 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.11 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -19,6 +19,10 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - Hub Web 1.4.35：首頁已改為完整產品入口，不再以 2D 單一定位介紹 PlumeCore；公開首頁加入 2D／3D 成熟度區分、功能索引與快速開始流程。
 - 新增 `guide/` 作為可搜尋的完整使用手冊，新增 `llms.txt` 作為 AI 可讀文字索引；Sitemap 收錄首頁、使用手冊與 Builder 指南。
 - Hub／互動編輯器維持 noindex，避免工作區頁面與產品說明頁競爭搜尋結果。GitHub Pages 專案站位於 github.io 子路徑，請透過 Search Console 提交 Sitemap；網域根目錄 robots.txt 不由本專案資料夾控制。
+
+## 玩家自創地圖保存與分享
+
+PlumeCore2D 12.6.11 加入遊戲執行期玩家地圖保存。UI Button 可透過內嵌命令開啟玩家地圖管理面板；玩家可將目前房間保存至獨立 IndexedDB，建立新房間載入、刪除保存地圖，或匯出／匯入 JSON 檔案分享。匯入會驗證節點類型、資料大小與父子階層，清除腳本、命令字串及執行期內部資料。每款遊戲最多 24 張地圖，每張 2,000 個物件／4 MB，合計 20 MB。這是本機／檔案分享流程，不是線上地圖市集。
 
 ## 多語系介面
 

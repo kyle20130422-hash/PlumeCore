@@ -80,3 +80,12 @@ Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資�
 - 權威模式中，客戶端只傳方向輸入軸與遞增序號；伺服器以固定速度和模擬頻率計算玩家座標，忽略客戶端傳來的 move 座標。對角線輸入會正規化，輸入逾時會停止，座標限制由伺服器設定。
 - 客戶端會使用 Colyseus 同步狀態修正本地 Player 位置。模式由伺服器房間狀態協商，不需要玩家端安裝額外服務。
 - 這只讓方向移動和座標由伺服器控制；伺服器尚未處理碰撞、重力、傷害、技能、帳號、反作弊、預測／回滾或延遲補償。Supabase Realtime 與 Steam P2P 仍是位置／事件中繼，不會因這項更新變成權威模式。
+
+
+## PlumeCore Extension SDK v1
+
+The trusted extension runtime is loaded from editor/js/extension-sdk.js and exposed as window.PlumeExtensionSDK. Register an extension with a JSON manifest, a developer-authored activate(context) function and an explicit grantedPermissions array. Manifest permissions must be both recognized and granted before the extension can access the corresponding capability.
+
+Supported permission names: scene.read, scene.write, events.subscribe, events.emit, storage.read, storage.write, physics.query, network.events. The context exposes limited scene summary/node snapshots, safe node create/update/remove operations, event subscribe/emit, namespaced IndexedDB key/value storage, physics overlap/raycast/shapeCast queries and PlumeNetwork custom events. Node reads omit script text and command text; node writes reject code-bearing and prototype-related fields.
+
+An extension can be unregistered to run cleanup functions and remove event subscriptions. The API is a capability-oriented integration contract, not a JavaScript sandbox: extension code is still trusted code loaded by the developer and can access the page's JavaScript environment. Do not load unknown extension source. There is no online extension marketplace, automatic third-party code download or per-extension visual manager in this release.

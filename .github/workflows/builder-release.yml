@@ -1,5 +1,9 @@
 name: Build PlumeCore Builder for Windows
 
+concurrency:
+  group: builder-release-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
@@ -76,7 +80,7 @@ jobs:
           tag_name: plumecore-builder-v0.1.3
           name: PlumeCore Builder 0.1.3
           body: |
-            PlumeCore Builder 0.1.2 for Windows x64, including optional Steamworks desktop-game packaging.
+            PlumeCore Builder 0.1.3 for Windows x64. This release provides both the self-contained portable EXE and a per-machine NSIS installer. User data is preserved by the uninstaller.
 
             Assets:
             - PlumeCore-Builder-0.1.3-x64.exe: portable Builder application.
@@ -85,7 +89,8 @@ jobs:
 
             Building a normal game requires Node.js 22+; building a Steamworks game requires Node.js 22.18+, the Steam client, a developer-owned Steam App ID, and Valve's Steamworks SDK redistributable steam_api64.dll. The SDK DLL is supplied by the game developer.
           files: |
-            builder/dist/PlumeCore-Builder-0.1.2-x64.exe
+            builder/dist/PlumeCore-Builder-0.1.3-x64.exe
+            builder/dist/PlumeCore-Builder-0.1.3-x64-Setup.exe
             PlumeCoreBuilder-Source.zip
           draft: false
           prerelease: false

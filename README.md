@@ -62,7 +62,7 @@ npm start
 
 ### Steamworks（Windows x64 桌面版）
 
-Engine Suite「連線方式」可選擇 Steamworks，設定自己的 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與最大玩家數。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.2 載入，選取 Valve Steamworks SDK 的 `redistributable_bin\win64\steam_api64.dll`；Builder 會檢查 PE 架構並封裝原生模組。遊戲透過 Steam Lobby 建立／搜尋／加入房間，並開啟 Steam Overlay 邀請好友；玩家位置與自訂事件使用 Steam P2P Messages 傳送。Steam 用戶端必須正在執行，開發者需使用有效的 Steamworks App ID。App ID 480 是 Valve Spacewar 測試 App，不是正式遊戲 ID。
+Engine Suite「連線方式」可選擇 Steamworks，設定自己的 Steam App ID、房間名稱、好友可見／公開／私人 Lobby 與最大玩家數。匯出 Windows 建置檔後，使用 PlumeCore Builder 0.1.3 載入，選取 Valve Steamworks SDK 的 `redistributable_bin\win64\steam_api64.dll`；Builder 會檢查 PE 架構並封裝原生模組。遊戲透過 Steam Lobby 建立／搜尋／加入房間，並開啟 Steam Overlay 邀請好友；玩家位置與自訂事件使用 Steam P2P Messages 傳送。Steam 用戶端必須正在執行，開發者需使用有效的 Steamworks App ID。App ID 480 是 Valve Spacewar 測試 App，不是正式遊戲 ID。
 
 Steamworks 只適用於 Builder 封裝的 Windows x64 EXE；瀏覽器預覽、HTML 與 ZIP 不載入 Steam 原生 DLL，Colyseus 與 Supabase 仍可用於網頁／一般桌面遊戲。Steam P2P 目前是客戶端同步，不是權威遊戲伺服器或反作弊系統；正式發布前仍需以真實 App ID 和多個 Steam 帳戶測試。
 

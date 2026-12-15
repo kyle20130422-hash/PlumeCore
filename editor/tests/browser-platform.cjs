@@ -14,7 +14,7 @@ const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
   'js/browser-platform.js', 'js/multiplayer-network.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/collision-filter-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
-  'js/authoring-system.js', 'js/engine-commands.js', 'js/embedded-command-system.js', 'js/ui-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
+  'js/authoring-system.js', 'js/engine-commands.js', 'js/embedded-command-system.js', 'js/ui-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/physics-advanced.js', 'js/player-map-system.js', 'js/extension-sdk.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
   const result = vm.spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
@@ -41,6 +41,9 @@ assert.ok(core.includes('audioData') && core.includes('uploadAppearanceAudio'), 
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(platform.includes("'js/embedded-command-system.js'") && worker.includes('\"editor/js/embedded-command-system.js\"'), 'Standalone exports and the offline cache must include the embedded command runner.');
 assert.ok(platform.includes("'js/player-map-system.js'"), 'Standalone exports must include the persistent player map manager.');
+assert.ok(platform.includes("'js/extension-sdk.js'"), 'Standalone exports must include the PlumeCore extension SDK.');
+assert.ok(worker.includes('"editor/js/extension-sdk.js"'), 'Service worker must precache the extension SDK.');
+assert.ok(read('js/extension-sdk.js').includes('function createContext'), 'Extension capability context is missing.');
 assert.ok(worker.includes('"editor/js/player-map-system.js"'), 'Service worker must precache the player map manager.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');
 assert.ok(core.includes('window.PlumeInput = Object.freeze') && core.includes('setVirtualInput'), 'Mobile controls must feed the shared keyboard/action input bridge.');

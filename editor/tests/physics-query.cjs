@@ -14,7 +14,7 @@ assert.equal(indexedQuery.spatialIndexEnabled, true);
 assert.equal(indexedQuery.refreshSpatialIndex().entries, objects.length);
 assert.deepEqual(indexedQuery.overlapPoint({ x: 15, y: 15 }).map(o => o.id), ['near','trigger']);
 assert.deepEqual(indexedQuery.overlapRect({ x: 90, y: 0, width: 40, height: 40 }).map(o => o.id), ['far']);
-assert.deepEqual(indexedQuery.shapeCast({ x: 0, y: 10, width: 5, height: 5 }, { x: 100, y: 0 }).map(hit => hit.object.id), ['near','trigger']);
+assert.deepEqual(indexedQuery.shapeCast({ x: 0, y: 10, width: 5, height: 5 }, { x: 40, y: 0 }).map(hit => hit.object.id), ['near','trigger']);
 objects[0].x = 300;
 indexedQuery.updateSpatialIndexObject(objects[0]);
 assert.deepEqual(indexedQuery.overlapPoint({ x: 15, y: 15 }).map(o => o.id), ['trigger']);

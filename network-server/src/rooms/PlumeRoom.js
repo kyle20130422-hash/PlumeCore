@@ -16,7 +16,7 @@ const RoomState = schema({
 }, "PlumeRoomState");
 
 function cleanName(value) {
-  return String(value || "Player").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 24) || "Player";
+  return String(value || "Player").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24) || "Player";
 }
 
 function cleanColor(value) {
@@ -130,8 +130,8 @@ export class PlumeRoom extends Room {
     const player = new Player();
     player.name = cleanName(options.name);
     player.color = cleanColor(options.color);
-    player.x = finiteCoordinate(options.x);
-    player.y = finiteCoordinate(options.y);
+    player.x = Math.max(-this.worldLimit, Math.min(this.worldLimit, finiteCoordinate(options.x)));
+    player.y = Math.max(-this.worldLimit, Math.min(this.worldLimit, finiteCoordinate(options.y)));
     player.vx = 0;
     player.vy = 0;
     this.state.players.set(client.sessionId, player);

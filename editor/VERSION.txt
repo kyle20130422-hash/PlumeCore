@@ -1,4 +1,6 @@
-PlumeCore2D 12.6.9
+PlumeCore2D 12.6.10
+UI 按鈕內嵌指令：UI Button 可保存 JSON 指令陣列並設定點擊動作為「執行內嵌指令」。執行期支援建立／切換房間、建立場景物件、掛載組件、更新安全白名單屬性及建立 Tilemap；save_as 與 $名稱可引用先前步驟建立的 ID。整組指令會先完整驗證，限制 64 條／64 KB，僅開放遊戲執行期安全操作，不執行任意 JavaScript。
+
 獨立一次性引擎操作指令：控制台新增 JSON 指令輸入列；指令以 command + parameters 單次執行，與遊戲內 PlumeCommands／PlumeLowCode 完全分離。引擎操作目錄涵蓋場景節點、組件、房間、Play／儲存、相機、光影、UI、引擎工作區、音訊、動畫、Prefab、Tilemap、資產、外部 VS Code 與 3D 工作區；回傳成功結果或明確錯誤。PlumeCoreAI 使用相同的指令目錄與 engine_execute_command function tool；AI 可用操作依權限過濾，會修改專案的動作沿用待確認預覽，不會繞過使用者確認。控制台日誌仍只顯示事件與結果，並加高少量、預留底部按鈕空間。
 
 PlumeCore2D 12.6.8

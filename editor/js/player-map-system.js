@@ -276,48 +276,54 @@
     const created = [];
     const idMap = new Map();
     const pending = map.objects.slice();
-    while (pending.length) {
-      const ready = pending.filter(item => item.parentId == null || idMap.has(item.parentId));
-      if (!ready.length) fail('玩家地圖父子階層無法建立。');
-      for (const source of ready) {
-        const parentId = source.parentId == null ? null : idMap.get(source.parentId);
-        let node;
-        if (source.nodeType === 'tilemap') {
-          const tilemap = source.tilemapData || {};
-          const width = Math.max(1, Number(tilemap.columns) || 20);
-          const height = Math.max(1, Number(tilemap.rows) || 14);
-          const size = Math.max(1, Number(tilemap.tileWidth || tilemap.tileSize) || 24);
-          node = global.PlumeEngineSuite?.createTilemap?.(
-            source.name, source.x, source.y, width, height, size
-          );
-          if (!node) fail('無法建立 Tilemap：' + source.name);
-        } else {
-          node = global.createNewObject(parentId, source.nodeType, source.name,
-            source.x, source.y, source.width, source.height, source.color);
+    try {
+      while (pending.length) {
+        const ready = pending.filter(item => item.parentId == null || idMap.has(item.parentId));
+        if (!ready.length) fail('玩家地圖父子階層無法建立。');
+        for (const source of ready) {
+          const parentId = source.parentId == null ? null : idMap.get(source.parentId);
+          let node;
+          if (source.nodeType === 'tilemap') {
+            const tilemap = source.tilemapData || {};
+            const width = Math.max(1, Number(tilemap.columns) || 20);
+            const height = Math.max(1, Number(tilemap.rows) || 14);
+            const size = Math.max(1, Number(tilemap.tileWidth || tilemap.tileSize) || 24);
+            node = global.PlumeEngineSuite?.createTilemap?.(
+              source.name, source.x, source.y, width, height, size
+            );
+            if (!node) fail('無法建立 Tilemap：' + source.name);
+            if (parentId != null) node.parentId = parentId;
+          } else {
+            node = global.createNewObject(parentId, source.nodeType, source.name,
+              source.x, source.y, source.width, source.height, source.color);
+          }
+          if (!node || node.id == null) fail('無法建立地圖物件：' + source.name);
+          const oldId = String(source.id);
+          const newId = String(node.id);
+          idMap.set(oldId, newId);
+          const skip = new Set(['id','parentId','nodeType','roomId','isGlobal','runtime','scriptText','commandText','scriptLifecycle']);
+          for (const [key, value] of Object.entries(source)) {
+            if (skip.has(key) || BLOCKED_KEYS.has(key) || INTERNAL_KEYS.has(key) || key.startsWith('_') || key.startsWith('__')) continue;
+            node[key] = cleanValue(value);
+          }
+          node.parentId = parentId;
+          node.roomId = global.RoomSystem.activeRoomId();
+          node.isGlobal = false;
+          node.scriptText = '';
+          node.commandText = '';
+          node.scriptLifecycle = { onStart: '', onFixedUpdate: '', onStop: '' };
+          created.push(node);
         }
-        const oldId = String(source.id);
-        const newId = String(node.id);
-        idMap.set(oldId, newId);
-        const skip = new Set(['id','parentId','nodeType','roomId','isGlobal','runtime','scriptText','commandText','scriptLifecycle']);
-        for (const [key, value] of Object.entries(source)) {
-          if (skip.has(key) || BLOCKED_KEYS.has(key) || INTERNAL_KEYS.has(key) || key.startsWith('_') || key.startsWith('__')) continue;
-          node[key] = cleanValue(value);
-        }
-        node.id = node.id;
-        node.parentId = parentId;
-        node.roomId = global.RoomSystem.activeRoomId();
-        node.isGlobal = false;
-        node.scriptText = '';
-        node.commandText = '';
-        node.scriptLifecycle = { onStart: '', onFixedUpdate: '', onStop: '' };
-        created.push(node);
+        const readyIds = new Set(ready.map(item => item.id));
+        for (let index = pending.length - 1; index >= 0; index--) if (readyIds.has(pending[index].id)) pending.splice(index, 1);
       }
-      const readyIds = new Set(ready.map(item => item.id));
-      for (let index = pending.length - 1; index >= 0; index--) if (readyIds.has(pending[index].id)) pending.splice(index, 1);
+      global.renderScene?.();
+      global.refreshHierarchy?.();
+      return created;
+    } catch (error) {
+      global.__plumeRemoveObjects?.(created.map(node => node.id));
+      throw error;
     }
-    global.renderScene?.();
-    global.refreshHierarchy?.();
-    return created;
   }
   async function load(id, options = {}) {
     requireRuntime();
@@ -332,8 +338,8 @@
       const created = loadMapObjects(verified);
       return { id: verified.id, name: verified.name, roomId: room.id, objectCount: created.length };
     } catch (error) {
-      // Avoid leaving a half-imported map in the scene if a runtime dependency is unavailable.
-      global.__plumeRemoveObjects?.(loadMapObjects.lastCreatedIds || []);
+      // The loader rolls back any created objects before the empty room is removed.
+      global.RoomSystem.removeRoom?.(room.id);
       throw error;
     }
   }

@@ -65,3 +65,10 @@ Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資�
 ```
 
 這些指令建立的是遊戲執行期間的場景內容；編輯器 Play 停止後會依既有 Play 快照還原，獨立遊戲也不會自動把玩家建立的地圖寫回開發者原始專案。
+
+
+## 進階 2D 物理查詢與約束（12.6.11）
+
+- js/physics-advanced.js 提供 swept AABB time-of-impact、穿透位置修正、線性距離約束、彈簧約束，以及多次迭代約束管理器。
+- js/physics-query.js 的 PlumePhysics 查詢物件新增 shapeCast(rect, displacement, options)，回傳依命中時間排序的候選物件、接觸法線、穿透狀態及掃掠到達位置。
+- 目前這是可供腳本使用的進階查詢／約束 API，並未把現有所有剛體與角色移動自動切換成完整 CCD 或全角度關節求解。旋轉慣量、鉸鏈馬達、接觸流形與完整 Box2D 等級求解仍未完成。

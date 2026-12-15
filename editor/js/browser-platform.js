@@ -11,6 +11,7 @@
     'js/collision-filter-system.js',
     'js/contact-event-system.js',
     'js/component-system.js',
+    'js/embedded-command-system.js',
     'js/ui-system.js',
     'js/post-process-system.js',
     'js/shape-geometry.js',
@@ -412,7 +413,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.6.9', threeDEngineVersion: '0.4.0',
+        engineVersion: '12.6.10', threeDEngineVersion: '0.4.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',
@@ -501,7 +502,7 @@ ${embeddedScripts}
       const renderHeight = 1080;
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.6.9', threeDEngineVersion: '0.4.0', target: 'web',
+        name: projectName, engineVersion: '12.6.10', threeDEngineVersion: '0.4.0', target: 'web',
         viewport: { mode: 'expand', aspectRatio: '16:9', width: renderWidth, height: renderHeight, renderWidth, renderHeight, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';

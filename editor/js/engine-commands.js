@@ -173,7 +173,7 @@
   register('node.set_script','替換節點 JavaScript。','node',{node_id:{type:'id'},script:{type:'string',max:50000}},['node_id','script'],(p,o)=>{
     requirePermission(o,'editScripts','修改節點 JS／指令'); const n=find(p.node_id); if(!n) throw new Error('找不到節點。');
     if(isAI(o)) return stage(o,{type:'set_node_script',node_id:n.id,script:p.script});
-    requireEditor(); n.scriptText=p.script; changed(); return {updated:true,node_id:n.id,characters:p.script.length};
+    requireEditor(); n.scriptText=p.script; requireFn(global.compileScript,'節點 JS 編譯')(n); changed(); return {updated:true,node_id:n.id,characters:p.script.length,compile_error:n.runtime?.error||null};
   },true);
   register('node.set_command','替換節點既有的遊戲指令欄位。','node',{node_id:{type:'id'},command:{type:'string',max:30000}},['node_id','command'],(p,o)=>{
     requirePermission(o,'editScripts','修改節點 JS／指令'); const n=find(p.node_id); if(!n) throw new Error('找不到節點。');

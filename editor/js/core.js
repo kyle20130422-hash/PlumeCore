@@ -1304,7 +1304,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { x: gx + roomOffset.x, y: gy + roomOffset.y };
     }
     window.getGlobalPos = getGlobalPos;
-    window.PlumePhysics = window.PlumePhysicsQuery?.createSceneQuery({ getObjects: () => gameObjects, getGlobalPos }) || null;
+    const runtimeSpatialIndex = window.PlumeSpatialIndex?.create?.({ cellSize: 256, maxEntries: 200000, maxCellsPerEntry: 1024 }) || null;
+    window.PlumePhysics = window.PlumePhysicsQuery?.createSceneQuery({
+      getObjects: () => gameObjects,
+      getGlobalPos,
+      spatialIndex: runtimeSpatialIndex,
+      shouldUseSpatialIndex: () => gameObjects.length >= 256
+    }) || null;
+    // Build once at startup; large projects refresh after each fixed simulation step.
+    window.PlumePhysics?.refreshSpatialIndex?.();
 
     // 大世界卸載／還原使用的內部橋接；不暴露給遊戲腳本。
     window.__plumeWorldRuntime = {
@@ -1312,6 +1320,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       getGlobalPos,
       removeObjects(ids) {
         const remove = new Set((ids || []).map(id => String(id)));
+        for (const id of remove) window.PlumePhysics?.removeSpatialIndexObject?.(id);
         gameObjects = gameObjects.filter(obj => !remove.has(String(obj.id)));
         rebuildObjectIndex();
       },
@@ -1337,6 +1346,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             obj._emitStartTime = undefined;
           }
           gameObjects.push(obj);
+          window.PlumePhysics?.updateSpatialIndexObject?.(obj);
           existing.add(String(obj.id));
           if (typeof compileScript === 'function') compileScript(obj);
         }
@@ -1651,6 +1661,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (typeof RoomSystem !== 'undefined') RoomSystem.applyNewObject(obj, parentId);
       gameObjects.push(obj);
       rebuildObjectIndex();
+      window.PlumePhysics?.updateSpatialIndexObject?.(obj);
       refreshHierarchy();
       markProjectDirty();
       renderScene();
@@ -4505,11 +4516,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           fixedAccumulator += frameDelta;
           let steps = 0;
           while (fixedAccumulator >= FIXED_DELTA && steps < MAX_FIXED_STEPS) {
+            if (gameObjects.length >= 256) window.PlumePhysics?.refreshSpatialIndex?.();
             processNodeBehaviors(FIXED_DELTA);
             window.PlumeWorldStreaming?.update?.();
             const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
             window.PlumeWorldStreaming?.tickLowFrequency?.(FIXED_DELTA, step => processNodeBehaviors(step));
             RoomSystem.tickInactiveRooms(FIXED_DELTA, (roomId, step) => processNodeBehaviors(step, roomId));
+            if (gameObjects.length >= 256) window.PlumePhysics?.refreshSpatialIndex?.();
             cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
             fixedAccumulator -= FIXED_DELTA;
             steps++;
@@ -4685,6 +4698,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         }
       }
       const before = gameObjects.length;
+      for (const id of requested) window.PlumePhysics?.removeSpatialIndexObject?.(id);
       gameObjects = gameObjects.filter(object => !requested.has(String(object.id)));
       if (selectedObjId != null && requested.has(String(selectedObjId))) selectedObjId = null;
       rebuildObjectIndex();

@@ -42,13 +42,24 @@ Always distinguish available 2D features from experimental or planned 3D feature
 - The local folder path is device-local and is not serialized into the project JSON. The folder must be reauthorized after the editor is restarted.
 - Browser builds use the File System Access API; supported desktop builds use the editor's folder-access adapter. VS Code must be installed and registered for the `vscode://` protocol.
 
-## Runtime embedded UI commands (PlumeCore2D 12.6.10)
+## Runtime embedded UI commands (PlumeCore2D 12.6.11)
 
 - A UI button can set its click action to 執行內嵌指令 and store a JSON array in its Inspector.
-- Runtime allowlist: room.create, room.switch, node.create, node.add_component, node.update, tilemap.create.
+- Runtime allowlist: room.create, room.switch, node.create, node.add_component, node.update, tilemap.create, and player_map.* operations documented below.
 - Create commands can use save_as, and later steps can refer to the generated room or node ID as $alias (for example, parent_id: "$floor").
 - The complete sequence is prevalidated and limited to 64 commands / 64 KB. Only safe whitelisted object types and properties are accepted; arbitrary JavaScript, editor actions, filesystem and network operations are not executable.
 - Commands run during Play and standalone game runtime. New map contents are runtime session state; editor Play restores its original snapshot on Stop, and exported games do not automatically persist player-created maps across restarts.
+
+## Player-created maps (PlumeCore2D 12.6.11)
+
+- Runtime API: window.PlumePlayerMaps in editor/js/player-map-system.js.
+- A UI button can open the in-game map manager with the embedded command player_map.open_manager. The manager can save the current room, load a saved map into a new room, delete saved maps, export a portable JSON file, or import another player's map file.
+- Embedded commands: player_map.open_manager, player_map.save, player_map.load, player_map.list, player_map.delete, player_map.export. These are asynchronous, game-runtime commands.
+- Maps are stored separately from the developer's project using IndexedDB (with browser storage fallback) and are namespaced to the game.
+- Format: PlumeCorePlayerMap v1. Import validation checks node types, fields, object IDs, parent links, cycles and size limits. Script text, low-level code, command text and internal runtime fields are removed; arbitrary code is never executed.
+- Limits: 24 saved maps per game, 2,000 objects and 4 MB per map, 20 MB aggregate. Export/import is a portable JSON file workflow; no online map gallery or hosted map service is included.
+- Loading creates a new room and remaps IDs / parent links. Only the selected room's non-global object trees are saved; global objects are deliberately excluded.
+- The module must be included in standalone HTML, ZIP and Windows game exports. Player saves remain in the local browser/runtime storage and are not automatically synchronized to a developer account.
 
 ## Network multiplayer (PlumeCore2D 12.6.7)
 

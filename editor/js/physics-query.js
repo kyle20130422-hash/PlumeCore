@@ -71,11 +71,12 @@
     const getObjects=typeof options.getObjects==='function'?options.getObjects:()=>[];
     const getGlobalPos=typeof options.getGlobalPos==='function'?options.getGlobalPos:o=>({x:finite(o.x),y:finite(o.y)});
     const spatialIndex=options.spatialIndex&&typeof options.spatialIndex.queryAABB==='function'?options.spatialIndex:null;
+    const shouldUseSpatialIndex=typeof options.shouldUseSpatialIndex==='function'?options.shouldUseSpatialIndex:()=>true;
     function rows(queryOptions={},broadphaseArea=null){
       const opts=queryOptions||{};
       const allow=new Set(Array.isArray(opts.types)?opts.types:WORLD_TYPES);
       const ignore=new Set((Array.isArray(opts.ignore)?opts.ignore:[]).map(String));
-      const indexed=spatialIndex&&broadphaseArea?spatialIndex.queryAABB(broadphaseArea):null;
+      const indexed=spatialIndex&&broadphaseArea&&shouldUseSpatialIndex()?spatialIndex.queryAABB(broadphaseArea):null;
       const source=indexed||getObjects();
       const list=Array.isArray(source)?source:[];
       const result=[];

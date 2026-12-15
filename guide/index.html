@@ -200,6 +200,25 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 ]</code></pre>
 <p>內嵌指令建立的內容屬於當次遊戲執行狀態；編輯器停止 Play 會還原原始場景。若要跨遊戲重啟保存玩家地圖，還需要另行設計遊戲存檔流程。</p>
 
+<h3>PlumeCore Extension SDK v1（12.6.11）</h3>
+<p>PlumeCore 新增可供可信任擴充使用的能力 API。模組為 <code>editor/js/extension-sdk.js</code>，全域入口是 <code>PlumeExtensionSDK</code>。擴充需提供 ID、SemVer 版本、API 版本、請求權限及 <code>activate(context)</code>，並由載入方明確傳入核准的 <code>grantedPermissions</code>；未授予的能力呼叫會被拒絕。</p>
+<p>目前權限包含 <code>scene.read</code>、<code>scene.write</code>、<code>events.subscribe</code>、<code>events.emit</code>、<code>storage.read</code>、<code>storage.write</code>、<code>physics.query</code>、<code>network.events</code>。擴充可讀取不含程式碼欄位的節點摘要、建立／修改白名單屬性／刪除節點、訂閱事件、保存獨立命名空間資料、使用物理查詢及傳送多人自訂事件。</p>
+<p>透過 <code>PlumeExtensionSDK.unregister(id)</code> 取消註冊時，會執行清理函式並移除事件監聽。重要限制：SDK 是能力 API，不是 JavaScript 沙箱；擴充程式碼仍屬可信任程式碼，載入方必須只載入自己信任的來源。目前尚無線上擴充商店、自動下載第三方程式碼或圖形化擴充管理器。</p>
+<pre><code>const manifest = {
+  id: "community.map-tools",
+  name: "Map Tools",
+  version: "1.0.0",
+  apiVersion: "1.0",
+  permissions: ["scene.read", "events.subscribe"]
+};
+PlumeExtensionSDK.register(manifest, context => {
+  const nodes = context.scene.getNodes({ nodeType: "rect" });
+  const unsubscribe = context.events.on("ContactEnter", event => {
+    console.log("contact", event);
+  });
+  return () => unsubscribe();
+}, ["scene.read", "events.subscribe"])</code></pre>
+
 <h3>手機觸控控制（12.5.13）</h3>
 <p>在「UI 細部編輯器」加入「手機搖桿」與「觸控按鈕」。把搖桿放在畫面左下角，預設輸出 A／D／W／S，可在 Inspector 改成方向鍵或其他按鍵，並調整死區、大小、顏色、透明度與錨點。將觸控按鈕放在右下角，預設輸出 Space（適合跳躍），也可設定 E、Q、F 等技能或互動鍵。</p>
 <p>兩種控制預設只在觸控裝置顯示，在 UI 設計預覽中仍會顯示，方便配置。按鈕在手指按住期間持續輸出按鍵，放開即釋放；搖桿會隨手指方向切換按鍵。支援多指同時操作。手指取消、切換至背景、視窗失焦或停止 Play 時，引擎會清除觸控輸入，避免角色持續移動。</p>

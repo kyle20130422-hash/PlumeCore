@@ -160,7 +160,8 @@
     requireEditor(); if(!['rect','shape_rect','shape_text','shape_sprite'].includes(n.nodeType)) throw new Error('此節點類型不支援材質。');
     const keys=['model','opacity','emission','emissionColor','castsShadow','blendMode','roughness','metallic','reflectivity','ior','refraction','transmission','frost','thickness','tint','clearcoat','clearcoatRoughness','mirrorBlur','glowRadius','distortionX','distortionY'];
     for(const k of Object.keys(p.material)) if(!keys.includes(k)) throw new Error('不允許的材質欄位：'+k);
-    n.material=Object.assign({},n.material||{},clone(p.material)); changed(); return {updated:true,node_id:n.id,material:clone(n.material)};
+    const nextMaterial=Object.assign({},n.material||{},clone(p.material));
+    n.material=global.PlumeMaterialCore?.normalize?.(nextMaterial)||nextMaterial; changed(); return {updated:true,node_id:n.id,material:clone(n.material)};
   },true);
 
   register('room.list','列出專案房間。','room',NO_FIELDS,[],(p,o)=>{
@@ -238,7 +239,7 @@
     if(isAI(o)) throw new Error('UI 元件新增僅限控制台操作。'); requireEditor(); requireFn(global.PlumeUISystem?.addEditorElement,'UI 元件新增')(p.type); return {added:true,type:p.type};
   },false);
   register('editor.effects.apply','套用後處理特效預設。','editor',{preset:{type:'string',enum:['none','crt','scanlines','line_gaps','monitor','sepia','glitch']}},['preset'],(p,o)=>{
-    if(isAI(o)) throw new Error('畫面特效操作僅限控制台。'); requireEditor(); requireFn(global.applyScreenEffectPreset,'畫面特效預設')(p.preset); return {applied:true,preset:p.preset};
+    if(isAI(o)) throw new Error('畫面特效操作僅限控制台。'); requireEditor(); const select=global.document?.getElementById('screenEffectsPreset'); if(!select) throw new Error('畫面特效選單尚未載入。'); select.value=p.preset; requireFn(global.applyScreenEffectPreset,'畫面特效預設')(); return {applied:true,preset:p.preset};
   },false);
   register('editor.effects.clear','清除後處理特效。','editor',NO_FIELDS,[],(p,o)=>{
     if(isAI(o)) throw new Error('畫面特效操作僅限控制台。'); requireEditor(); requireFn(global.clearScreenEffects,'清除畫面特效')(); return {cleared:true};
@@ -403,8 +404,12 @@
   }
   function execute(name,parameters,options) {
     if(typeof name!=='string'||!name.trim()) throw new Error('command 必須是字串。');
-    const result=command(name.trim(),parameters===undefined?{}:parameters,options||{});
-    return {ok:true,command:name.trim(),result:result===undefined?null:result};
+    const opts=options||{};
+    try {
+      const result=command(name.trim(),parameters===undefined?{}:parameters,opts);
+      if(isAI(opts)&&name.trim()!=='system.catalog') { log('AI 引擎操作：'+name.trim(),'sys'); log(stringify(result),'info'); }
+      return {ok:true,command:name.trim(),result:result===undefined?null:result};
+    } catch(error) { if(isAI(opts)) log('AI 引擎操作失敗：'+(error?.message||String(error)),'warn'); throw error; }
   }
   function executeInput(input,options) {
     const parsed=parseInput(input);

@@ -29,6 +29,7 @@
     'js/electron-fs-adapter.js',
     'js/hub-project-bridge.js',
     'js/browser-storage.js',
+    'js/runtime-profiler.js',
     'js/engine-suite.js',
     'js/multiplayer-network.js',
     'js/particle-contact-events.js',
@@ -36,7 +37,6 @@
     'js/core.js',
     'js/player-map-system.js',
     'js/extension-sdk.js',
-    'js/runtime-profiler.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
   ];

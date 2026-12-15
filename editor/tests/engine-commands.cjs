@@ -86,7 +86,10 @@ assert.equal(updated.result.updated, true);
 assert.equal(player.x, 120);
 assert.equal(player.color, '#336699');
 assert.throws(() => api.execute('node.update', { node_id: player.id, properties: { scriptText: 'alert(1)' } }), /不允許/);
+assert.throws(() => api.execute('node.update', { node_id: player.id, properties: { x: 'not-a-number' } }), /必須是有限數字/);
 assert.throws(() => api.execute('node.update', { node_id: player.id, properties: JSON.parse('{"__proto__":{"polluted":true}}') }), /不允許/);
+assert.throws(() => api.execute('node.set_material', { node_id: player.id, material: { model: 'unknown' } }), /不支援的材質模型/);
+assert.throws(() => api.execute('node.set_material', { node_id: player.id, material: { constructor: { polluted: true } } }), /不允許/);
 
 const search = api.execute('scene.search', { query: 'player' });
 assert.equal(search.result.count, 1);
@@ -142,4 +145,4 @@ assert.match(aiSource, /engine_command_catalog/);
 assert.match(aiSource, /engine_execute_command/);
 assert.ok(dirtyCount >= 2);
 
-console.log('PASS: independent one-shot JSON engine commands, argument validation, console integration, AI command catalog, permission checks and staged project mutations.');
+console.log('PASS: independent one-shot JSON engine commands, argument/type/material validation, console integration, AI command catalog, permission checks and staged project mutations.');

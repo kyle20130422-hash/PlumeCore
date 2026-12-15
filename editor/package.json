@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.6.10",
+  "version": "12.6.11",
   "window": {
-    "title": "PlumeCore2D v12.6.10｜一次性引擎指令版",
+    "title": "PlumeCore2D v12.6.11｜一次性引擎指令版",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

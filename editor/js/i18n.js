@@ -480,7 +480,7 @@
     const wrapper = document.createElement('div');
     wrapper.className = 'pc-language-control';
     wrapper.id = 'plumeLanguageControl';
-    wrapper.innerHTML = '<span class="pc-language-globe" aria-hidden="true">◎</span><label for="plumeLanguageSelect">Language</label><select id="plumeLanguageSelect" aria-label="Language settings"><option value="auto"></option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>';
+    wrapper.innerHTML = '<span class="pc-language-globe" aria-hidden="true">◎</span><label for="plumeLanguageSelect">語言</label><select id="plumeLanguageSelect" aria-label="語言設定"><option value="auto"></option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>';
     const style = document.createElement('style');
     style.textContent = '.pc-language-control{display:inline-flex;align-items:center;gap:5px;margin:0 0 0 8px;padding:4px 7px;border:1px solid rgba(150,170,200,.28);border-radius:7px;background:rgba(12,18,27,.72);color:inherit;font:inherit;white-space:nowrap;flex-shrink:0}.pc-language-control label{font-size:11px;opacity:.78}.pc-language-globe{font-size:15px;line-height:1}.pc-language-control select{max-width:126px;min-width:92px;padding:3px 4px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:11px}.pc-language-control option{background:#182131;color:#eef4ff}@media(max-width:760px){.pc-language-control{gap:3px;margin-left:4px;padding:3px 5px}.pc-language-control label{display:none}.pc-language-control select{min-width:82px;max-width:92px}}';
     document.head.appendChild(style);
@@ -497,10 +497,8 @@
     select.value = preference;
     const control = document.getElementById('plumeLanguageControl');
     if (control) {
-      const label = control.querySelector('label');
-      if (label) label.textContent = t('語言');
-      select.setAttribute('aria-label', t('語言設定'));
-      control.title = t('語言設定');
+      select.setAttribute('aria-label', '語言設定');
+      control.title = '語言設定';
     }
   }
 

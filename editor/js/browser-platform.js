@@ -32,6 +32,7 @@
     'js/particle-contact-events.js',
     'js/appearance-audio.js',
     'js/core.js',
+    'js/player-map-system.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
   ];

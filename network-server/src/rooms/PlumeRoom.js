@@ -11,6 +11,7 @@ const Player = schema({
 }, "PlumePlayer");
 
 const RoomState = schema({
+  authoritative: t.boolean(),
   players: t.map(Player)
 }, "PlumeRoomState");
 
@@ -61,8 +62,10 @@ export class PlumeRoom extends Room {
     this.moveSpeed = config.moveSpeed;
     this.simulationRate = config.simulationRate;
     this.worldLimit = config.worldLimit;
+    this.state.authoritative = this.authoritative;
     this.inputs = new Map();
     this.lastInputSequence = new Map();
+    this.inputUpdatedAt = new Map();
     if (this.authoritative && typeof this.setSimulationInterval === "function") {
       const interval = 1000 / this.simulationRate;
       this.setSimulationInterval(deltaMs => this.simulateAuthoritative(deltaMs), interval);
@@ -73,7 +76,8 @@ export class PlumeRoom extends Room {
     if (!this.authoritative) return;
     const delta = Math.max(0, Math.min(0.1, Number(deltaMs) / 1000 || 0));
     for (const [sessionId, player] of this.state.players.entries()) {
-      const input = this.inputs.get(sessionId) || { x: 0, y: 0 };
+      const updatedAt = this.inputUpdatedAt.get(sessionId) || 0;
+      const input = Date.now() - updatedAt <= 750 ? (this.inputs.get(sessionId) || { x: 0, y: 0 }) : { x: 0, y: 0 };
       player.vx = input.x * this.moveSpeed;
       player.vy = input.y * this.moveSpeed;
       player.x = Math.max(-this.worldLimit, Math.min(this.worldLimit, player.x + player.vx * delta));
@@ -104,6 +108,7 @@ export class PlumeRoom extends Room {
       if (magnitude > 1) { x /= magnitude; y /= magnitude; }
       this.lastInputSequence.set(client.sessionId, sequence);
       this.inputs.set(client.sessionId, { x, y });
+      this.inputUpdatedAt.set(client.sessionId, Date.now());
     },
 
     "plume:event": (client, payload) => {
@@ -133,17 +138,14 @@ export class PlumeRoom extends Room {
     if (this.authoritative) {
       this.inputs.set(client.sessionId, { x: 0, y: 0 });
       this.lastInputSequence.set(client.sessionId, -1);
+      this.inputUpdatedAt.set(client.sessionId, Date.now());
     }
-    client.send?.("plume:authority", {
-      enabled: this.authoritative,
-      moveSpeed: this.authoritative ? this.moveSpeed : 0,
-      simulationRate: this.authoritative ? this.simulationRate : 0
-    });
   }
 
   onLeave(client) {
     this.state.players.delete(client.sessionId);
     this.inputs?.delete(client.sessionId);
     this.lastInputSequence?.delete(client.sessionId);
+    this.inputUpdatedAt?.delete(client.sessionId);
   }
 }

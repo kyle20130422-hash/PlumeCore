@@ -4695,6 +4695,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     }
     window.__plumeRemoveObjects = removeObjectsByIds;
     window.__plumeGetProjectData = () => JSON.parse(JSON.stringify(getProjectData()));
+    window.__plumeFindObject = id => gameObjects.find(object => String(object.id) === String(id)) || null;
+    window.__plumeMarkProjectDirty = markProjectDirty;
     window.selectGameObject = selectGameObject;
     window.selectPlumeCoreAI = selectPlumeCoreAI;
     window.addNodeComponent = addNodeComponent;

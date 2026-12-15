@@ -26,7 +26,7 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 
 - PlumeCore Web: 1.4.68.
 - PlumeCore Hub Web: 1.4.35.
-- PlumeCore2D: 12.6.11. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.6.10. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 

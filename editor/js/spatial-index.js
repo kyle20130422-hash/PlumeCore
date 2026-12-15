@@ -114,32 +114,30 @@
       }
       return [...ids];
     }
-    function queryAABB(rawArea, filter) {
+    function queryEntriesAABB(rawArea, filter) {
       const area = boundsOf(rawArea);
       return candidateIds(area)
         .map(id => entries.get(id))
         .filter(entry => entry && intersects(entry.bounds, area) && (!filter || filter(entry.payload, entry.id, entry.bounds)))
-        .sort((a, b) => a.order - b.order)
-        .map(entry => entry.payload);
+        .sort((a, b) => a.order - b.order);
+    }
+    function queryAABB(rawArea, filter) {
+      return queryEntriesAABB(rawArea, filter).map(entry => entry.payload);
     }
     function queryPoint(point, filter) {
       const x = finite(point?.x), y = finite(point?.y);
-      return queryAABB({ x, y, width: 0, height: 0 }, filter)
-        .filter(payload => {
-          const entry = [...entries.values()].find(item => item.payload === payload);
-          return entry ? contains(entry.bounds, { x, y }) : false;
-        });
+      return queryEntriesAABB({ x, y, width: 0, height: 0 }, filter)
+        .filter(entry => contains(entry.bounds, { x, y }))
+        .map(entry => entry.payload);
     }
     function queryCircle(circle, filter) {
       const x = finite(circle?.x), y = finite(circle?.y), radius = Math.max(0, finite(circle?.radius));
       const area = { x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 };
-      return queryAABB(area, filter).filter(payload => {
-        const entry = [...entries.values()].find(item => item.payload === payload);
-        if (!entry) return false;
+      return queryEntriesAABB(area, filter).filter(entry => {
         const px = Math.max(entry.bounds.left, Math.min(x, entry.bounds.right));
         const py = Math.max(entry.bounds.top, Math.min(y, entry.bounds.bottom));
         return (px - x) ** 2 + (py - y) ** 2 <= radius ** 2 + EPSILON;
-      });
+      }).map(entry => entry.payload);
     }
     function queryRay(origin, direction, maxDistance = 1000, filter) {
       const dx = finite(direction?.x), dy = finite(direction?.y);

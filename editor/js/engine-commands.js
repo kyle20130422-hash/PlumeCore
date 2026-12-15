@@ -44,7 +44,33 @@
   }
   function safeProps(value) {
     dataObject(value,'properties');
-    for(const key of Object.keys(value)) if(!SAFE_KEYS.has(key)) throw new Error('一般屬性指令不允許修改「'+key+'」；請使用專用指令。');
+    const numeric=new Set(['x','y','width','height','speed','speedX','speedY','gravity','jumpForce','size','videoVolume','appDuration','particleCount','particleSpeed','particleLifetime','particleSize','particleInterval','particleOriginX','particleOriginY','maxHP','currentHP','damage','cooldown','duration','charges','currentCharges','mass','gravityScale','drag','friction','restitution','velocityX','velocityY','lightRadius','lightIntensity','min','max','remaining','lightX','lightY','radius','intensity','cameraOffsetX','cameraOffsetY']);
+    const booleans=new Set(['visible','locked','clickTrigger','isGlobal','videoSound','enabled','rollOnStart','lightEnabled']);
+    const strings=new Set(['name','color','text','srcType','appKey','appCode','particleMode','particleTrigger','particleShape','particleColor','particleOrigin','skillName','keyOverride','toggleKey','bodyType','eventName','triggerMode','state','statusName','lightColor']);
+    for(const [key,val] of Object.entries(value)) {
+      if(!SAFE_KEYS.has(key)) throw new Error('一般屬性指令不允許修改「'+key+'」；請使用專用指令。');
+      if(numeric.has(key)&& (typeof val!=='number'||!Number.isFinite(val))) throw new Error('屬性 '+key+' 必須是有限數字。');
+      if(booleans.has(key)&&typeof val!=='boolean') throw new Error('屬性 '+key+' 必須是布林值。');
+      if(strings.has(key)&&typeof val!=='string') throw new Error('屬性 '+key+' 必須是字串。');
+      if(key==='color'&&!/^#[0-9a-f]{6}$/i.test(val)) throw new Error('color 必須是 #RRGGBB。');
+      if((key==='width'||key==='height'||key==='size')&&val<=0) throw new Error('尺寸必須大於 0。');
+      if(key==='particleCount'&&(val<0||val>10000)) throw new Error('particleCount 必須介於 0 到 10000。');
+    }
+    return value;
+  }
+  function validateMaterial(value) {
+    dataObject(value,'material');
+    const allowed=['model','opacity','emission','emissionColor','castsShadow','blendMode','roughness','metallic','reflectivity','ior','refraction','transmission','frost','thickness','tint','clearcoat','clearcoatRoughness','mirrorBlur','glowRadius','distortionX','distortionY'];
+    for(const [key,val] of Object.entries(value)) {
+      if(!allowed.includes(key)) throw new Error('不允許的材質欄位：'+key);
+      if(key==='model'&&!['standard','mirror','emissive','glass','metal','matte','frosted'].includes(val)) throw new Error('不支援的材質模型。');
+      if(key==='blendMode'&&!['normal','add','screen','multiply'].includes(val)) throw new Error('不支援的混合模式。');
+      if(['opacity','emission','roughness','metallic','reflectivity','refraction','transmission','frost','thickness','clearcoat','clearcoatRoughness','mirrorBlur','glowRadius','distortionX','distortionY','ior'].includes(key)&& (typeof val!=='number'||!Number.isFinite(val))) throw new Error('材質 '+key+' 必須是有限數字。');
+      if(['tint','emissionColor'].includes(key)&&(typeof val!=='string'||!/^#[0-9a-f]{6}$/i.test(val))) throw new Error('材質顏色必須是 #RRGGBB。');
+      if(key==='castsShadow'&&typeof val!=='boolean') throw new Error('castsShadow 必須是布林值。');
+      if(['opacity','roughness','metallic','reflectivity','refraction','transmission','frost','clearcoat','clearcoatRoughness'].includes(key)&&(val<0||val>1)) throw new Error('材質 '+key+' 必須介於 0 到 1。');
+      if(key==='ior'&&(val<1||val>3)) throw new Error('材質 ior 必須介於 1 到 3。');
+    }
     return value;
   }
   function noCycle(node,parentId) {
@@ -156,10 +182,10 @@
   },true);
   register('node.set_material','更新節點材質。','node',{node_id:{type:'id'},material:{type:'object'}},['node_id','material'],(p,o)=>{
     requirePermission(o,'editMaterials','修改材質／半透明'); const n=find(p.node_id); if(!n) throw new Error('找不到節點。');
-    if(isAI(o)) return stage(o,{type:'set_material',node_id:n.id,material:p.material});
-    requireEditor(); if(!['rect','shape_rect','shape_text','shape_sprite'].includes(n.nodeType)) throw new Error('此節點類型不支援材質。');
-    const keys=['model','opacity','emission','emissionColor','castsShadow','blendMode','roughness','metallic','reflectivity','ior','refraction','transmission','frost','thickness','tint','clearcoat','clearcoatRoughness','mirrorBlur','glowRadius','distortionX','distortionY'];
-    for(const k of Object.keys(p.material)) if(!keys.includes(k)) throw new Error('不允許的材質欄位：'+k);
+    if(!['rect','shape_rect','shape_text','shape_sprite'].includes(n.nodeType)) throw new Error('此節點類型不支援材質。');
+    validateMaterial(p.material);
+    if(isAI(o)) return stage(o,{type:'set_material',node_id:n.id,material:clone(p.material)});
+    requireEditor();
     const nextMaterial=Object.assign({},n.material||{},clone(p.material));
     n.material=global.PlumeMaterialCore?.normalize?.(nextMaterial)||nextMaterial; changed(); return {updated:true,node_id:n.id,material:clone(n.material)};
   },true);

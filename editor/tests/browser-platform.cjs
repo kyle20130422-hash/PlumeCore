@@ -40,6 +40,8 @@ assert.ok(worker.includes('"editor/js/appearance-audio.js"'), 'Service worker mu
 assert.ok(core.includes('audioData') && core.includes('uploadAppearanceAudio'), 'Appearance Inspector must store audio separately from visual media.');
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(platform.includes("'js/embedded-command-system.js'") && worker.includes('\"editor/js/embedded-command-system.js\"'), 'Standalone exports and the offline cache must include the embedded command runner.');
+assert.ok(platform.includes("'js/player-map-system.js'"), 'Standalone exports must include the persistent player map manager.');
+assert.ok(worker.includes('"editor/js/player-map-system.js"'), 'Service worker must precache the player map manager.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');
 assert.ok(core.includes('window.PlumeInput = Object.freeze') && core.includes('setVirtualInput'), 'Mobile controls must feed the shared keyboard/action input bridge.');
 assert.ok(core.includes("canvas.addEventListener('pointerdown'") && core.includes("addEventListener('pointercancel'"), 'Mobile touch controls must use pointer events and release cancelled pointers.');
@@ -64,10 +66,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12.6.10'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.6.10'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.6.10'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.6.10/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12.6.11'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12.6.11'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.6.11'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.6.11/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');

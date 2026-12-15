@@ -114,6 +114,7 @@
     const keys=Object.keys(properties),output={};
     if(!keys.length||keys.length>40) throw new Error('properties 欄位數必須介於 1 到 40。');
     for(const key of keys) {
+      if(!Object.prototype.hasOwnProperty.call(PROPERTY_TYPES,key)) throw new Error('不允許修改物件屬性：'+key);
       const type=PROPERTY_TYPES[key],value=properties[key];
       if(!type) throw new Error('不允許修改物件屬性：'+key);
       if(type==='string'&&(typeof value!=='string'||value.length>500)) throw new Error('屬性 '+key+' 必須是 500 字元內的字串。');

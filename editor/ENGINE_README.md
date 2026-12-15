@@ -1,4 +1,4 @@
-# PlumeCore2D v12.6.9 — 網路多人連線
+# PlumeCore2D v12.6.10 — 內嵌指令
 
 ## Colyseus client bridge
 
@@ -43,3 +43,25 @@ Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資�
 {"command":"suite.stats","parameters":{}}
 {"command":"3d.inspect","parameters":{}}
 ```
+
+
+## UI 按鈕內嵌指令（12.6.10）
+
+選取 UI 按鈕，在 Inspector 將「點擊動作」設為「執行內嵌指令」，再把 JSON 陣列填入「內嵌指令」欄位。Play、HTML、瀏覽器 ZIP 與 Windows 遊戲執行時，玩家按下按鈕會依序執行指令。
+
+支援命令：`room.create`、`room.switch`、`node.create`、`node.add_component`、`node.update`、`tilemap.create`。建立步驟可設定 `save_as`，後續以 `$名稱` 引用新房間或物件 ID。整組指令會先驗證，最多 64 條／64 KB；只允許白名單操作及安全屬性，不執行 JavaScript，也不開放編輯器控制台、檔案或網路操作。
+
+範例：
+
+```json
+[
+  { "command": "room.create", "parameters": { "name": "玩家自創地圖" }, "save_as": "map" },
+  { "command": "node.create", "parameters": { "node_type": "rect", "name": "地板", "x": 0, "y": 300, "width": 520, "height": 40 }, "save_as": "floor" },
+  { "command": "node.add_component", "parameters": { "node_type": "wall_collider", "parent_id": "$floor" } },
+  { "command": "node.create", "parameters": { "node_type": "rect", "name": "Player", "x": 80, "y": 180, "width": 40, "height": 40 }, "save_as": "player" },
+  { "command": "node.add_component", "parameters": { "node_type": "wasd", "parent_id": "$player" } },
+  { "command": "node.add_component", "parameters": { "node_type": "gravity", "parent_id": "$player" } }
+]
+```
+
+這些指令建立的是遊戲執行期間的場景內容；編輯器 Play 停止後會依既有 Play 快照還原，獨立遊戲也不會自動把玩家建立的地圖寫回開發者原始專案。

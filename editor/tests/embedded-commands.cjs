@@ -59,6 +59,7 @@ assert.equal(rooms.length+nodes.length,countBeforeInvalid,'complete sequence mus
 assert.equal(api.run('[{"command":"node.create","parameters":{"node_type":"rect","parent_id":"$later"}},{"command":"room.create","parameters":{},"save_as":"later"}]').ok,false);
 assert.equal(api.run('[{"command":"node.create","parameters":{"node_type":"rect","scriptText":"alert(1)"}}]').ok,false);
 assert.equal(api.run('[{"command":"node.create","parameters":{"node_type":"rect","properties":{"constructor":{}}}}]').ok,false);
+assert.equal(api.run('[{"command":"node.create","parameters":{"node_type":"rect","properties":{"toString":"polluted"}}}]').ok,false);
 assert.equal(api.run('[{"command":"node.create","parameters":{"node_type":"rect"}}]').ok,true);
 assert.equal(api.run('not json').ok,false);
 assert.equal(api.run('[]').ok,false);

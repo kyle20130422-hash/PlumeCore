@@ -1,4 +1,4 @@
-# PlumeCore2D v12.6.0 — 網路多人連線
+# PlumeCore2D v12.6.9 — 網路多人連線
 
 ## Colyseus client bridge
 

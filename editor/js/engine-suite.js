@@ -1442,7 +1442,7 @@
           : '<div class="pc-note">公開頻道使用 Broadcast 傳位置／事件、Presence 維護在線玩家清單，不需 Auth。持有 Project Publishable Key 與房間代碼的人都可能加入；不可填入 Secret Key 或 Service Role Key。</div>')
         : settings.provider === 'steam'
           ? '<div class="pc-note">Steamworks 僅在 PlumeCore Builder 封裝的 Windows x64 EXE 中運作；瀏覽器預覽、HTML 與 ZIP 不會載入原生 Steam 模組。請填入你自己的 Steam App ID，並在 Builder 選取 Steamworks SDK 的 steam_api64.dll。Steam 用戶端必須正在執行。Steam Lobby 管理房間與好友邀請，Steam P2P Messages 傳輸遊戲資料。</div>'
-          : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。</div>') +
+          : '<div class="pc-note">Colyseus 模式使用開發者自行部署的 Node.js 伺服器範本。若要啟用伺服器權威移動，請在伺服器的 server.config.json 將 authoritative 設為 true；所有客戶端會改傳送方向輸入，由伺服器按固定速度計算位置。</div>') +
       '<div class="pc-suite-row"><label><input id="pc-network-enabled" type="checkbox" ' + (settings.enabled ? 'checked' : '') + '> 啟用此專案的多人連線</label>' +
       '<label><input id="pc-network-auto" type="checkbox" ' + (settings.autoConnect ? 'checked' : '') + '> Play 時自動連線（使用相同房間類型）</label>' +
       '<label><input id="pc-network-lobby" type="checkbox" ' + (settings.showLobbyUI ? 'checked' : '') + '> 遊戲內顯示標準多人連線面板</label></div>' +
@@ -1456,7 +1456,7 @@
         '<button class="pc-action" data-action="network-save">保存設定</button>' +
       '</div>' +
       '<div class="pc-network-status" id="pc-network-status">' +
-        '<strong>' + (status.connected ? '已連線' : status.connecting ? '連線中' : '未連線') + ' · ' + esc(status.message || '') + '</strong>' +
+        '<strong>' + (status.connected ? '已連線' : status.connecting ? '連線中' : '未連線') + (status.authoritative ? ' · 伺服器權威移動' : '') + ' · ' + esc(status.message || '') + '</strong>' +
         '<small>房間連線碼：' + esc(status.roomId || '—') + '　｜　Session：' + esc(status.sessionId || '—') + '　｜　玩家數：' + Number(status.players || 0) + '</small>' +
         (status.error ? '<small>錯誤：' + esc(status.error) + '</small>' : '') +
       '</div>' +

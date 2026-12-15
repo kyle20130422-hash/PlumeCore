@@ -75,6 +75,8 @@ const created = api.executeInput('{"command":"node.create","parameters":{"node_t
 assert.equal(created.ok, true);
 assert.equal(created.result.created, true);
 const player = nodes[0];
+player.scriptText = 'do-not-disclose';
+player.material = { model: 'glass', opacity: 0.5 };
 assert.equal(player.name, 'Player');
 assert.equal(player.x, 40);
 assert.equal(player.speed, 180);
@@ -103,6 +105,10 @@ const aiOptions = {
   },
   stageAction(action) { staged.push(action); return { staged: true, action }; }
 };
+const privateInspect = api.execute('node.inspect', { node_id: player.id }, { source: 'ai', permissions: { readStructure: true, readScripts: false, readMaterialsLighting: false } });
+assert.equal(privateInspect.result.node.scriptText, undefined);
+assert.equal(privateInspect.result.node.material, undefined);
+assert.equal(privateInspect.result.node.properties.material, undefined);
 const beforeAI = nodes.length;
 const aiCreate = api.execute('node.create', { node_type: 'rect', name: 'AI Created', properties: { x: 15, y: 25 } }, aiOptions);
 assert.equal(aiCreate.result.staged, true);

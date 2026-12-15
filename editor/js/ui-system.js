@@ -51,7 +51,7 @@
       ui_canvas: { width: 520, height: 340, designWidth: 520, designHeight: 340, visible: true, inputEnabled: true, color: '#000000' },
       ui_panel: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 },
       ui_text: { x: 20, y: 20, width: 240, height: 60, text: '文字標籤', fontSize: 18, color: '#ffffff', wrapText: true, align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
-      ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, zIndex: 20 },
+      ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, embeddedCommands: '[]', zIndex: 20 },
       ui_timer: { x: 20, y: 105, width: 160, height: 30, label: '時間', mode: 'countdown', duration: 60, running: true, startOnPlay: true, fontSize: 18, color: '#ffffff', anchor: 'top-left', zIndex: 10 },
       ui_health_bar: { x: 20, y: 145, width: 190, height: 22, label: 'HP', targetName: 'Player', value: 100, maxValue: 100, showText: true, fillColor: '#39c46a', backgroundColor: '#3b444b', borderColor: '#aab5bd', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
       ui_random_number: { x: 20, y: 180, width: 150, height: 30, label: '隨機', min: 1, max: 100, value: 0, rollOnStart: true, autoRoll: false, rollInterval: 1, fontSize: 18, color: '#ffd36a', anchor: 'top-left', zIndex: 10 },
@@ -342,6 +342,12 @@
       const suppress = suppressSliderClick && suppressSliderClick.until >= Date.now() && String(suppressSliderClick.id) === String(button.id);
       suppressSliderClick = null;
       if (!suppress) applySliderValue(button, localX, hit.rect);
+    } else if (button.action === 'run_embedded_commands') {
+      const result = global.PlumeEmbeddedCommands?.run?.(button.embeddedCommands || '[]', { sourceId: button.id }) ||
+        { ok: false, error: '內嵌指令執行器尚未載入。', completed: 0 };
+      if (result.ok) global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」已執行 ' + result.completed + ' 條內嵌指令。', 'sys');
+      else global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」內嵌指令失敗：' + result.error, 'error');
+      emitEvent(button.eventName || 'UIButtonClicked', button, { action: 'run_embedded_commands', success: !!result.ok, completed: result.completed || 0, failedStep: result.failed_step || 0 });
     } else {
       const target = button.targetName ? objects.find(o => o.name === button.targetName) : null;
       if (button.action === 'toggle_visibility' && target) target.visible = !target.visible;
@@ -527,7 +533,7 @@
       ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
       ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','textarea'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['wrapText','自動換行','checkbox'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
-      ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value']],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
+      ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value','run_embedded_commands']],['embeddedCommands','內嵌指令（JSON 陣列）','textarea'],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_timer: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['mode','模式','select',['countdown','stopwatch']],['duration','秒數','number'],['running','執行中','checkbox'],['startOnPlay','開始遊戲時啟動','checkbox'],['eventName','結束事件','text'],['timeFormat','時間格式','select',['clock','seconds']],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
       ui_health_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['targetName','目標物件名稱','text'],['value','手動數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','血條顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
       ui_random_number: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['rollOnStart','開始時抽取','checkbox'],['autoRoll','自動重抽','checkbox'],['rollInterval','重抽間隔','number'],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
@@ -568,9 +574,9 @@
         let input;
         if (type === 'select') {
           input = document.createElement('select');
-          (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; input.appendChild(option); });
+          (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=({emit_event:'觸發事件',toggle_visibility:'切換顯示',show:'顯示目標',hide:'隱藏目標',roll_random:'重新抽取隨機數字',start_timer:'啟動計時器',stop_timer:'停止計時器',reset_timer:'重設計時器',set_value:'設定數值',increase_value:'增加數值',decrease_value:'減少數值',run_embedded_commands:'執行內嵌指令'})[value] || value; input.appendChild(option); });
         } else if (type === 'textarea') {
-          input = document.createElement('textarea'); input.rows = 3;
+          input = document.createElement('textarea'); input.rows = key === 'embeddedCommands' ? 10 : 3;
           input.style.minHeight = '64px'; input.style.resize = 'vertical'; input.style.width = '100%';
         } else {
           input = document.createElement('input'); input.type = type === 'text' ? 'text' : type;
@@ -606,7 +612,7 @@
       host.appendChild(grid);
       const note=document.createElement('div');
       note.className='ui-inspector-note';
-      note.textContent='位置使用 UI 畫布座標；可直接調整尺寸、錨點、輸入按鍵與外觀。';
+      note.textContent='位置使用 UI 畫布座標。按鈕可選擇「執行內嵌指令」，在 JSON 陣列中依序建立房間、物件、組件或 Tilemap；以 save_as 與 $名稱 串接新物件 ID。';
       host.appendChild(note);
     }
   }

@@ -16,6 +16,14 @@
     { id: 6, name: '木板', color: '#a87949', solid: true },
     { id: 7, name: '裝飾', color: '#a78bfa', solid: false }
   ];
+  let runtimeProfiler = null;
+  function getRuntimeProfiler() {
+    if (!runtimeProfiler && global.PlumeRuntimeProfiler?.create) {
+      runtimeProfiler = global.PlumeRuntimeProfiler.create({ windowSize: 120, budgetMs: 1000 / 60 });
+      global.PlumeEngineProfiler = runtimeProfiler;
+    }
+    return runtimeProfiler;
+  }
   const state = {
     assets: [],
     animations: [],
@@ -27,7 +35,7 @@
     musicPlayer: null,
     busVolumes: { master: 1, music: 0.75, sfx: 1 },
     events: new Map(),
-    stats: { fps: 0, frameMs: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, droppedSimulationTime: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
+    stats: { fps: 0, frameMs: 0, frameP95Ms: 0, overBudgetRate: 0, overBudgetFrames: 0, objects: 0, tilemaps: 0, particles: 0, contacts: 0, collisionCandidates: 0, collisionTests: 0, droppedSimulationTime: 0, drawCalls: 0, accumulator: 0, frames: 0, lastSample: 0 },
     ui: { root: null, tab: 'assets', tilemapId: null, brush: 0, erase: false, painting: false, previewFrame: 0, previewLast: 0, previewImages: new Map(), previewTransform: null, collisionPreview: { objectA: '', objectB: '', layerA: 'Player', layerB: 'Enemy', maskA: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'], maskB: ['Default','Player','Enemy','PlayerProjectile','EnemyProjectile','Environment','Item','Sensor'] } },
     installed: false
   };
@@ -918,11 +926,24 @@
 
   function tick(delta, objects, runtime) {
     const start = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    const profiler = getRuntimeProfiler();
+    profiler?.beginFrame(start);
     const all = objects || getObjects();
     if (runtime) tickRigidBodies(delta, all);
     tickAnimations(delta, all);
     const elapsed = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - start;
     state.stats.frameMs = elapsed;
+    if (profiler) {
+      profiler.record('engine-suite', elapsed);
+      profiler.endFrame(start + elapsed);
+      const snapshot = profiler.snapshot();
+      state.stats.frameP95Ms = snapshot.scopes['engine-suite']?.p95Ms || 0;
+      state.stats.overBudgetRate = snapshot.frames.overBudgetRate || 0;
+      state.stats.overBudgetFrames = snapshot.frames.overBudgetFrames || 0;
+    } else {
+      state.stats.frameP95Ms = elapsed;
+      state.stats.overBudgetRate = elapsed > (1000 / 60) ? 1 : 0;
+    }
     state.stats.accumulator += delta;
     state.stats.frames++;
     if (state.stats.accumulator >= 0.5) {
@@ -1730,7 +1751,7 @@
   }
 
   function renderDebugTab() {
-    return '<h2>除錯與效能分析</h2><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子及碰撞接觸數。可開啟畫面內的即時 profiler overlay。</p><div class="pc-field-grid"><label><input type="checkbox" data-debug="overlay"' + (state.settings.debug.overlay ? ' checked' : '') + '> 顯示效能 HUD</label><label><input type="checkbox" data-debug="collisions"' + (state.settings.debug.collisions ? ' checked' : '') + '> 顯示碰撞輔助</label><label><input type="checkbox" data-debug="grid"' + (state.settings.debug.grid ? ' checked' : '') + '> 顯示除錯格線</label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-debug">套用除錯設定</button><button class="pc-action" data-action="refresh-debug">更新數據</button></div><table class="pc-table"><tbody><tr><th>FPS</th><td>' + state.stats.fps + '</td></tr><tr><th>單幀 Suite 耗時</th><td>' + state.stats.frameMs.toFixed(3) + ' ms</td></tr><tr><th>場景可視物件</th><td>' + state.stats.objects + '</td></tr><tr><th>Tilemap</th><td>' + state.stats.tilemaps + '</td></tr><tr><th>粒子數</th><td>' + state.stats.particles + '</td></tr><tr><th>碰撞接觸</th><td>' + state.stats.contacts + '</td></tr><tr><th>資源</th><td>' + state.assets.length + '</td></tr><tr><th>動畫片段</th><td>' + state.animations.length + '</td></tr></tbody></table>';
+    return '<h2>除錯與效能分析</h2><p>監看 FPS、單幀耗時、場景物件、Tilemap、粒子及碰撞接觸數。可開啟畫面內的即時 profiler overlay。</p><div class="pc-field-grid"><label><input type="checkbox" data-debug="overlay"' + (state.settings.debug.overlay ? ' checked' : '') + '> 顯示效能 HUD</label><label><input type="checkbox" data-debug="collisions"' + (state.settings.debug.collisions ? ' checked' : '') + '> 顯示碰撞輔助</label><label><input type="checkbox" data-debug="grid"' + (state.settings.debug.grid ? ' checked' : '') + '> 顯示除錯格線</label></div><div class="pc-suite-row"><button class="pc-action primary" data-action="save-debug">套用除錯設定</button><button class="pc-action" data-action="refresh-debug">更新數據</button></div><table class="pc-table"><tbody><tr><th>FPS</th><td>' + state.stats.fps + '</td></tr><tr><th>單幀 Suite 耗時</th><td>' + state.stats.frameMs.toFixed(3) + ' ms</td></tr><tr><th>Suite P95（120 幀）</th><td>' + state.stats.frameP95Ms.toFixed(3) + ' ms</td></tr><tr><th>超過 16.67 ms 預算比例</th><td>' + (state.stats.overBudgetRate * 100).toFixed(1) + '%</td></tr><tr><th>累積超時幀</th><td>' + state.stats.overBudgetFrames + '</td></tr><tr><th>場景可視物件</th><td>' + state.stats.objects + '</td></tr><tr><th>Tilemap</th><td>' + state.stats.tilemaps + '</td></tr><tr><th>粒子數</th><td>' + state.stats.particles + '</td></tr><tr><th>碰撞接觸</th><td>' + state.stats.contacts + '</td></tr><tr><th>資源</th><td>' + state.assets.length + '</td></tr><tr><th>動畫片段</th><td>' + state.animations.length + '</td></tr></tbody></table>';
   }
 
   function escapeHtml(value) {

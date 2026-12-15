@@ -22,3 +22,24 @@ Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資�
 第一次同步需明確選擇以 PlumeCore 或檔案內容為準。當兩側同時修改同一份內容時會暫停，要求使用者選擇保留哪一方。檔案路徑拒絕 `..` 越界，並禁止指定 `Project/current-project.json`、`autosave.json` 等專案自動儲存檔；工作區絕對路徑仍只保存在本機瀏覽器設定，不寫入專案 JSON。瀏覽器重新啟動後需重新授權資料夾。
 
 外部編輯器同步不等同於 Git 版本控制；開始大型修改前仍建議提交版本控制或備份。VS Code 必須安裝並註冊 `vscode://` URI 協定。
+
+## 獨立一次性引擎操作指令（12.6.9）
+
+- `js/engine-commands.js` 提供 `window.PlumeEngineCommands`，與遊戲內 `PlumeCommands`／`PlumeLowCode` 完全獨立。
+- 控制台輸入單一 JSON 物件：`{"command":"node.create","parameters":{"node_type":"rect","name":"Player","x":80,"y":120}}`。每次只執行一項，不接受陣列、批次或任意 JavaScript。
+- 使用 `system.catalog` 查看目錄；結果包含命令分類、參數格式、必填欄位及 AI 可用標記。所有操作均有型別與參數白名單檢查。
+- AI function tools：`engine_command_catalog` 與 `engine_execute_command`。AI 可用命令受 PlumeCoreAI 權限限制；專案修改轉為待確認修改提案，必須由使用者確認後才套用。外部程式啟動、房間切換、音訊播放等只開放給控制台的指令不會暴露給 AI。
+- 控制台日誌區只用來顯示引擎訊息與指令結果；指令輸入獨立置於日誌下方。底部代碼切換按鈕保持獨立，不會遮住控制台。
+
+常用命令：
+
+```json
+{"command":"scene.inspect","parameters":{}}
+{"command":"node.create","parameters":{"node_type":"rect","name":"Player","x":80,"y":120}}
+{"command":"node.update","parameters":{"node_id":123,"properties":{"x":160,"y":120,"color":"#47a3ff"}}}
+{"command":"editor.play","parameters":{}}
+{"command":"editor.save","parameters":{}}
+{"command":"room.list","parameters":{}}
+{"command":"suite.stats","parameters":{}}
+{"command":"3d.inspect","parameters":{}}
+```

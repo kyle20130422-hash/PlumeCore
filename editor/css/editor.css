@@ -35,18 +35,26 @@
     .tool-btn.active { background: #007acc; color: white; border-color: #007acc; }
     canvas { background: #121212; border: 1px solid #3c3c3c; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
 
-    #console-wrapper { width: 100%; border-top: 2px solid #2d2d2d; background: #181818; transition: border-color 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; }
+    #console-wrapper { width: 100%; margin-bottom: 12px; border-top: 2px solid #2d2d2d; background: #181818; transition: border-color 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; }
     #console-wrapper.has-error { border-top-color: #e53935; box-shadow: 0 -2px 12px rgba(229,57,53,0.4); background: #241010; }
     #console-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; font-size: 10px; color: #666; background: #1b1b1b; border-bottom: 1px solid #252525; }
     #console-wrapper.has-error #console-header { color: #ff8a80; background: #2a0e0e; }
     #console-status { font-weight: bold; }
     #console-clear { background: transparent; border: 1px solid #444; color: #888; font-size: 10px; padding: 2px 8px; border-radius: 2px; cursor: pointer; }
     #console-clear:hover { background: #333; color: #fff; }
-    #console-box { height: 80px; padding: 8px 10px; font-size: 11px; color: #4ec9b0; overflow-y: auto; }
+    #console-box { height: 88px; padding: 8px 10px; font-size: 11px; color: #4ec9b0; overflow-y: auto; }
     #console-box .log-error { color: #ff5555; font-weight: bold; }
     #console-box .log-warn { color: #ffaa00; }
     #console-box .log-info { color: #4ec9b0; }
     #console-box .log-sys { color: #888; }
+    #console-command-row { display:flex; align-items:center; gap:6px; padding:6px 10px 3px; border-top:1px solid #292929; background:#171717; }
+    #console-command-input { flex:1; min-width:0; height:30px; padding:5px 8px; border:1px solid #3f4850; border-radius:3px; outline:none; background:#202326; color:#d7e3eb; font:11px Consolas,monospace; user-select:text; }
+    #console-command-input:focus { border-color:#438fbd; box-shadow:0 0 0 1px rgba(67,143,189,.18); }
+    #console-command-input.command-invalid { border-color:#d9534f; }
+    #console-command-submit { flex:none; height:30px; padding:0 12px; border:1px solid #3d718f; border-radius:3px; background:#23475d; color:#d8efff; font-size:11px; cursor:pointer; }
+    #console-command-submit:hover { background:#2b5a76; }
+    #console-command-hint { padding:0 10px 5px; color:#666; background:#171717; font-size:9px; }
+    @media (max-width:600px) { #console-command-row { gap:4px; padding-left:6px; padding-right:6px; } #console-command-submit { padding:0 8px; } #console-box { height:76px; } }
 
     #inspector { width: 330px; min-width:270px; min-height:0; background: #252526; border-left: 2px solid #181818; display: flex; flex-direction: column; padding: 10px; gap: 10px; overflow:hidden; }
     .prop-group { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }

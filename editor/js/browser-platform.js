@@ -34,6 +34,7 @@
     'js/appearance-audio.js',
     'js/core.js',
     'js/player-map-system.js',
+    'js/extension-sdk.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
   ];

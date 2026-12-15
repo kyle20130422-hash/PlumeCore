@@ -17,7 +17,7 @@
     { id:'material-maker', name:'Material Maker', category:'material', categoryLabel:'材質與特效', url:'https://www.materialmaker.org/', summary:'節點式程序化材質與紋理生成工具，可製作無縫貼圖與 PBR 貼圖組。', workflow:'先輸出 PNG 紋理 → 匯入 PlumeCore 資源庫，作為 2D 圖片素材。', limit:'PlumeCore3D 尚未把外部模型 UV／貼圖與 PBR 貼圖組接入材質系統。', tags:'material procedural texture pbr nodes png normal roughness' },
     { id:'effekseer', name:'Effekseer', category:'material', categoryLabel:'材質與特效', url:'https://effekseer.github.io/en/', summary:'專門製作即時遊戲粒子與視覺特效的工具。', workflow:'將效果渲染成影格或影片，再作為參考素材；粒子行為仍需在 PlumeCore 重建。', limit:'目前不支援匯入 Effekseer 專案、粒子節點或即時效果檔。', tags:'particle vfx effect realtime sprites video' },
     { id:'fontforge', name:'FontForge', category:'font', categoryLabel:'字型', url:'https://fontforge.org/', summary:'字型建立與編輯工具，可調整字形、字距與字型檔案。', workflow:'輸出 TTF／OTF → 匯入資源庫保存與隨專案攜帶。', limit:'目前尚未提供將匯入字型指定為遊戲文字元件字型的完整 Inspector。', tags:'font ttf otf woff typography' },
-    { id:'vscode', name:'Visual Studio Code', category:'material', categoryLabel:'程式與除錯', url:'https://code.visualstudio.com/', summary:'外部程式碼編輯器，適合撰寫自訂 JavaScript、檢查匯出後的遊戲與除錯。', workflow:'使用 PlumeCore 底層代碼或匯出 HTML／ZIP，再以 VS Code 檢查與修改。', limit:'直接修改匯出檔不會自動同步回編輯器專案；請保留備份並重新匯入可支援的資料。', tags:'code javascript editor debug html css tools' }
+    { id:'vscode', name:'Visual Studio Code', category:'material', categoryLabel:'程式與除錯', url:'https://code.visualstudio.com/', summary:'外部程式碼編輯器，適合撰寫自訂 JavaScript、檢查匯出後的遊戲與除錯。', workflow:'引擎工作區 →「程式碼編輯器」設定本機專案資料夾，再直接開啟整個資料夾或指定的程式碼檔案。', limit:'目前提供 VS Code 啟動與路徑開啟；PlumeCore 物件內的 scriptText／commandText 尚未與獨立 .js 檔雙向即時同步。', tags:'code javascript editor debug html css tools' }
   ];
   const categoryNames = Object.freeze({
     '3d':'3D 建模','2d':'2D 美術','map':'地圖關卡','audio':'音訊',

@@ -1293,7 +1293,7 @@
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="network">網路多人</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="network">網路多人</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button><button data-suite-tab="externalEditor">程式碼編輯器</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -1326,7 +1326,7 @@
   }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'network', 'saves', 'debug', 'world'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'network', 'saves', 'debug', 'world', 'externalEditor'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -1348,8 +1348,30 @@
     else if (state.ui.tab === 'saves') root.innerHTML = renderSavesTab();
     else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
     else if (state.ui.tab === 'world') root.innerHTML = renderWorldStreamingTab();
+    else if (state.ui.tab === 'externalEditor') root.innerHTML = renderExternalEditorTab();
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
+  }
+
+  function renderExternalEditorTab() {
+    const bridge = global.PlumeExternalEditor;
+    const settings = bridge?.getSettings?.() || { editor: 'vscode', workspacePath: '', relativeFile: '' };
+    const esc = escapeHtml;
+    return '<h2>外部程式碼編輯器</h2>' +
+      '<p>連接本機 Visual Studio Code。設定專案資料夾後，可直接從引擎工作區開啟整個資料夾，或開啟其中指定的程式碼檔案。</p>' +
+      '<div class="pc-field-grid">' +
+        '<label>外部編輯器<input value="Visual Studio Code（VS Code）" readonly></label>' +
+        '<label>本機專案資料夾絕對路徑<input id="pc-external-editor-workspace" type="text" value="' + esc(settings.workspacePath) + '" placeholder="C:\\Users\\你的名稱\\Documents\\MyGame"></label>' +
+      '</div>' +
+      '<label>指定檔案相對路徑（選填）<input id="pc-external-editor-file" type="text" value="' + esc(settings.relativeFile) + '" placeholder="scripts/player.js"></label>' +
+      '<div class="pc-suite-row">' +
+        '<button class="pc-action" data-external-editor-action="save">保存設定</button>' +
+        '<button class="pc-action primary" data-external-editor-action="open-workspace">開啟專案資料夾</button>' +
+        '<button class="pc-action" data-external-editor-action="open-file">開啟指定檔案</button>' +
+      '</div>' +
+      '<div class="pc-note" id="pc-external-editor-status" role="status">設定只保存在目前裝置的 PlumeCore 瀏覽器資料，不會寫進專案 JSON 或匯出檔。</div>' +
+      '<div class="pc-note">首次開啟時，瀏覽器可能詢問是否允許啟動 Visual Studio Code，請選擇允許。若未安裝 VS Code，請先安裝並讓系統註冊 vscode:// 協定。</div>' +
+      '<div class="pc-note">目前版本可啟動 VS Code 並開啟指定資料夾／檔案；PlumeCore 物件內的 scriptText、commandText 仍保存在專案資料中，尚未提供與獨立 .js 檔的雙向即時同步。請勿直接編輯正在使用中的 current-project.json，避免與自動儲存互相覆蓋。</div>';
   }
 
   const SUPABASE_PRIVATE_RLS_SQL = [
@@ -1812,6 +1834,30 @@
   function handleUIClick(event) {
     const tab = event.target.closest('[data-suite-tab]');
     if (tab) { selectTab(tab.dataset.suiteTab); return; }
+    const externalEditorButton = event.target.closest('[data-external-editor-action]');
+    if (externalEditorButton) {
+      const bridge = global.PlumeExternalEditor;
+      const root = state.ui.root;
+      const status = root?.querySelector('#pc-external-editor-status');
+      try {
+        if (!bridge) throw new Error('外部編輯器模組尚未載入，請重新整理 PlumeCore。');
+        bridge.saveSettings({
+          workspacePath: root.querySelector('#pc-external-editor-workspace')?.value || '',
+          relativeFile: root.querySelector('#pc-external-editor-file')?.value || ''
+        });
+        const action = externalEditorButton.dataset.externalEditorAction;
+        if (action === 'save') {
+          if (status) status.textContent = '設定已保存在目前裝置；此路徑不會寫入專案或分享給其他人。';
+        } else {
+          const result = action === 'open-workspace' ? bridge.openWorkspace() : bridge.openRelativeFile();
+          if (status) status.textContent = '已向系統送出 VS Code 開啟請求（' + result.method + '）。若瀏覽器詢問，請允許開啟 Visual Studio Code。';
+        }
+      } catch (error) {
+        if (status) status.textContent = error.message || '外部編輯器操作失敗。';
+        else alert(error.message || '外部編輯器操作失敗。');
+      }
+      return;
+    }
     const collisionPair = event.target.closest('[data-collision-pair]');
     if (collisionPair) {
       const [layerA, layerB] = collisionPair.dataset.collisionPair.split('|');

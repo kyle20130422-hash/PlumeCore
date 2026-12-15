@@ -219,6 +219,7 @@ ipcMain.handle('build:game', async (_event, rawOptions) => {
   const tempRoot = fs.mkdtempSync(path.join(app.getPath('temp'), 'PlumeCoreBuild-'));
   const stage = path.join(tempRoot, 'game-app');
   try {
+    // Keep the runtime log aligned with package.json and the Builder window banner.
     log('PlumeCore Builder 0.1.3');
     log('來源：' + game.name);
     log('輸出：' + output);

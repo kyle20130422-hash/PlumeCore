@@ -26,7 +26,7 @@ assert.equal(i18n.countryLanguage(''), null);
 
   await i18n.setLanguage('zh-TW');
   assert.equal(i18n.t('專案管理'), '專案管理');
-  process.stdout.write('i18n tests passed\\n');
+  process.stdout.write('i18n tests passed\n');
 })().catch(error => {
   process.stderr.write(String(error.stack || error));
   process.exitCode = 1;

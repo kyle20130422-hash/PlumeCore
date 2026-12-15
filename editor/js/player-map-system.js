@@ -335,7 +335,7 @@
     if (!room?.id) fail('無法建立玩家地圖房間。');
     Object.assign(room, verified.room, { id: room.id, name: text(options.roomName, 48, map.name), loaded: true });
     // Re-apply the saved room offset after addRoom() has switched once with its default offset.
-    global.RoomSystem.switchRoom(room.id);
+    global.RoomSystem.switchRoom?.(room.id);
     try {
       const created = loadMapObjects(verified);
       return { id: verified.id, name: verified.name, roomId: room.id, objectCount: created.length };

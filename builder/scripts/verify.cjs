@@ -17,9 +17,17 @@ const html = read('renderer/index.html');
 for (const [name, source] of [['main.cjs', main], ['preload.cjs', preload], ['game-main.cjs', runtime], ['steam-main.cjs', steamMain], ['steam-preload.cjs', steamPreload], ['steam-bridge.cjs', steamTest], ['renderer/app.js', renderer]]) {
   new vm.Script(source, { filename: name });
 }
-assert.equal(packageJson.version, '0.1.2');
+assert.equal(packageJson.version, '0.1.3');
 assert.equal(packageJson.devDependencies.electron, '45.7.0');
 assert.equal(packageJson.devDependencies['electron-builder'], '26.18.1');
+const nsis = packageJson.build.nsis;
+assert.equal(nsis.oneClick, false);
+assert.equal(nsis.perMachine, true, 'Builder installer must register a machine-wide Windows installation.');
+assert.equal(nsis.allowElevation, true);
+assert.equal(nsis.deleteAppDataOnUninstall, false, 'Uninstall must preserve Builder user data.');
+assert.equal(nsis.artifactName, 'PlumeCore-Builder-${version}-x64-Setup.${ext}');
+assert.equal(packageJson.build.portable.artifactName, 'PlumeCore-Builder-${version}-x64.${ext}');
+assert.ok(packageJson.scripts['dist:win:all'].includes('nsis') && packageJson.scripts['dist:win:all'].includes('portable'));
 assert.ok(main.includes("target === 'dir'") && main.includes("'portable', 'nsis', 'dir'"));
 assert.ok(main.includes('Node.js 22') && main.includes('resolveBuilderCli'));
 assert.ok(main.includes("path.join(app.getPath('userData'), 'toolchain'"), 'Installed Builder must provision its local packaging toolchain outside the app bundle.');

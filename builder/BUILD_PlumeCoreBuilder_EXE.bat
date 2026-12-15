@@ -14,10 +14,10 @@ if not exist "node_modules\electron\dist\electron.exe" (
 )
 call npm run test
 if errorlevel 1 goto failed
-call npm run dist:win:portable
+call npm run dist:win:all
 if errorlevel 1 goto failed
 echo.
-echo Builder EXE 已輸出到 builder\dist。
+echo Builder 免安裝 EXE 與正式安裝版 Setup.exe 已輸出到 builder\dist。
 explorer "%~dp0dist"
 pause
 endlocal

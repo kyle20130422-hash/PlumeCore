@@ -39,9 +39,19 @@ jobs:
         working-directory: builder
         run: npm test
 
-      - name: Build Builder portable EXE
+      - name: Build Builder portable EXE and NSIS installer
         working-directory: builder
-        run: npm run dist:win:portable
+        run: npm run dist:win:all
+
+      - name: Verify Builder release artifacts
+        shell: pwsh
+        working-directory: builder
+        run: |
+          $portable = "dist/PlumeCore-Builder-0.1.3-x64.exe"
+          $installer = "dist/PlumeCore-Builder-0.1.3-x64-Setup.exe"
+          foreach ($file in @($portable, $installer)) {
+            if (!(Test-Path $file)) { throw "Missing expected release artifact: $file" }
+          }
 
       - name: Package Builder source
         shell: pwsh
@@ -63,13 +73,14 @@ jobs:
       - name: Publish Builder release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: plumecore-builder-v0.1.2
-          name: PlumeCore Builder 0.1.2
+          tag_name: plumecore-builder-v0.1.3
+          name: PlumeCore Builder 0.1.3
           body: |
             PlumeCore Builder 0.1.2 for Windows x64, including optional Steamworks desktop-game packaging.
 
             Assets:
-            - PlumeCore-Builder-0.1.2-x64.exe: portable Builder application.
+            - PlumeCore-Builder-0.1.3-x64.exe: portable Builder application.
+            - PlumeCore-Builder-0.1.3-x64-Setup.exe: per-machine NSIS installer; appears in Windows Installed Apps and includes an uninstaller. User data is preserved by default.
             - PlumeCoreBuilder-Source.zip: full Builder source and launch scripts, including Steamworks packaging templates.
 
             Building a normal game requires Node.js 22+; building a Steamworks game requires Node.js 22.18+, the Steam client, a developer-owned Steam App ID, and Valve's Steamworks SDK redistributable steam_api64.dll. The SDK DLL is supplied by the game developer.

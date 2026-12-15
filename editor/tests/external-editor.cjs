@@ -13,7 +13,8 @@ function makeAnchor() {
 }
 const document = {
   body:{ appendChild(anchor){anchor.parentNode=this;}, removeChild(anchor){anchor.parentNode=null;} },
-  createElement(name){assert.equal(name,'a');return makeAnchor();}
+  createElement(name){assert.equal(name,'a');return makeAnchor();},
+  getElementById(){return null;}
 };
 const localStorage = {
   getItem(key){return stored.has(key)?stored.get(key):null;},

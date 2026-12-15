@@ -205,6 +205,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <p>兩種控制預設只在觸控裝置顯示，在 UI 設計預覽中仍會顯示，方便配置。按鈕在手指按住期間持續輸出按鍵，放開即釋放；搖桿會隨手指方向切換按鍵。支援多指同時操作。手指取消、切換至背景、視窗失焦或停止 Play 時，引擎會清除觸控輸入，避免角色持續移動。</p>
 <p>因為觸控控制直接共用鍵盤輸入狀態，原本使用 WASD、方向鍵、Space、Action Map、技能組件、按鍵觸發及命令的遊戲可直接使用，不需要另外編寫手機專用移動程式。</p>
 
+<h3>進階 2D 物理查詢與約束（12.6.11）</h3>
+<ul>
+<li><code>PlumePhysics.shapeCast(rect, displacement, options)</code> 可把矩形沿位移方向掃掠，回傳依時間排序的碰撞候選，包含 0～1 的 time of impact、接觸法線與穿透資訊；可用於高速投射物、衝刺、移動平台的腳本查詢。</li>
+<li><code>PlumePhysicsAdvanced.sweepAABB(rect, displacement, target)</code> 是獨立的 swept-AABB 核心；<code>correctPenetration(bodyA, bodyB, normal, depth, options)</code> 提供逆質量加權的位置修正。</li>
+<li><code>solveDistanceJoint(bodyA, bodyB, options)</code> 提供線性距離約束與阻尼；<code>solveSpringJoint(...)</code> 提供彈簧力；<code>createConstraintSolver()</code> 可管理距離／彈簧約束並進行多次迭代。</li>
+</ul>
+<div class="note">這一階段提供可從腳本呼叫的掃掠查詢與線性約束工具；目前沒有把所有既有角色／剛體自動改為連續碰撞求解，也沒有旋轉慣量、鉸鏈馬達、完整接觸流形或整套 Box2D 等級的剛體約束管線。請把它視為進階物理 API，而非已完成的完整物理後端。</div>
+
 <h3>12.5.8 核心 API</h3>
 <ul>
 <li>遊戲模擬以 60 Hz 固定步進執行；單幀最多補算 5 步，超出的時間會累積至效能統計的 dropped simulation time。</li>

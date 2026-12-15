@@ -5,6 +5,8 @@ const Player = schema({
   name: t.string(),
   x: t.number(),
   y: t.number(),
+  vx: t.number(),
+  vy: t.number(),
   color: t.string()
 }, "PlumePlayer");
 
@@ -13,7 +15,7 @@ const RoomState = schema({
 }, "PlumeRoomState");
 
 function cleanName(value) {
-  return String(value || "Player").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24) || "Player";
+  return String(value || "Player").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 24) || "Player";
 }
 
 function cleanColor(value) {
@@ -26,16 +28,82 @@ function finiteCoordinate(value) {
   return Number.isFinite(number) ? Math.max(-100000, Math.min(100000, number)) : 0;
 }
 
+function finiteAxis(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.max(-1, Math.min(1, number)) : 0;
+}
+
 export class PlumeRoom extends Room {
+  static serverConfig = {
+    authoritative: false,
+    moveSpeed: 220,
+    simulationRate: 20,
+    worldLimit: 100000
+  };
+
+  static configureServer(raw = {}) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    this.serverConfig = {
+      authoritative: source.authoritative === true,
+      moveSpeed: Math.max(10, Math.min(2000, Number(source.moveSpeed) || 220)),
+      simulationRate: Math.max(5, Math.min(60, Math.round(Number(source.simulationRate) || 20))),
+      worldLimit: Math.max(100, Math.min(1000000, Number(source.worldLimit) || 100000))
+    };
+    return { ...this.serverConfig };
+  }
+
   maxClients = 16;
   state = new RoomState();
 
+  onCreate() {
+    const config = this.constructor.serverConfig || PlumeRoom.serverConfig;
+    this.authoritative = config.authoritative === true;
+    this.moveSpeed = config.moveSpeed;
+    this.simulationRate = config.simulationRate;
+    this.worldLimit = config.worldLimit;
+    this.inputs = new Map();
+    this.lastInputSequence = new Map();
+    if (this.authoritative && typeof this.setSimulationInterval === "function") {
+      const interval = 1000 / this.simulationRate;
+      this.setSimulationInterval(deltaMs => this.simulateAuthoritative(deltaMs), interval);
+    }
+  }
+
+  simulateAuthoritative(deltaMs) {
+    if (!this.authoritative) return;
+    const delta = Math.max(0, Math.min(0.1, Number(deltaMs) / 1000 || 0));
+    for (const [sessionId, player] of this.state.players.entries()) {
+      const input = this.inputs.get(sessionId) || { x: 0, y: 0 };
+      player.vx = input.x * this.moveSpeed;
+      player.vy = input.y * this.moveSpeed;
+      player.x = Math.max(-this.worldLimit, Math.min(this.worldLimit, player.x + player.vx * delta));
+      player.y = Math.max(-this.worldLimit, Math.min(this.worldLimit, player.y + player.vy * delta));
+    }
+  }
+
   messages = {
     move: (client, payload) => {
+      if (this.authoritative) return;
       const player = this.state.players.get(client.sessionId);
       if (!player || !payload || typeof payload !== "object") return;
       player.x = finiteCoordinate(payload.x);
       player.y = finiteCoordinate(payload.y);
+    },
+
+    input: (client, payload) => {
+      if (!this.authoritative) return;
+      if (!payload || typeof payload !== "object") return;
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+      const sequence = Number(payload.sequence);
+      if (!Number.isSafeInteger(sequence) || sequence < 0) return;
+      const previous = this.lastInputSequence.get(client.sessionId) ?? -1;
+      if (sequence <= previous || sequence - previous > 100000) return;
+      let x = finiteAxis(payload.x), y = finiteAxis(payload.y);
+      const magnitude = Math.hypot(x, y);
+      if (magnitude > 1) { x /= magnitude; y /= magnitude; }
+      this.lastInputSequence.set(client.sessionId, sequence);
+      this.inputs.set(client.sessionId, { x, y });
     },
 
     "plume:event": (client, payload) => {
@@ -57,12 +125,25 @@ export class PlumeRoom extends Room {
     const player = new Player();
     player.name = cleanName(options.name);
     player.color = cleanColor(options.color);
-    player.x = 0;
-    player.y = 0;
+    player.x = finiteCoordinate(options.x);
+    player.y = finiteCoordinate(options.y);
+    player.vx = 0;
+    player.vy = 0;
     this.state.players.set(client.sessionId, player);
+    if (this.authoritative) {
+      this.inputs.set(client.sessionId, { x: 0, y: 0 });
+      this.lastInputSequence.set(client.sessionId, -1);
+    }
+    client.send?.("plume:authority", {
+      enabled: this.authoritative,
+      moveSpeed: this.authoritative ? this.moveSpeed : 0,
+      simulationRate: this.authoritative ? this.simulationRate : 0
+    });
   }
 
   onLeave(client) {
     this.state.players.delete(client.sessionId);
+    this.inputs?.delete(client.sessionId);
+    this.lastInputSequence?.delete(client.sessionId);
   }
 }

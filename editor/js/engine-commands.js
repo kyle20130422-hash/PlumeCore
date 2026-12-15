@@ -107,7 +107,7 @@
   register('node.inspect','讀取單一節點的屬性與子節點。','node',{node_id:{type:'id'}},['node_id'],(p,o)=>{
     requirePermission(o,'readStructure','讀取場景與節點結構'); const n=find(p.node_id); if(!n) throw new Error('找不到節點 ID：'+p.node_id);
     const out=summary(n); out.properties={};
-    for(const key of SAFE_KEYS) if(n[key]!==undefined) out.properties[key]=n[key];
+    for(const key of SAFE_KEYS) if(n[key]!==undefined) { if(isAI(o)&&!o.permissions?.readMaterialsLighting&&(key==='material'||['lightColor','lightRadius','lightIntensity','lightEnabled','lightX','lightY','radius','intensity'].includes(key))) continue; out.properties[key]=n[key]; }
     if(!isAI(o)||o.permissions?.readScripts) { out.scriptText=n.scriptText||''; out.commandText=n.commandText||''; }
     if(!isAI(o)||o.permissions?.readMaterialsLighting) {
       if(n.material) out.material=clone(n.material);

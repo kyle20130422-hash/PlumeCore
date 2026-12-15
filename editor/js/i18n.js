@@ -641,9 +641,16 @@
 
   function skipElement(element) {
     if (!element || element.nodeType !== 1) return false;
-    return /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE|KBD|SAMP|INPUT)$/i.test(element.tagName)
+    return /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE|KBD|SAMP)$/i.test(element.tagName)
       || element.isContentEditable
       || element.closest('[data-no-translate],script,style,textarea,code,pre,[contenteditable="true"]') !== null;
+  }
+
+  function skipAttributeElement(element) {
+    if (!element || element.nodeType !== 1) return true;
+    return /^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|KBD|SAMP)$/i.test(element.tagName)
+      || element.isContentEditable
+      || element.closest('[data-no-translate],script,style,code,pre,[contenteditable="true"]') !== null;
   }
 
   function translateTextNode(node) {
@@ -685,7 +692,7 @@
     while ((node = walker.nextNode())) translateTextNode(node);
     const elements = root.nodeType === 1 ? [root, ...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
     for (const el of elements) {
-      if (skipElement(el)) continue;
+      if (skipAttributeElement(el)) continue;
       for (const attr of ['placeholder', 'title', 'aria-label', 'alt']) translateAttribute(el, attr);
       if ((el.tagName === 'INPUT' || el.tagName === 'BUTTON') && ['button', 'submit', 'reset'].includes((el.type || '').toLowerCase()) && el.value) translateAttribute(el, 'value');
     }

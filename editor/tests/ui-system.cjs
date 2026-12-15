@@ -3,12 +3,14 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const dispatched = [];
+const embeddedCalls = [];
 const virtualKeySources = new Map();
 const window = {
   RoomSystem: { visible: () => true },
   dispatchEvent(event) { dispatched.push(event); },
   markProjectDirty() {},
   __plumeIsPlaying: () => true,
+  PlumeEmbeddedCommands: { run(input, context) { embeddedCalls.push({ input, context }); return { ok: true, completed: 3 }; } },
   PlumeInput: {
     setVirtualKey(key, pressed, source) {
       const sources = virtualKeySources.get(String(key)) || new Set();
@@ -32,6 +34,9 @@ assert.equal(UI.getDefaults('ui_touch_button').key, 'Space', 'touch button must 
 assert.equal(UI.getDefaults('ui_touch_button').mobileOnly, false, 'touch button must be visible on desktop preview by default');
 assert.ok(UI.getEditorFields('ui_virtual_joystick').some(([key]) => key === 'deadZone'), 'joystick Inspector must expose its dead zone');
 assert.equal(UI.getDefaults('ui_button').actionValue, 1, 'button action value default must exist');
+assert.equal(UI.getDefaults('ui_button').embeddedCommands, '[]', 'UI buttons should default to an empty embedded command list');
+assert.ok(UI.getEditorFields('ui_button').some(([key]) => key === 'embeddedCommands'), 'button Inspector must expose the embedded command JSON field');
+assert.ok(UI.getEditorFields('ui_button').find(([key]) => key === 'action')[3].includes('run_embedded_commands'), 'button action list must expose embedded commands');
 assert.ok(UI.getEditorFields('ui_slider').some(([key]) => key === 'step'), 'slider Inspector must expose step');
 
 const calls = [];
@@ -47,6 +52,7 @@ const canvas = { width: 520, height: 340, getBoundingClientRect: () => ({ left: 
 const root = { id: 'hud', nodeType: 'ui_canvas', name: 'HUD', visible: true, inputEnabled: true, designWidth: 520, designHeight: 340 };
 const door = { id: 'door', nodeType: 'rect', name: 'Door', visible: true, x: 0, y: 0, width: 20, height: 20 };
 const button = { id: 'button', nodeType: 'ui_button', name: 'ToggleDoor', parentId: 'hud', x: 10, y: 10, width: 100, height: 40, text: '開門', action: 'toggle_visibility', targetName: 'Door', enabled: true };
+const embeddedButton = { id: 'embedded', nodeType: 'ui_button', name: 'BuildMap', parentId: 'hud', x: 360, y: 10, width: 130, height: 40, text: '創造地圖', action: 'run_embedded_commands', embeddedCommands: '[{\"command\":\"room.create\",\"parameters\":{}}]', enabled: true };
 const checkbox = { id: 'check', nodeType: 'ui_checkbox', name: 'Option', parentId: 'hud', x: 10, y: 60, width: 150, height: 28, label: '啟用選項', checked: false };
 const healButton = { id: 'heal', nodeType: 'ui_button', name: 'Heal', parentId: 'hud', x: 230, y: 10, width: 100, height: 40, text: '+10 HP', action: 'increase_value', targetName: 'Player', actionValue: 10, enabled: true };
 const slider = { id: 'slider', nodeType: 'ui_slider', name: 'Volume', parentId: 'hud', x: 10, y: 110, width: 200, height: 24, min: 0, max: 100, value: 0, step: 5, showValue: true };
@@ -57,7 +63,7 @@ const life = { id: 'life', nodeType: 'life', name: '生命', parentId: 'player',
 const random = { id: 'random', nodeType: 'ui_random_number', name: 'RNG', parentId: 'hud', min: 2, max: 8, rollOnStart: true, autoRoll: false };
 const joystick = { id: 'joystick', nodeType: 'ui_virtual_joystick', name: 'Mobile Move', parentId: 'hud', ...UI.getDefaults('ui_virtual_joystick') };
 const touchButton = { id: 'touch-button', nodeType: 'ui_touch_button', name: 'Mobile Jump', parentId: 'hud', ...UI.getDefaults('ui_touch_button') };
-const objects = [root, door, button, healButton, checkbox, slider, timer, healthBar, player, life, random, joystick, touchButton];
+const objects = [root, door, button, healButton, embeddedButton, checkbox, slider, timer, healthBar, player, life, random, joystick, touchButton];
 UI.render(ctx, canvas, objects, { editMode: false });
 assert.equal(UI.handlePointerDown({ pointerId: 20, button: 0, clientX: 80, clientY: 260, preventDefault() {} }, canvas, objects), true, 'default joystick must appear and accept desktop preview pointer input');
 UI.handlePointerUp({ pointerId: 20 });
@@ -67,6 +73,10 @@ assert.equal(UI.handleClick({ clientX: 25, clientY: 25 }, canvas, objects), true
 assert.equal(door.visible, false, 'button should execute toggle_visibility on target');
 assert.equal(UI.handleClick({ clientX: 250, clientY: 25 }, canvas, objects), true, 'numeric UI button should handle click');
 assert.equal(life.currentHP, 52, 'numeric UI button should update the targeted life component');
+assert.equal(UI.handleClick({ clientX: 380, clientY: 25 }, canvas, objects), true, 'embedded-command button should receive clicks');
+assert.equal(embeddedCalls.length, 1, 'clicking a UI button must invoke the embedded command runner');
+assert.equal(embeddedCalls[0].input, embeddedButton.embeddedCommands, 'button should pass its saved JSON sequence');
+assert.equal(embeddedCalls[0].context.sourceId, embeddedButton.id, 'button ID should be passed to the runtime runner');
 assert.equal(UI.handleClick({ clientX: 20, clientY: 70 }, canvas, objects), true, 'checkbox should receive clicks');
 assert.equal(checkbox.checked, true, 'checkbox should toggle');
 

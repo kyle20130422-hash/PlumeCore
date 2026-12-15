@@ -189,6 +189,16 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <p>矩陣是專案級總開關，會與每個碰撞體的 Collision Mask 同時套用：矩陣允許且雙方 Mask 都允許對方 Layer，才會產生接觸。設定保存在 Engine Suite 的專案物理設定中；舊專案缺少矩陣時會自動使用全部允許，維持原有行為。</p>
 <p>矩陣下方的「即時碰撞關係預覽」可選擇測試 A／B 的 Layer，並各自調整 Mask；也可直接選取場景中的 Tilemap、碰撞箱、角色碰撞箱、盒狀碰撞體或 Trigger Area。選取真實物件時，會讀取其實際 Layer 與 Mask。畫面會逐項顯示全域矩陣、A 是否允許 B、B 是否允許 A，以及最終結果；阻擋時會指出是哪一項規則拒絕接觸。這是唯讀試算，不會修改任何場景資料。</p>
 
+<h3>UI 按鈕內嵌指令（12.6.10）</h3>
+<p>UI 按鈕可將「點擊動作」設為「執行內嵌指令」，並在 Inspector 的「內嵌指令（JSON 陣列）」欄位加入多條一次性引擎操作。玩家在 Play 或匯出的遊戲中按下按鈕，就能在執行期間建立新房間、地圖物件、碰撞組件、玩家或 Tilemap。</p>
+<p>每條指令使用 <code>command</code> 與 <code>parameters</code>。建立房間或物件的步驟可設定 <code>save_as</code>，後續用 <code>$名稱</code> 引用該步驟產生的 ID，例如將 <code>$floor</code> 作為碰撞組件的 <code>parent_id</code>。僅允許安全白名單命令及屬性，整組會先驗證，最多 64 條，不執行任意 JavaScript。</p>
+<pre><code>[
+  { "command": "room.create", "parameters": { "name": "玩家地圖" }, "save_as": "map" },
+  { "command": "node.create", "parameters": { "node_type": "rect", "name": "地板", "x": 0, "y": 300, "width": 520, "height": 40 }, "save_as": "floor" },
+  { "command": "node.add_component", "parameters": { "node_type": "wall_collider", "parent_id": "$floor" } }
+]</code></pre>
+<p>內嵌指令建立的內容屬於當次遊戲執行狀態；編輯器停止 Play 會還原原始場景。若要跨遊戲重啟保存玩家地圖，還需要另行設計遊戲存檔流程。</p>
+
 <h3>手機觸控控制（12.5.13）</h3>
 <p>在「UI 細部編輯器」加入「手機搖桿」與「觸控按鈕」。把搖桿放在畫面左下角，預設輸出 A／D／W／S，可在 Inspector 改成方向鍵或其他按鍵，並調整死區、大小、顏色、透明度與錨點。將觸控按鈕放在右下角，預設輸出 Space（適合跳躍），也可設定 E、Q、F 等技能或互動鍵。</p>
 <p>兩種控制預設只在觸控裝置顯示，在 UI 設計預覽中仍會顯示，方便配置。按鈕在手指按住期間持續輸出按鍵，放開即釋放；搖桿會隨手指方向切換按鍵。支援多指同時操作。手指取消、切換至背景、視窗失焦或停止 Play 時，引擎會清除觸控輸入，避免角色持續移動。</p>

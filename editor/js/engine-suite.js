@@ -936,13 +936,6 @@
     if (profiler) {
       profiler.record('engine-suite', elapsed);
       profiler.endFrame(start + elapsed);
-      const snapshot = profiler.snapshot();
-      state.stats.frameP95Ms = snapshot.scopes['engine-suite']?.p95Ms || 0;
-      state.stats.overBudgetRate = snapshot.frames.overBudgetRate || 0;
-      state.stats.overBudgetFrames = snapshot.frames.overBudgetFrames || 0;
-    } else {
-      state.stats.frameP95Ms = elapsed;
-      state.stats.overBudgetRate = elapsed > (1000 / 60) ? 1 : 0;
     }
     state.stats.accumulator += delta;
     state.stats.frames++;
@@ -950,6 +943,15 @@
       state.stats.fps = Math.round(state.stats.frames / state.stats.accumulator);
       state.stats.frames = 0;
       state.stats.accumulator = 0;
+      if (profiler) {
+        const snapshot = profiler.snapshot();
+        state.stats.frameP95Ms = snapshot.scopes['engine-suite']?.p95Ms || 0;
+        state.stats.overBudgetRate = snapshot.frames.overBudgetRate || 0;
+        state.stats.overBudgetFrames = snapshot.frames.overBudgetFrames || 0;
+      } else {
+        state.stats.frameP95Ms = elapsed;
+        state.stats.overBudgetRate = elapsed > (1000 / 60) ? 1 : 0;
+      }
     }
     state.stats.objects = all.filter(item => item.nodeType === 'rect' || item.nodeType === 'shape_rect' || item.nodeType === 'shape_sprite' || item.nodeType === 'shape_text').length;
     state.stats.particles = all.filter(item => item.nodeType === 'particle').reduce((sum, item) => sum + (item._particles?.length || 0), 0);

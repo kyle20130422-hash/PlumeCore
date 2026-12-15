@@ -343,11 +343,16 @@
       suppressSliderClick = null;
       if (!suppress) applySliderValue(button, localX, hit.rect);
     } else if (button.action === 'run_embedded_commands') {
-      const result = global.PlumeEmbeddedCommands?.run?.(button.embeddedCommands || '[]', { sourceId: button.id }) ||
-        { ok: false, error: '內嵌指令執行器尚未載入。', completed: 0 };
-      if (result.ok) global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」已執行 ' + result.completed + ' 條內嵌指令。', 'sys');
-      else global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」內嵌指令失敗：' + result.error, 'error');
-      emitEvent(button.eventName || 'UIButtonClicked', button, { action: 'run_embedded_commands', success: !!result.ok, completed: result.completed || 0, failedStep: result.failed_step || 0 });
+      const execution = global.PlumeEmbeddedCommands?.run?.(button.embeddedCommands || '[]', { sourceId: button.id }) ||
+        Promise.resolve({ ok: false, error: '內嵌指令執行器尚未載入。', completed: 0 });
+      Promise.resolve(execution).then(result => {
+        if (result.ok) global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」已執行 ' + result.completed + ' 條內嵌指令。', 'sys');
+        else global.log?.('按鈕「' + (button.name || button.text || 'UI 按鈕') + '」內嵌指令失敗：' + result.error, 'error');
+        emitEvent(button.eventName || 'UIButtonClicked', button, { action: 'run_embedded_commands', success: !!result.ok, completed: result.completed || 0, failedStep: result.failed_step || 0 });
+      }).catch(error => {
+        global.log?.('UI 內嵌指令失敗：' + error.message, 'error');
+        emitEvent(button.eventName || 'UIButtonClicked', button, { action: 'run_embedded_commands', success: false, error: error.message });
+      });
     } else {
       const target = button.targetName ? objects.find(o => o.name === button.targetName) : null;
       if (button.action === 'toggle_visibility' && target) target.visible = !target.visible;

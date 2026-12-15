@@ -9,7 +9,7 @@ const window={
   __plumeIsPlaying:()=>true,
   __plumeDebug:{getObjects:()=>nodes},
   RoomSystem:{
-    addRoom(name){const room={id:'room-'+rooms.length,name:name||('房間 '+(rooms.length+1))};rooms.push(room);activeRoom=room.id;return room;},
+    addRoom(name){const room={id:'room-'+(rooms.length+1),name:name||('房間 '+(rooms.length+1))};rooms.push(room);activeRoom=room.id;return room;},
     switchRoom(id){if(!rooms.some(room=>room.id===id))return false;activeRoom=id;return true;},
     activeRoomId:()=>activeRoom,getRooms:()=>rooms
   },
@@ -49,6 +49,9 @@ assert.equal(collider.parentId,floor.id);
 assert.equal(player.speed,200);
 assert.ok(nodes.some(node=>node.parentId===player.id&&node.nodeType==='wasd'));
 assert.ok(nodes.some(node=>node.parentId===player.id&&node.nodeType==='gravity'));
+const tilemapResult=api.run('[{\"command\":\"tilemap.create\",\"parameters\":{\"name\":\"測試 Tilemap\",\"columns\":12,\"rows\":8}}]');
+assert.equal(tilemapResult.ok,true,tilemapResult.error);
+assert.ok(nodes.some(node=>node.name==='測試 Tilemap'&&node.nodeType==='tilemap'));
 const countBeforeInvalid=rooms.length+nodes.length;
 const invalid=api.run(JSON.stringify([{command:'room.create',parameters:{name:'不可建立'}},{command:'global.eval',parameters:{code:'alert(1)'}}]));
 assert.equal(invalid.ok,false);

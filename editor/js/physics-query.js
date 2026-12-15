@@ -70,11 +70,14 @@
   function createSceneQuery(options={}){
     const getObjects=typeof options.getObjects==='function'?options.getObjects:()=>[];
     const getGlobalPos=typeof options.getGlobalPos==='function'?options.getGlobalPos:o=>({x:finite(o.x),y:finite(o.y)});
-    function rows(queryOptions={}){
+    const spatialIndex=options.spatialIndex&&typeof options.spatialIndex.queryAABB==='function'?options.spatialIndex:null;
+    function rows(queryOptions={},broadphaseArea=null){
       const opts=queryOptions||{};
       const allow=new Set(Array.isArray(opts.types)?opts.types:WORLD_TYPES);
       const ignore=new Set((Array.isArray(opts.ignore)?opts.ignore:[]).map(String));
-      const list=Array.isArray(getObjects())?getObjects():[];
+      const indexed=spatialIndex&&broadphaseArea?spatialIndex.queryAABB(broadphaseArea):null;
+      const source=indexed||getObjects();
+      const list=Array.isArray(source)?source:[];
       const result=[];
       for(const object of list){
         if(!object||!allow.has(object.nodeType)||ignore.has(String(object.id)))continue;
@@ -90,16 +93,17 @@
     }
     function overlapPoint(point,queryOptions={}){
       const p={x:finite(point?.x),y:finite(point?.y)};
-      return rows(queryOptions).filter(row=>contains(row.rect,p)).map(row=>row.object);
+      return rows(queryOptions,{x:p.x,y:p.y,width:0,height:0}).filter(row=>contains(row.rect,p)).map(row=>row.object);
     }
     function overlapRect(rect,queryOptions={}){
       const area=normalizeRect(rect);
-      return rows(queryOptions).filter(row=>intersects(row.rect,area)).map(row=>row.object);
+      return rows(queryOptions,rect).filter(row=>intersects(row.rect,area)).map(row=>row.object);
     }
     function overlapCircle(circle,queryOptions={}){
       const cx=finite(circle?.x),cy=finite(circle?.y),radius=Math.max(0,finite(circle?.radius));
       const result=[];
-      for(const row of rows(queryOptions)){
+      const broadphase={x:cx-radius,y:cy-radius,width:radius*2,height:radius*2};
+      for(const row of rows(queryOptions,broadphase)){
         const px=Math.max(row.rect.left,Math.min(cx,row.rect.right));
         const py=Math.max(row.rect.top,Math.min(cy,row.rect.bottom));
         const dx=cx-px,dy=cy-py;
@@ -112,7 +116,10 @@
       if(length<EPSILON)return [];
       const dir={x:finite(direction.x)/length,y:finite(direction.y)/length};
       const limit=Math.max(0,finite(maxDistance,1000));
-      return rows(queryOptions).map(row=>{
+      const ox=finite(origin?.x),oy=finite(origin?.y);
+      const endX=ox+dir.x*limit,endY=oy+dir.y*limit;
+      const broadphase={x:Math.min(ox,endX),y:Math.min(oy,endY),width:Math.abs(endX-ox),height:Math.abs(endY-oy)};
+      return rows(queryOptions,broadphase).map(row=>{
         const hit=rayAabb(origin,dir,row.rect,limit);
         return hit?{object:row.object,...hit}:null;
       }).filter(Boolean).sort((a,b)=>a.distance-b.distance);
@@ -121,7 +128,8 @@
       const castRect=normalizeRect(caster);
       const delta={x:finite(displacement?.x),y:finite(displacement?.y)};
       if(Math.abs(delta.x)<EPSILON&&Math.abs(delta.y)<EPSILON)return [];
-      return rows(queryOptions).map(row=>{
+      const broadphase={x:Math.min(castRect.left,castRect.left+delta.x),y:Math.min(castRect.top,castRect.top+delta.y),width:(castRect.right-castRect.left)+Math.abs(delta.x),height:(castRect.bottom-castRect.top)+Math.abs(delta.y)};
+      return rows(queryOptions,broadphase).map(row=>{
         const hit=sweepAABB(castRect,delta,row.rect);
         if(!hit)return null;
         const t=Math.max(0,Math.min(1,hit.time));
@@ -134,10 +142,29 @@
         };
       }).filter(Boolean).sort((a,b)=>a.time-b.time);
     }
+    function refreshSpatialIndex(){
+      if(!spatialIndex)return {indexed:false,reason:'no spatial index supplied'};
+      spatialIndex.clear();
+      const list=Array.isArray(getObjects())?getObjects():[];
+      for(const object of list){
+        if(!object||object.id==null)continue;
+        const pos=getGlobalPos(object)||{x:0,y:0};
+        spatialIndex.set(String(object.id),{x:pos.x,y:pos.y,width:object.width,height:object.height},object);
+      }
+      return {indexed:true,...spatialIndex.stats()};
+    }
+    function updateSpatialIndexObject(object){
+      if(!spatialIndex||!object||object.id==null)return false;
+      const pos=getGlobalPos(object)||{x:0,y:0};
+      spatialIndex.set(String(object.id),{x:pos.x,y:pos.y,width:object.width,height:object.height},object);
+      return true;
+    }
+    function removeSpatialIndexObject(id){return spatialIndex?spatialIndex.remove(String(id)):false;}
     return Object.freeze({
       overlapPoint,overlapRect,overlapCircle,
       raycast:(origin,direction,maxDistance=1000,queryOptions={})=>raycastAll(origin,direction,maxDistance,queryOptions)[0]||null,
-      raycastAll, shapeCast
+      raycastAll, shapeCast, refreshSpatialIndex, updateSpatialIndexObject, removeSpatialIndexObject,
+      get spatialIndexEnabled(){return !!spatialIndex;}
     });
   }
   return Object.freeze({normalizeRect,intersects,contains,rayAabb,sweepAABB,createSceneQuery});

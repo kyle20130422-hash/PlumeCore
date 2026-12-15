@@ -195,7 +195,7 @@
       parameters.color||defaults.color||'#47a3ff');
     if(!node)throw new Error('引擎未能建立物件：'+type);
     if(Object.keys(defaults).length)Object.assign(node,defaults);
-    const props=validateProperties(parameters.properties||{});
+    const props=parameters.properties===undefined?{}:validateProperties(parameters.properties);
     for(const key of ['x','y','width','height','color'])if(parameters[key]!==undefined)props[key]=parameters[key];
     if(Object.keys(props).length)Object.assign(node,props);
     global.renderScene?.();

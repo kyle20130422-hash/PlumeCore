@@ -17,6 +17,7 @@
     'js/shape-geometry.js',
     'js/contact-physics.js',
     'js/physics-advanced.js',
+    'js/spatial-index.js',
     'js/physics-query.js',
     'js/asset-database.js',
     'js/material-core.js',
@@ -35,6 +36,7 @@
     'js/core.js',
     'js/player-map-system.js',
     'js/extension-sdk.js',
+    'js/runtime-profiler.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
   ];

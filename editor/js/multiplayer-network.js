@@ -463,6 +463,7 @@
     lastSent = null;
     inputSequence = 0;
     serverAuthoritative = room?.state?.authoritative === true;
+    setLocalAuthorityMode(serverAuthoritative);
     const callbacks = sdk.Callbacks.get(room);
     if (typeof room.onStateChange === 'function') room.onStateChange(() => applyAuthoritativeLocalPlayer());
     callbacks.onAdd('players', (player, sessionId) => {
@@ -491,6 +492,7 @@
       room = null;
       client = null;
       serverAuthoritative = false;
+      setLocalAuthorityMode(false);
       setStatus({ connected: false, connecting: false, roomId: '', sessionId: '', players: 0 }, '已離開房間（' + code + '）。');
     });
     setStatus({ connected: true, connecting: false, roomId: room.roomId, sessionId: room.sessionId, error: '' }, '已連線到房間：' + room.roomId);
@@ -715,6 +717,8 @@
   }
 
   async function leave() {
+    serverAuthoritative = false;
+    setLocalAuthorityMode(false);
     if (steamLobbyId) return leaveSteamLobby();
     const current = room;
     const realtimeChannel = supabaseChannel;
@@ -750,10 +754,21 @@
     return getStatus();
   }
 
+  function setLocalAuthorityMode(enabled) {
+    const player = getLocalPlayer();
+    if (!player) return;
+    if (!player.runtime || typeof player.runtime !== 'object') player.runtime = { onUpdate: null, error: null };
+    if (enabled) player.runtime.serverAuthoritative = true;
+    else delete player.runtime.serverAuthoritative;
+  }
+
   function getLocalMovementInput() {
     const input = global.PlumeInput;
-    if (!input?.isPressed) return { x: 0, y: 0 };
-    const pressed = (...keys) => keys.some(key => input.isPressed(key));
+    const isPressed = typeof input?.isPressed === 'function'
+      ? input.isPressed.bind(input)
+      : typeof input?.isKeyPressed === 'function' ? input.isKeyPressed.bind(input) : null;
+    if (!isPressed) return { x: 0, y: 0 };
+    const pressed = (...keys) => keys.some(key => isPressed(key));
     let x = (pressed('D', 'ArrowRight') ? 1 : 0) - (pressed('A', 'ArrowLeft') ? 1 : 0);
     let y = (pressed('S', 'ArrowDown') ? 1 : 0) - (pressed('W', 'ArrowUp') ? 1 : 0);
     const magnitude = Math.hypot(x, y);

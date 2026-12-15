@@ -22,21 +22,22 @@ Preferred language: Traditional Chinese (zh-TW). Product documentation and UI la
 
 ## Current product versions and maturity
 
-- PlumeCore Web: 1.4.64.
+- PlumeCore Web: 1.4.65.
 - PlumeCore Hub Web: 1.4.34.
-- PlumeCore2D: 12.6.7. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.6.8. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 
 Always distinguish available 2D features from experimental or planned 3D features. Do not describe 3D rigid-body physics, 3D collision solving, GLTF/GLB import, UV/texture binding, skeleton animation, Transform Gizmo, 3D script runtime, or a complete 3D game publishing pipeline as implemented. Current 3D editor supports basic cube/sphere/plane meshes, Wavefront OBJ geometry import (triangulated mesh only; no UV/material/rig/animation), real perspective WebGL rendering, selection, XYZ transforms, a few physical material presets, lighting/shadows, and first-person/third-person/fixed camera modes.
 
-## External code editor (PlumeCore2D 12.6.7)
+## External code editor (PlumeCore2D 12.6.8)
 
-- Engine Suite tab: 程式碼編輯器. The first phase opens a local VS Code workspace folder or a relative file through the official `vscode://file/{full path}` URI handler.
-- Configure a device-local absolute workspace path in Engine Suite. The path is stored in the current browser profile and is intentionally not written to project JSON or exported games.
-- The browser may ask the user to allow opening Visual Studio Code; VS Code must be installed and the operating system must register the `vscode://` protocol.
-- The optional file path is relative to the configured workspace; parent-directory traversal is rejected.
-- This is a launcher integration only. Inline object `scriptText` / `commandText` are still stored in PlumeCore project data and are not yet bidirectionally synchronized with independent `.js` files.
+- Engine Suite tab: 程式碼編輯器. Opens local VS Code workspaces through the official `vscode://file/{full path}` URI handler.
+- Authorize a local project folder, then import/export or continuously sync the selected object's JavaScript, single-line command text, or global low-level code to a relative file path.
+- The first sync direction is explicit. While sync is active, PlumeCore polls the file and project value every 0.9 seconds and transfers one-sided changes.
+- If both sides change since the previous sync point, syncing pauses and asks the user to keep the PlumeCore version or file version; no silent overwrite is performed.
+- The local folder path is device-local and is not serialized into the project JSON. The folder must be reauthorized after the editor is restarted.
+- Browser builds use the File System Access API; supported desktop builds use the editor's folder-access adapter. VS Code must be installed and registered for the `vscode://` protocol.
 
 ## Network multiplayer (PlumeCore2D 12.6.7)
 

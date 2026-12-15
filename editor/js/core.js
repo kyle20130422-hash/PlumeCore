@@ -3640,6 +3640,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       const runComponentLayer = () => {
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) {
+            // A Colyseus authoritative room owns this Player's position; do not predict movement locally.
+            obj._contactMoveIntent = { x: 0, y: 0 };
+            obj.vx = 0;
+            obj.vy = 0;
+            return;
+          }
           const children = getChildren(obj.id);
           const wasdComp = children.find(c => c.nodeType === 'wasd');
           if (wasdComp) {
@@ -3667,6 +3674,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) return;
           const children = getChildren(obj.id);
           const gravComp = children.find(c => c.nodeType === 'gravity');
           if (gravComp) {
@@ -3677,6 +3685,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) { obj._prevJumpPressed = false; return; }
           const children = getChildren(obj.id);
           const jumpComp = children.find(c => c.nodeType === 'jump');
           if (jumpComp) {
@@ -3694,6 +3703,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) return;
           const children = getChildren(obj.id);
           const hasPhysics = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd');
           if (hasPhysics) {
@@ -3734,7 +3744,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const COLLISION_CONTACT_TOLERANCE = 0.25;
       const collidables = [];
       scopedObjects.forEach(obj => {
-        if (obj.objectType === 'Trigger') return;
+        // This first server-authority phase only owns position integration; local collision resolution must not rewrite it.
+        if (obj.runtime?.serverAuthoritative || obj.objectType === 'Trigger') return;
         const children = getChildren(obj.id);
         const isSolidCollider = c => !c.isTrigger && (c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
         const hasCollider = children.some(isSolidCollider);

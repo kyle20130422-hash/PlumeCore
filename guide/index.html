@@ -62,7 +62,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.6.10 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.35</span><span class="status">Builder 0.1.3</span></div>
+<div class="statuses"><span class="status">PlumeCore2D v12.6.11 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.35</span><span class="status">Builder 0.1.3</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -190,7 +190,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <p>矩陣是專案級總開關，會與每個碰撞體的 Collision Mask 同時套用：矩陣允許且雙方 Mask 都允許對方 Layer，才會產生接觸。設定保存在 Engine Suite 的專案物理設定中；舊專案缺少矩陣時會自動使用全部允許，維持原有行為。</p>
 <p>矩陣下方的「即時碰撞關係預覽」可選擇測試 A／B 的 Layer，並各自調整 Mask；也可直接選取場景中的 Tilemap、碰撞箱、角色碰撞箱、盒狀碰撞體或 Trigger Area。選取真實物件時，會讀取其實際 Layer 與 Mask。畫面會逐項顯示全域矩陣、A 是否允許 B、B 是否允許 A，以及最終結果；阻擋時會指出是哪一項規則拒絕接觸。這是唯讀試算，不會修改任何場景資料。</p>
 
-<h3>UI 按鈕內嵌指令（12.6.10）</h3>
+<h3>UI 按鈕內嵌指令（12.6.11）</h3>
 <p>UI 按鈕可將「點擊動作」設為「執行內嵌指令」，並在 Inspector 的「內嵌指令（JSON 陣列）」欄位加入多條一次性引擎操作。玩家在 Play 或匯出的遊戲中按下按鈕，就能在執行期間建立新房間、地圖物件、碰撞組件、玩家或 Tilemap。</p>
 <p>每條指令使用 <code>command</code> 與 <code>parameters</code>。建立房間或物件的步驟可設定 <code>save_as</code>，後續用 <code>$名稱</code> 引用該步驟產生的 ID，例如將 <code>$floor</code> 作為碰撞組件的 <code>parent_id</code>。僅允許安全白名單命令及屬性，整組會先驗證，最多 64 條，不執行任意 JavaScript。</p>
 <pre><code>[

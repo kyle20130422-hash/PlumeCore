@@ -24,7 +24,11 @@ npm start
 ```json
 {
   "port": 2567,
-  "roomType": "plume_room"
+  "roomType": "plume_room",
+  "authoritative": false,
+  "moveSpeed": 220,
+  "simulationRate": 20,
+  "worldLimit": 100000
 }
 ```
 
@@ -52,3 +56,11 @@ npm start
 - `PlumeNetwork.sendEvent(name, data)` 可傳送一般網路事件；遠端接收時會觸發 `PlumeEvents` 的 `NetworkEvent` 以及同名事件。
 
 目前客戶端回報自身座標，伺服器只驗證座標為有限數值且落在 ±100000 範圍內，再將資料同步給其他玩家。這不是伺服器權威移動、碰撞或戰鬥規則；惡意客戶端仍可偽造自己的位置。此範本尚未包含帳號驗證、反作弊、房間密碼、配對大廳、預測／回滾或 3D 同步。正式上線前請補上房間驗證、來源限制、速率限制與伺服器端遊戲規則。
+
+## 可選的伺服器權威移動（第一階段）
+
+將 server.config.json 的 authoritative 改成 true，重新啟動伺服器。Colyseus 房間會在同步狀態中標記 authoritative，忽略客戶端 move 座標封包，改接收 input 方向軸（-1 到 1）與遞增序號；伺服器以 moveSpeed 和 simulationRate 計算位置，對角線輸入會正規化，超出 worldLimit 的座標會被限制，並拒絕重複／倒退序號。若 750 ms 沒有收到新輸入，伺服器會將該玩家輸入歸零，避免斷線後角色持續移動。客戶端會以伺服器同步狀態修正自己的玩家位置。
+
+設定欄位：authoritative（預設 false）、moveSpeed（10～2000，預設 220 世界單位／秒）、simulationRate（5～60 Hz，預設 20）、worldLimit（100～1,000,000，預設 ±100,000）。環境變數 PLUME_AUTHORITATIVE、PLUME_MOVE_SPEED、PLUME_SIMULATION_RATE、PLUME_WORLD_LIMIT 可覆蓋設定檔。
+
+目前權威模式只涵蓋平面方向輸入與位置積分，不包含伺服器端碰撞／重力／關節、生命／傷害／技能、身分驗證、反作弊、預測／回滾或延遲補償。請把它視為從座標中繼升級到伺服器控制移動的第一個基礎，不應當成已完成的競技多人安全架構。

@@ -1371,7 +1371,22 @@
       '</div>' +
       '<div class="pc-note" id="pc-external-editor-status" role="status">設定只保存在目前裝置的 PlumeCore 瀏覽器資料，不會寫進專案 JSON 或匯出檔。</div>' +
       '<div class="pc-note">首次開啟時，瀏覽器可能詢問是否允許啟動 Visual Studio Code，請選擇允許。若未安裝 VS Code，請先安裝並讓系統註冊 vscode:// 協定。</div>' +
-      '<div class="pc-note">目前版本可啟動 VS Code 並開啟指定資料夾／檔案；PlumeCore 物件內的 scriptText、commandText 仍保存在專案資料中，尚未提供與獨立 .js 檔的雙向即時同步。請勿直接編輯正在使用中的 current-project.json，避免與自動儲存互相覆蓋。</div>';
+      '<div class="pc-field-grid">' +
+        '<label>同步來源<select id="pc-external-sync-mode"><option value="script">目前選取物件：JavaScript</option><option value="command">目前選取物件：指令</option><option value="global">全域底層代碼</option></select></label>' +
+        '<label>第一次同步方向<select id="pc-external-sync-direction"><option value="to-file">以 PlumeCore 為準（寫入檔案）</option><option value="to-project">以檔案為準（匯入 PlumeCore）</option></select></label>' +
+      '</div>' +
+      '<div class="pc-suite-row">' +
+        '<button class="pc-action" data-external-sync-action="pick">選擇／授權專案資料夾</button>' +
+        '<button class="pc-action" data-external-sync-action="export">匯出目前程式碼</button>' +
+        '<button class="pc-action" data-external-sync-action="import">匯入檔案程式碼</button>' +
+        '<button class="pc-action primary" data-external-sync-action="start">開始雙向同步</button>' +
+        '<button class="pc-action danger" data-external-sync-action="stop">停止同步</button>' +
+      '</div>' +
+      '<div class="pc-suite-row">' +
+        '<button class="pc-action" data-external-sync-action="use-project">衝突：以 PlumeCore 為準</button>' +
+        '<button class="pc-action" data-external-sync-action="use-file">衝突：以檔案為準</button>' +
+      '</div>' +
+      '<div class="pc-note">雙向同步每 0.9 秒檢查一次檔案與 PlumeCore 的變更；若雙方同時修改，會暫停同步並要求選擇保留哪一方。請先選取目標物件，再啟動節點 JS／指令同步；全域底層代碼不需要選取物件。</div>';
   }
 
   const SUPABASE_PRIVATE_RLS_SQL = [
@@ -1831,9 +1846,56 @@
     }
   }
 
+  async function runExternalEditorSyncAction(action) {
+    const bridge = global.PlumeExternalEditor;
+    const root = state.ui.root;
+    const status = root?.querySelector('#pc-external-editor-status');
+    const say = message => { if (status) status.textContent = message; };
+    const options = () => ({
+      mode: root.querySelector('#pc-external-sync-mode')?.value || 'script',
+      objectId: global.getSelectedObjectId?.(),
+      filePath: root.querySelector('#pc-external-editor-file')?.value || ''
+    });
+    try {
+      if (!bridge) throw new Error('外部編輯器模組尚未載入，請重新整理 PlumeCore。');
+      bridge.saveSettings({
+        workspacePath: root.querySelector('#pc-external-editor-workspace')?.value || '',
+        relativeFile: root.querySelector('#pc-external-editor-file')?.value || ''
+      });
+      if (action === 'pick') {
+        const picked = await bridge.pickWorkspace();
+        say('已授權資料夾：' + picked.name + '。現在可以匯入、匯出或開始雙向同步。');
+      } else if (action === 'export') {
+        const result = await bridge.exportFile(options());
+        say('已匯出 ' + result.path + '（' + result.bytes + ' bytes）。');
+      } else if (action === 'import') {
+        const result = await bridge.importFile(options());
+        say('已從 ' + result.path + ' 匯入程式碼。');
+      } else if (action === 'start') {
+        const result = await bridge.startSync({
+          ...options(),
+          initialDirection: root.querySelector('#pc-external-sync-direction')?.value || 'to-file',
+          onStatus: message => say(message)
+        });
+        say('雙向同步已啟動：' + result.path + '（每 0.9 秒檢查變更）。');
+      } else if (action === 'stop') {
+        bridge.stopSync();
+        say('已停止雙向同步。');
+      } else if (action === 'use-project') {
+        await bridge.resolveConflict('project');
+      } else if (action === 'use-file') {
+        await bridge.resolveConflict('file');
+      }
+    } catch (error) {
+      say(error.message || '外部編輯器同步失敗。');
+    }
+  }
+
   function handleUIClick(event) {
     const tab = event.target.closest('[data-suite-tab]');
     if (tab) { selectTab(tab.dataset.suiteTab); return; }
+    const externalSyncButton = event.target.closest('[data-external-sync-action]');
+    if (externalSyncButton) { runExternalEditorSyncAction(externalSyncButton.dataset.externalSyncAction); return; }
     const externalEditorButton = event.target.closest('[data-external-editor-action]');
     if (externalEditorButton) {
       const bridge = global.PlumeExternalEditor;

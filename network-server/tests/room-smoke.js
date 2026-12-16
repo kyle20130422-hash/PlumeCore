@@ -60,8 +60,8 @@ assert.equal(authorityPlayer.y, 0, 'authoritative player spawn position must be 
 assert.equal(authorityMessages.length, 0, 'authority mode is advertised through synchronized room state');
 assert.equal(authoritativeRoom.state.authoritative, true);
 authoritativeRoom.messages.move(authorityClient, { x: 900, y: 800 });
-assert.equal(authorityPlayer.x, 10, 'authoritative mode must ignore client-reported coordinates');
-assert.equal(authorityPlayer.y, 20);
+assert.equal(authorityPlayer.x, 0, 'authoritative mode must ignore client-reported coordinates');
+assert.equal(authorityPlayer.y, 0);
 
 authoritativeRoom.messages.input(authorityClient, { sequence: 1, x: 1, y: 0 });
 simulationInterval(50);

@@ -456,7 +456,7 @@ function init(){
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.4.1',modes:MODES,state,setCameraMode,bindTarget,toggleMode,
+  version:'0.4.1',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,
   addCube:()=>addObject('cube'),addObject,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
   setLighting,attachComponent,resetScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed

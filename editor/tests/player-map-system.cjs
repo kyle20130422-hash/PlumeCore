@@ -94,6 +94,8 @@ const maps = window.PlumePlayerMaps;
   assert.equal(exportedData.objects.length, 2);
   assert.equal('scriptText' in exportedData.objects[0], false, 'player map exports must not carry arbitrary node scripts');
   assert.equal('commandText' in exportedData.objects[0], false, 'player map exports must not carry arbitrary command text');
+  assert.equal('appCode' in exportedData.objects[0], false, 'player map exports must not carry executable appearance code');
+  assert.equal('appKey' in exportedData.objects[0], false, 'player map exports must not carry appearance command keys');
 
   const imported = await maps.importJSON(exported, { name: '分享地圖副本' });
   assert.notEqual(imported.id, saved.id);
@@ -110,6 +112,7 @@ const maps = window.PlumePlayerMaps;
   assert.equal(child.roomId, loaded.roomId);
   assert.equal(root.scriptText, '', 'untrusted script text must not be restored');
   assert.equal(child.friction, 0.8);
+  assert.equal((await maps.importJSON({ ...exportedData, objects: [...exportedData.objects, { id: 'rigid', parentId: 'floor', nodeType: 'rigid_body', name: '剛體', x: 0, y: 0, width: 20, height: 20 }] })).objectCount, 3, 'existing rigid body component types must be importable');
 
   await maps.remove(imported.id);
   assert.equal((await maps.list()).length, 1);

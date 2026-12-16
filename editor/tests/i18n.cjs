@@ -17,6 +17,8 @@ assert.equal(i18n.countryLanguage(''), null);
   assert.equal(i18n.getLanguage(), 'en');
   assert.equal(i18n.t('專案管理'), 'Project management');
   assert.equal(i18n.t('場景層級'), 'Scene hierarchy');
+  assert.equal(i18n.t('應用程式設定'), 'Application settings');
+  assert.equal(i18n.t('主控台'), 'Console');
 
   await i18n.setLanguage('ja');
   assert.equal(i18n.t('專案管理'), 'プロジェクト管理');

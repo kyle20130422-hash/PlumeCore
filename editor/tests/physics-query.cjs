@@ -20,6 +20,8 @@ indexedQuery.updateSpatialIndexObject(objects[0]);
 assert.deepEqual(indexedQuery.overlapPoint({ x: 15, y: 15 }).map(o => o.id), ['trigger']);
 assert.equal(indexedQuery.removeSpatialIndexObject('near'), true);
 
+objects[0].x = 10; // Restore the non-indexed query fixture after the indexed update checks.
+
 assert.deepEqual(query.overlapPoint({x:15,y:15}).map(o=>o.id),['near','trigger']);
 assert.deepEqual(query.overlapPoint({x:15,y:15},{includeInvisible:true}).map(o=>o.id),['near','hidden','trigger']);
 assert.deepEqual(query.overlapPoint({x:15,y:15},{includeTriggers:false}).map(o=>o.id),['near']);

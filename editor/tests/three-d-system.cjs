@@ -1,18 +1,77 @@
-const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-const source=fs.readFileSync(__dirname+'/../js/three-d-system.js','utf8');const els=new Map();
-function el(id){if(!els.has(id))els.set(id,{id,hidden:id!=='threeDCanvas',value:'',style:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return{width:520,height:340}},getContext(){return{setTransform(){},clearRect(){},createLinearGradient(){return{addColorStop(){}}},fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},fillText(){},ellipse(){},save(){},restore(){}}}});return els.get(id);}
-const document={readyState:'complete',getElementById:el,addEventListener(){}};const window={devicePixelRatio:1,location:{search:'?engine=3d'},addEventListener(){},requestAnimationFrame(){return 1;},markProjectDirty(){}};const context={window,document,requestAnimationFrame(){return 1;},Map,Set,Math,Number,String,Object,Array,JSON};vm.createContext(context);vm.runInContext(source,context);const api=window.PlumeCore3D;
-assert.deepEqual(Object.keys(api.modes),['firstPerson','thirdPerson','fixed']);assert.equal(api.version,'0.4.0');assert.equal(api.state.active,true,'Hub 3D projects must open directly in the 3D workspace.');
-assert.equal(api.setCameraMode('firstPerson'),true);assert.equal(api.setCameraMode('thirdPerson'),true);assert.equal(api.setCameraMode('fixed'),true);assert.equal(api.modes.fixed.freeLook,false);assert.equal(api.modes.fixed.follow,false);assert.equal(api.setCameraMode('free'),false);
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(__dirname+'/../js/three-d-system.js','utf8');
+const els=new Map(),documentHandlers=new Map(),windowHandlers=new Map(),rafCallbacks=[];
+function el(id){
+  if(!els.has(id)){
+    const handlers=new Map();
+    els.set(id,{id,hidden:id!=='threeDCanvas',value:'',style:{},handlers,
+      classList:{add(){},remove(){},toggle(){},contains(){return false;}},
+      addEventListener(type,fn){handlers.set(type,fn);},setPointerCapture(){},
+      getBoundingClientRect(){return{left:0,top:0,width:520,height:340}},
+      getContext(){return{setTransform(){},clearRect(){},createLinearGradient(){return{addColorStop(){}}},fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},fillText(){},ellipse(){},save(){},restore(){}}}
+    });
+  }
+  return els.get(id);
+}
+const document={readyState:'complete',body:{classList:{contains(){return false;}}},getElementById:el,
+  addEventListener(type,fn){documentHandlers.set(type,fn);}};
+const window={document,devicePixelRatio:1,location:{search:'?engine=3d'},
+  addEventListener(type,fn){windowHandlers.set(type,fn);},
+  requestAnimationFrame(fn){rafCallbacks.push(fn);return rafCallbacks.length;},markProjectDirty(){}};
+function emit(id,type,extra={}){
+  const fn=el(id).handlers.get(type);assert.equal(typeof fn,'function',id+' should listen for '+type);
+  let prevented=false;
+  fn({clientX:100,clientY:100,pointerId:1,button:0,altKey:false,deltaY:0,target:{tagName:'CANVAS'},
+    preventDefault(){prevented=true;},...extra});
+  return prevented;
+}
+const context={window,document,requestAnimationFrame(){return 1;},Map,Set,Math,Number,String,Object,Array,JSON};
+vm.createContext(context);vm.runInContext(source,context);
+const api=window.PlumeCore3D;
+assert.deepEqual(Object.keys(api.modes),['firstPerson','thirdPerson','fixed']);
+assert.equal(api.version,'0.4.1');
+assert.equal(api.state.active,true,'Hub 3D projects must open directly in the 3D workspace.');
+assert.equal(api.setCameraMode('firstPerson'),true);assert.equal(api.setCameraMode('thirdPerson'),true);assert.equal(api.setCameraMode('fixed'),true);
+assert.equal(api.modes.fixed.freeLook,false);assert.equal(api.modes.fixed.follow,false);assert.equal(api.setCameraMode('free'),false);
 api.resetScene();assert.equal(api.state.objects.length,4);assert.equal(api.state.targetId,'3d-player');assert.ok(api.getObject('3d-player'));
-api.setCameraMode('firstPerson');assert.ok(api.camera().position.y>1.4&&api.camera().position.y<1.7);api.setCameraMode('thirdPerson');assert.notEqual(api.camera().position.z,api.camera().look.z);
+api.setCameraMode('firstPerson');assert.ok(api.camera().position.y>1.4&&api.camera().position.y<1.7);
+api.setCameraMode('thirdPerson');assert.notEqual(api.camera().position.z,api.camera().look.z);
 api.setCameraMode('fixed');const fixed=api.camera().position;assert.equal(fixed.x,7);assert.equal(fixed.y,7);assert.equal(fixed.z,8);
-api.bindTarget('3d-main-cube');api.setCameraMode('thirdPerson');assert.equal(api.camera().look.z,-3);api.getObject('3d-main-cube').position.z=-9;assert.equal(api.camera().look.z,-9);
-const sphere=api.addObject('sphere','測試球體');api.selectObject(sphere.id);api.updateObjectField('position.x',12);assert.equal(sphere.position.x,12);api.updateObjectField('material','glass');assert.equal(sphere.material.model,'glass');api.attachComponent('Mesh Renderer');assert.ok(sphere.components.includes('Mesh Renderer'));
-const fakeRenderer={syncObjects(...args){this.syncArgs=args;},updateCamera(data){this.cameraData=data;},updateLighting(data){this.lightingData=data;},render(){this.renderCount=(this.renderCount||0)+1;},pick(){return sphere.id;}};api.attachRenderer(fakeRenderer);api.toggleMode(true);assert.equal(fakeRenderer.syncArgs[0].length,5);assert.ok(fakeRenderer.renderCount>=2);api.updateObjectField('rotation.y',90);assert.equal(sphere.rotation.y,90);assert.ok(fakeRenderer.renderCount>=3);
-const objText=['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f 1 2 3 4'].join('\n');
+api.bindTarget('3d-main-cube');api.setCameraMode('thirdPerson');assert.equal(api.camera().look.z,-3);
+api.getObject('3d-main-cube').position.z=-9;assert.equal(api.camera().look.z,-9);
+const sphere=api.addObject('sphere','測試球體');api.selectObject(sphere.id);api.updateObjectField('position.x',12);assert.equal(sphere.position.x,12);
+api.updateObjectField('material','glass');assert.equal(sphere.material.model,'glass');api.attachComponent('Mesh Renderer');assert.ok(sphere.components.includes('Mesh Renderer'));
+const fakeRenderer={syncObjects(...args){this.syncArgs=args;},updateCamera(data){this.cameraData=data;},updateLighting(data){this.lightingData=data;},render(){this.renderCount=(this.renderCount||0)+1;},pick(){return sphere.id;}};
+api.attachRenderer(fakeRenderer);api.toggleMode(true);assert.equal(fakeRenderer.syncArgs[0].length,5);assert.ok(fakeRenderer.renderCount>=2);
+api.updateObjectField('rotation.y',90);assert.equal(sphere.rotation.y,90);assert.ok(fakeRenderer.renderCount>=3);
+const originalEditorDistance=api.state.editorCamera.distance;
+assert.equal(emit('threeDCanvas','wheel',{deltaY:-120}),true,'editor wheel navigation must prevent page scrolling');
+assert.ok(api.state.editorCamera.distance<originalEditorDistance,'wheel-up should dolly the editor camera forward');
+const beforeFly=api.state.editorCamera.target.z;
+emit('threeDCanvas','pointerdown',{button:2});
+windowHandlers.get('keydown')({key:'w',target:{tagName:'CANVAS'},preventDefault(){},repeat:false});
+const tick=rafCallbacks.shift();assert.equal(typeof tick,'function');tick(16);
+assert.ok(api.state.editorCamera.target.z<beforeFly,'RMB + W should fly the editor camera forward');
+windowHandlers.get('keyup')({key:'w',target:{tagName:'CANVAS'}});
+emit('threeDCanvas','pointerup',{button:2});assert.equal(api.state.flyActive,false);
+const beforePan={...api.state.editorCamera.target};
+emit('threeDCanvas','pointerdown',{button:1});emit('threeDCanvas','pointermove',{button:1,clientX:140,clientY:115});emit('threeDCanvas','pointerup',{button:1});
+assert.notDeepEqual(api.state.editorCamera.target,beforePan,'middle-button drag should pan the editor camera');
+api.selectObject(sphere.id);assert.equal(api.focusSelected(),true);assert.equal(api.state.editorCamera.target.x,sphere.position.x);
+const editorDistance=api.state.editorCamera.distance,playDistance=api.state.distance;
+api.setCameraMode('thirdPerson');api.setPreviewMode(true);
+emit('threeDCanvas','wheel',{deltaY:120});
+assert.ok(api.state.distance>playDistance,'preview mode should retain the project third-person zoom behavior');
+assert.equal(api.state.editorCamera.distance,editorDistance,'preview zoom must not overwrite the editor camera');
+api.setPreviewMode(false);
+const objText=['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f 1 2 3 4'].join('\\n');
 const parsedOBJ=api.parseOBJ(objText);assert.equal(parsedOBJ.positions.length,18);assert.equal(parsedOBJ.sourceDimensions.x,1);assert.equal(parsedOBJ.sourceDimensions.y,1);assert.equal(parsedOBJ.sourceDimensions.z,0);
-const negativeOBJ=api.parseOBJ(['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f -4 -3 -2 -1'].join('\n'));assert.equal(negativeOBJ.positions.length,18);
+const negativeOBJ=api.parseOBJ(['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f -4 -3 -2 -1'].join('\\n'));assert.equal(negativeOBJ.positions.length,18);
 const importedMesh=api.importOBJText(objText,'Square.obj');assert.equal(importedMesh.type,'mesh');assert.equal(importedMesh.name,'Square');assert.equal(importedMesh.meshData.positions.length,18);
-const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.4.0');api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,6);assert.equal(api.getObject(importedMesh.id).type,'mesh');assert.equal(api.getObject(importedMesh.id).meshData.positions.length,18);assert.equal(api.getObject(sphere.id).position.x,12);assert.equal(api.getObject(sphere.id).rotation.y,90);assert.equal(api.state.targetId,'3d-main-cube');
-console.log('PASS: PlumeCore3D camera binding, WebGL renderer synchronization, XYZ transforms, material settings, OBJ triangulation/import and mesh serialization.');
+const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.4.1');
+api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,6);
+assert.equal(api.getObject(importedMesh.id).type,'mesh');assert.equal(api.getObject(importedMesh.id).meshData.positions.length,18);
+assert.equal(api.getObject(sphere.id).position.x,12);assert.equal(api.getObject(sphere.id).rotation.y,90);assert.equal(api.state.targetId,'3d-main-cube');
+console.log('PASS: PlumeCore3D Unreal-style editor camera navigation, independent preview camera, camera binding, renderer sync, XYZ transforms, materials, OBJ import and serialization.');

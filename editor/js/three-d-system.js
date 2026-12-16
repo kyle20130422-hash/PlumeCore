@@ -10,6 +10,8 @@ const state={
   active:false,mode:'firstPerson',targetId:'3d-player',selectedId:'3d-player',
   yaw:0,pitch:-.18,distance:8,fov:70,objects:[],target:{x:0,y:0,z:0},
   fixedCamera:{x:7,y:7,z:8},fixedLook:{x:0,y:0,z:0},
+  editorCamera:{target:{x:0,y:0,z:0},yaw:.65,pitch:.42,distance:14},
+  previewMode:false,flyActive:false,
   lighting:{ambient:.85,intensity:2.2},keys:new Set(),drag:null,nextId:1,lastFrame:0,
   rendererError:''
 };
@@ -124,9 +126,30 @@ function camera(){
   const h=Math.cos(state.pitch)*state.distance;
   return{position:vec(t.x-Math.sin(state.yaw)*h,t.y+Math.sin(state.pitch)*state.distance+2,t.z+Math.cos(state.yaw)*h),look:vec(t.x,t.y+.8,t.z),fov:60};
 }
+function isEditorViewport(){
+  const body=root.document?.body;
+  return state.active&&!state.previewMode&&!body?.classList?.contains?.('game-mode');
+}
+function editorCameraPose(){
+  const c=state.editorCamera,cp=Math.cos(c.pitch),distance=c.distance;
+  return {
+    position:vec(c.target.x+Math.sin(c.yaw)*cp*distance,c.target.y+Math.sin(c.pitch)*distance,c.target.z+Math.cos(c.yaw)*cp*distance),
+    look:clone(c.target),fov:60
+  };
+}
+function setPreviewMode(value){
+  state.previewMode=!!value;state.keys.clear();state.flyActive=false;state.drag=null;draw();
+  return state.previewMode;
+}
+function focusSelected(){
+  const o=getObject(state.selectedId);if(!o)return false;
+  state.editorCamera.target=clone(o.position);
+  state.editorCamera.distance=clamp(Math.max(o.scale.x,o.scale.y,o.scale.z)*4.5,3,200);
+  draw();return true;
+}
 function draw(){
   if(!renderer||!state.active)return false;
-  const cameraState=camera();
+  const cameraState=isEditorViewport()?editorCameraPose():camera();
   renderer.syncObjects?.(state.objects,state.selectedId,state.mode,state.targetId);
   renderer.updateCamera?.(cameraState);
   renderer.updateLighting?.(state.lighting);
@@ -253,50 +276,86 @@ function attachComponent(name){
   renderInspector();root.markProjectDirty?.();return true;
 }
 function down(e){
-  if(!state.active)return;
-  state.drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};
+  if(!isEditorViewport())return;
+  const button=Number(e.button??0);
+  let mode='select';
+  if(button===2)mode='rotate';
+  else if(button===1)mode='pan';
+  else if(button===0&&e.altKey)mode='rotate';
+  else if(button!==0)return;
+  state.drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,button,mode};
+  state.flyActive=mode==='rotate'&&button===2;
   canvas()?.setPointerCapture?.(e.pointerId);
+  if(mode!=='select')e.preventDefault?.();
 }
 function move(e){
-  if(!state.drag)return;
+  if(!state.drag||!isEditorViewport())return;
   const dx=e.clientX-state.drag.lastX,dy=e.clientY-state.drag.lastY;
   state.drag.lastX=e.clientX;state.drag.lastY=e.clientY;
   if(Math.abs(e.clientX-state.drag.x)+Math.abs(e.clientY-state.drag.y)>4)state.drag.moved=true;
-  if(state.mode!=='fixed'&&state.drag.moved){
-    state.yaw-=dx*.006;
-    state.pitch=clamp(state.pitch+dy*.005,-1.45,1.45);
-    draw();
+  if(!state.drag.moved)return;
+  const c=state.editorCamera;
+  if(state.drag.mode==='rotate'){
+    c.yaw-=dx*.006;
+    c.pitch=clamp(c.pitch+dy*.005,-1.45,1.45);
+  }else if(state.drag.mode==='pan'){
+    const units=c.distance*.0015,rightX=Math.cos(c.yaw),rightZ=-Math.sin(c.yaw);
+    c.target.x-=rightX*dx*units;
+    c.target.z-=rightZ*dx*units;
+    c.target.y+=dy*units;
   }
+  if(state.drag.mode!=='select')draw();
 }
 function up(e){
   if(!state.drag)return;
-  const wasClick=!state.drag.moved;state.drag=null;
-  if(wasClick&&renderer?.pick){
+  const drag=state.drag;state.drag=null;
+  if(drag.button===2){state.flyActive=false;state.keys.clear();}
+  if(drag.mode==='select'&&!drag.moved&&renderer?.pick){
     const id=renderer.pick(e.clientX,e.clientY);
     if(id)selectObject(id);
   }
+  draw();
 }
 function key(e,on){
-  if(!state.active||state.mode==='fixed'||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
-  const k=String(e.key||'').toLowerCase();if(!['w','a','s','d','shift'].includes(k))return;
+  if(!state.active||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
+  const k=String(e.key||'').toLowerCase();
+  if(isEditorViewport()){
+    if(k==='f'&&on&&!e.repeat){focusSelected();e.preventDefault?.();return;}
+    if(!state.flyActive||!['w','a','s','d','q','e','shift'].includes(k))return;
+    if(on){state.keys.add(k);e.preventDefault?.();}else state.keys.delete(k);
+    return;
+  }
+  if(state.mode==='fixed'||!['w','a','s','d','shift'].includes(k))return;
   if(on){state.keys.add(k);e.preventDefault?.();}else state.keys.delete(k);
 }
 function tick(now){
   if(state.active&&state.keys.size){
     const dt=state.lastFrame?Math.min(.05,(now-state.lastFrame)/1000):.016;
-    const speed=(state.keys.has('shift')?8:4)*dt,fx=Math.sin(state.yaw),fz=-Math.cos(state.yaw),t=targetPosition();
-    if(state.keys.has('w')){t.x+=fx*speed;t.z+=fz*speed;}
-    if(state.keys.has('s')){t.x-=fx*speed;t.z-=fz*speed;}
-    if(state.keys.has('a')){t.x-=fz*speed;t.z+=fx*speed;}
-    if(state.keys.has('d')){t.x+=fz*speed;t.z-=fx*speed;}
-    draw();root.markProjectDirty?.();renderHierarchy();
+    if(isEditorViewport()&&state.flyActive){
+      const c=state.editorCamera,cp=Math.cos(c.pitch),forward=state.keys.has('w')?1:0,back=state.keys.has('s')?1:0;
+      const strafe=(state.keys.has('d')?1:0)-(state.keys.has('a')?1:0),vertical=(state.keys.has('e')?1:0)-(state.keys.has('q')?1:0);
+      const longitudinal=forward-back,fx=-Math.sin(c.yaw)*cp,fz=-Math.cos(c.yaw)*cp,fy=-Math.sin(c.pitch);
+      const rx=Math.cos(c.yaw),rz=-Math.sin(c.yaw),length=Math.hypot(longitudinal,strafe,vertical)||1;
+      const speed=Math.max(3,c.distance*.45)*(state.keys.has('shift')?2.5:1)*dt;
+      c.target.x+=(fx*longitudinal+rx*strafe)/length*speed;
+      c.target.y+=(fy*longitudinal+vertical)/length*speed;
+      c.target.z+=(fz*longitudinal+rz*strafe)/length*speed;
+      draw();
+    }else if(!isEditorViewport()&&state.mode!=='fixed'){
+      const speed=(state.keys.has('shift')?8:4)*dt,fx=Math.sin(state.yaw),fz=-Math.cos(state.yaw),t=targetPosition();
+      if(state.keys.has('w')){t.x+=fx*speed;t.z+=fz*speed;}
+      if(state.keys.has('s')){t.x-=fx*speed;t.z-=fz*speed;}
+      if(state.keys.has('a')){t.x-=fz*speed;t.z+=fx*speed;}
+      if(state.keys.has('d')){t.x+=fz*speed;t.z-=fx*speed;}
+      draw();root.markProjectDirty?.();renderHierarchy();
+    }
   }
   state.lastFrame=now||0;
   root.requestAnimationFrame?.(tick);
 }
 function serialize(){
   return{
-    version:'0.4.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
+    version:'0.4.1',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
     yaw:state.yaw,pitch:state.pitch,distance:state.distance,fov:state.fov,
     target:clone(state.target),fixedCamera:clone(state.fixedCamera),fixedLook:clone(state.fixedLook),
     lighting:clone(state.lighting),
@@ -341,8 +400,16 @@ function init(){
   const c=canvas();
   if(c){
     c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);
-    c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>{state.drag=null;});
+    c.addEventListener('pointerup',up);
+    const cancelDrag=()=>{state.drag=null;state.flyActive=false;state.keys.clear();};
+    c.addEventListener('pointercancel',cancelDrag);c.addEventListener('lostpointercapture',cancelDrag);
+    c.addEventListener('contextmenu',e=>{if(isEditorViewport())e.preventDefault();});
     c.addEventListener('wheel',e=>{
+      if(isEditorViewport()){
+        e.preventDefault();
+        state.editorCamera.distance=clamp(state.editorCamera.distance*Math.exp(e.deltaY*.001),1.5,500);
+        draw();return;
+      }
       if(!state.active||state.mode==='fixed')return;
       e.preventDefault();
       if(state.mode==='thirdPerson')state.distance=clamp(state.distance*Math.exp(e.deltaY*.001),2,100);
@@ -380,13 +447,16 @@ function init(){
     reader.readAsText(file);
   },'change');
   root.addEventListener('keydown',e=>key(e,true));root.addEventListener('keyup',e=>key(e,false));
+  root.document?.addEventListener('click',e=>{
+    if(e.target?.id==='playBtn'||e.target?.closest?.('#playBtn'))setPreviewMode(!!$('playBtn')?.classList?.contains('running'));
+  });
   root.addEventListener('resize',draw);
   resetScene();
   if(/(?:\?|&)engine=3d(?:&|$)/i.test(String(root.location?.search||'')))toggleMode(true);
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.4.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,
+  version:'0.4.1',modes:MODES,state,setCameraMode,bindTarget,toggleMode,
   addCube:()=>addObject('cube'),addObject,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
   setLighting,attachComponent,resetScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed

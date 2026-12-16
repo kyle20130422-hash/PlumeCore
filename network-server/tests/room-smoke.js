@@ -66,7 +66,7 @@ assert.equal(authorityPlayer.y, 0);
 authoritativeRoom.messages.input(authorityClient, { sequence: 1, x: 1, y: 0 });
 simulationInterval(50);
 assert.equal(authorityPlayer.x, 11, 'server integrates input using server-owned speed and time');
-assert.equal(authorityPlayer.y, 20);
+assert.equal(authorityPlayer.y, 0);
 assert.equal(authorityPlayer.vx, 220);
 assert.equal(authorityPlayer.vy, 0);
 authoritativeRoom.messages.input(authorityClient, { sequence: 1, x: -1, y: 0 });

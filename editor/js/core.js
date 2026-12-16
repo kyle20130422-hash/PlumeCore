@@ -348,12 +348,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         clean.commandText = obj.commandText || '';
         return clean;
       });
+      const savedRooms = typeof RoomSystem !== 'undefined' ? RoomSystem.serialize() : [];
+      const activeRoom = typeof RoomSystem !== 'undefined' ? RoomSystem.getCurrentRoom() : null;
+      const activeEngineType = activeRoom?.mode === '3d' ? '3d' : '2d';
       return {
         name: window.PlumeProjectMeta?.name || '我的 PlumeCore 專案',
-        engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d',
+        engineType: activeEngineType,
         version: PROJECT_VERSION,
         exportedAt: new Date().toISOString(),
-        rooms: typeof RoomSystem !== 'undefined' ? RoomSystem.serialize() : [],
+        rooms: savedRooms,
         activeRoomId: typeof RoomSystem !== 'undefined' ? RoomSystem.activeRoomId() : 'room-1',
         lowLevelCode: window.PlumeProjectMeta?.lowLevelCode ?? (typeof PlumeLowCode !== 'undefined' ? PlumeLowCode.getText() : ''),
         iconData: window.PlumeProjectMeta?.iconData || '',
@@ -366,7 +369,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
         networking: window.PlumeNetwork?.serialize?.() || null,
         worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null,
-        threeDScene: window.PlumeCore3D?.serialize?.() || null,
+        threeDScene: activeRoom?.mode === '3d' ? (activeRoom.threeDScene || window.PlumeCore3D?.serialize?.() || null) : null,
         objects
       };
     }
@@ -819,7 +822,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       applyMouseCursorSettings();
       if (typeof PlumePriority !== 'undefined') PlumePriority.clearConflicts('已載入另一份專案');
       if (typeof RoomSystem !== 'undefined') {
-        RoomSystem.load(data.rooms, data.activeRoomId);
+        RoomSystem.load(data.rooms, data.activeRoomId, data.engineType === '3d' ? '3d' : '2d', data.threeDScene || null);
         const byId = new Map(gameObjects.map(obj => [String(obj.id), obj]));
         // 載入專案時也維持父節點的全域／房間設定，避免子組件脫離父節點所在空間。
         for (const obj of gameObjects) {
@@ -835,7 +838,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         gameObjects.forEach(obj => { if (!obj.roomId) obj.roomId = RoomSystem.activeRoomId(); });
         RoomSystem.syncSelector();
       }
-      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', engineType: data.engineType === '3d' ? '3d' : '2d', iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
+      const restoredRoomMode = typeof RoomSystem !== 'undefined' && RoomSystem.getCurrentRoom()?.mode === '3d' ? '3d' : '2d';
+      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', engineType: restoredRoomMode, iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
       if (typeof PlumeComponentSystem !== 'undefined') {
         // 匯入不同專案時必須完整替換 Action Map，不能殘留上一個專案的自訂按鍵。
         Object.keys(PlumeComponentSystem.actionMap).forEach(key => delete PlumeComponentSystem.actionMap[key]);
@@ -850,8 +854,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       refreshHierarchy();
       selectGameObject(null);
       if (window.PlumeCore3D) {
-        window.PlumeCore3D.load(data.threeDScene || null);
-        window.PlumeCore3D.toggleMode?.(window.PlumeProjectMeta.engineType === '3d');
+        const room3DData = typeof RoomSystem !== 'undefined' ? RoomSystem.getCurrentRoom()?.threeDScene : null;
+        if (window.PlumeProjectMeta.engineType === '3d') {
+          if (room3DData) window.PlumeCore3D.load(room3DData);
+          else if (data.threeDScene) window.PlumeCore3D.load(data.threeDScene);
+          else window.PlumeCore3D.clearScene?.();
+          window.PlumeCore3D.toggleMode?.(true);
+        } else {
+          window.PlumeCore3D.toggleMode?.(false);
+        }
       }
       cameraX = 0; cameraY = 0; cameraZoom = editorCameraZoom;
       clampCamera();
@@ -1542,7 +1553,16 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           clampCamera();
         }
       } else {
-        // 編輯模式切換房間時，直接將新房間置中。
+        // 編輯模式的工作區由目前房間決定；每個房間可獨立使用 2D 或 3D。
+        const use3D = nextRoom?.mode === '3d';
+        if (window.PlumeCore3D) {
+          if (use3D) {
+            if (nextRoom.threeDScene) window.PlumeCore3D.load(nextRoom.threeDScene);
+            else window.PlumeCore3D.clearScene?.();
+            window.PlumeCore3D.toggleMode?.(true);
+          } else window.PlumeCore3D.toggleMode?.(false);
+        }
+        if (window.PlumeProjectMeta) window.PlumeProjectMeta.engineType = use3D ? '3d' : '2d';
         cameraZoom = editorCameraZoom;
         const bounds = getBoundRect();
         cameraX = bounds.x + (bounds.width - GAME_LOGICAL_WIDTH / cameraZoom) / 2;

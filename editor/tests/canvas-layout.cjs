@@ -11,6 +11,12 @@ assert.ok(!/stage\.style\.(width|height)\s*=/.test(syncBody), 'canvas syncing mu
 assert.match(syncBody, /layer\.width\s*=\s*width/, 'post process/UI backing width must follow the camera canvas');
 assert.match(syncBody, /layer\.height\s*=\s*height/, 'post process/UI backing height must follow the camera canvas');
 assert.match(css, /#canvasStage\s*\{[^}]*aspect-ratio:16 \/ 9/s, 'Editor preview stage must use a 16:9 frame and grow beyond the old 520px width.');
+assert.match(css, /#console-wrapper\s*\{[^}]*margin-bottom:\s*0\b/s, 'Console must not leave a bottom margin above the shared footer controls.');
+assert.match(css, /#engine-settings-dock\s*\{[^}]*height:\s*34px[^}]*background:\s*transparent[^}]*border:\s*0/s, 'Settings must share the bottom control row instead of reserving a full-width visual spacer.');
+assert.match(css, /#engine-settings-toggle\s*\{[^}]*width:\s*auto[^}]*height:\s*34px/s, 'Settings must be a compact button, not a full-width bar.');
+assert.match(css, /#lowCodeToggle\s*\{[^}]*height:\s*34px/s, 'Bottom Code and Settings controls must have the same row height.');
+assert.doesNotMatch(css, /#viewport\.three-d-workspace-active #canvasStage\s*\{[^}]*width:min\(1060px/s, '3D must use the shared 16:9 stage sizing as 2D, without an extra shrink.');
+assert.match(css, /#viewport\.three-d-workspace-active #viewport-toolbar\s*\{[^}]*flex-wrap:\s*wrap/s, 'The 3D toolbar must still wrap without covering the canvas.');
 assert.match(css, /#canvasStage #gameCanvas\s*\{[^}]*border:0/s, 'source canvas must not have a private border that offsets overlay layers');
 assert.match(css, /#canvasStage \.canvas-overlay\s*\{[^}]*inset:0/s, 'overlay canvases must share the source canvas stage bounds');
 assert.match(css, /body\.game-mode #canvasStage\s*\{[^}]*width:100vw; height:100vh/s, 'game mode must own the full viewport stage dimensions through CSS');

@@ -1,7 +1,7 @@
 /* PlumeCore 房間系統：同時支援門／傳送與相鄰房間模型、手動與自動載入策略 */
 (function (global) {
   'use strict';
-  let rooms = [{ id: 'room-1', name: '主房間', offsetX: 0, offsetY: 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'active', accumulator: 0 }];
+  let rooms = [{ id: 'room-1', name: '主房間', mode: '2d', threeDScene: null, offsetX: 0, offsetY: 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'active', accumulator: 0 }];
   let currentId = 'room-1';
   let runtimeScopeId = null;
   let includeGlobalInScope = true;
@@ -40,26 +40,57 @@
     if (!getRoom(id)) rooms.push({ id: id || `room-${rooms.length + 1}`, name: `房間 ${rooms.length + 1}`, offsetX: 0, offsetY: 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'inactive', accumulator: 0 });
     return getRoom(id);
   }
-  function load(nextRooms, active) {
+  function persistRoomThreeD(room) {
+    if (!room || room.mode !== '3d' || !global.PlumeCore3D?.serialize) return false;
+    room.threeDScene = global.PlumeCore3D.serialize();
+    return true;
+  }
+  function load(nextRooms, active, defaultMode = '2d', legacyThreeDScene = null) {
     portalExitLocks.clear();
     portalTouchState.clear();
     lastActorCenters.clear();
+    const fallbackMode = defaultMode === '3d' ? '3d' : '2d';
     if (Array.isArray(nextRooms) && nextRooms.length) {
       rooms = nextRooms.map((r, i) => ({
         id: String(r.id || `room-${i + 1}`), name: String(r.name || `房間 ${i + 1}`),
+        mode: r.mode === '3d' || r.mode === '2d' ? r.mode : fallbackMode,
+        threeDScene: r.threeDScene && typeof r.threeDScene === 'object' ? JSON.parse(JSON.stringify(r.threeDScene)) : null,
         offsetX: Number(r.offsetX) || 0, offsetY: Number(r.offsetY) || 0,
         simulation: r.simulation === 'low' ? 'low' : 'pause', lowFrequencyHz: Math.max(0.1, Number(r.lowFrequencyHz) || 2),
         loadingPolicy: r.loadingPolicy === 'manual' ? 'manual' : 'automatic', loaded: r.loaded !== false,
         lifecycle: 'inactive', accumulator: 0
       }));
     } else {
-      rooms = [{ id: 'room-1', name: '主房間', offsetX: 0, offsetY: 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'inactive', accumulator: 0 }];
+      rooms = [{ id: 'room-1', name: '主房間', mode: fallbackMode, threeDScene: legacyThreeDScene ? JSON.parse(JSON.stringify(legacyThreeDScene)) : null, offsetX: 0, offsetY: 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'inactive', accumulator: 0 }];
     }
     currentId = rooms.some(r => r.id === active) ? active : rooms[0].id;
+    const current = getCurrentRoom();
+    if (current?.mode === '3d' && !current.threeDScene && legacyThreeDScene) current.threeDScene = JSON.parse(JSON.stringify(legacyThreeDScene));
     rooms.forEach(r => r.lifecycle = r.id === currentId ? 'active' : (r.loaded ? 'loaded-inactive' : 'unloaded'));
   }
   function serialize() {
-    return rooms.map(({ id, name, offsetX, offsetY, simulation, lowFrequencyHz, loadingPolicy, loaded }) => ({ id, name, offsetX, offsetY, simulation, lowFrequencyHz, loadingPolicy, loaded }));
+    persistRoomThreeD(getCurrentRoom());
+    return rooms.map(room => ({
+      id: room.id, name: room.name, mode: room.mode === '3d' ? '3d' : '2d',
+      threeDScene: room.threeDScene ? JSON.parse(JSON.stringify(room.threeDScene)) : null,
+      offsetX: room.offsetX || 0, offsetY: room.offsetY || 0,
+      simulation: room.simulation === 'low' ? 'low' : 'pause',
+      lowFrequencyHz: Math.max(0.1, Number(room.lowFrequencyHz) || 2),
+      loadingPolicy: room.loadingPolicy === 'manual' ? 'manual' : 'automatic', loaded: room.loaded !== false
+    }));
+  }
+  function setRoomMode(id, mode) {
+    if (mode !== '2d' && mode !== '3d') return false;
+    const room = getRoom(id);
+    if (!room || room.mode === mode) return !!room;
+    if (room.id === currentId) persistRoomThreeD(room);
+    room.mode = mode;
+    if (room.id === currentId && typeof global.__plumeOnRoomChanged === 'function') {
+      try { global.__plumeOnRoomChanged(room, room, { reason: 'mode-change', modeChanged: true }); }
+      catch (error) { global.console?.warn?.('房間工作模式切換失敗：', error); }
+    }
+    markDirty();
+    return true;
   }
   function applyNewObject(obj, parentId) {
     const parent = parentId != null && typeof findObject === 'function' ? findObject(parentId) : null;
@@ -87,6 +118,8 @@
     const next = getRoom(id);
     if (!next) return false;
     const prev = getCurrentRoom();
+    if (prev?.id === next.id) return true;
+    persistRoomThreeD(prev);
     if (prev) prev.lifecycle = prev.loaded ? 'loaded-inactive' : 'unloaded';
     currentId = id;
     next.loaded = true; next.lifecycle = 'active';
@@ -108,7 +141,7 @@
   function addRoom(name) {
     const id = `room-${Date.now()}-${rooms.length + 1}`;
     const last = rooms[rooms.length - 1];
-    const room = { id, name: (name || `房間 ${rooms.length + 1}`).trim(), offsetX: last ? last.offsetX + 600 : 0, offsetY: last ? last.offsetY : 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'inactive', accumulator: 0 };
+    const room = { id, name: (name || `房間 ${rooms.length + 1}`).trim(), mode: getCurrentRoom()?.mode || '2d', threeDScene: null, offsetX: last ? last.offsetX + 600 : 0, offsetY: last ? last.offsetY : 0, simulation: 'pause', lowFrequencyHz: 2, loadingPolicy: 'automatic', loaded: true, lifecycle: 'inactive', accumulator: 0 };
     rooms.push(room);
     switchRoom(id);
     markDirty();
@@ -130,16 +163,51 @@
     const name = prompt('新房間名稱：', `房間 ${rooms.length + 1}`);
     if (name && name.trim()) addRoom(name);
   }
+  function closeSettings() {
+    const modal = document.getElementById('roomSettingsModal');
+    if (modal) modal.hidden = true;
+  }
+  function renderSettings() {
+    const select = document.getElementById('roomSettingsRoom');
+    if (!select) return;
+    const selectedId = select.value && getRoom(select.value) ? select.value : currentId;
+    select.innerHTML = '';
+    rooms.forEach(room => {
+      const option = document.createElement('option'); option.value = room.id; option.textContent = room.name;
+      select.appendChild(option);
+    });
+    select.value = selectedId;
+    const room = getRoom(selectedId);
+    document.querySelectorAll('input[name="roomWorkspaceMode"]').forEach(input => { input.checked = !!room && input.value === (room.mode || '2d'); });
+    const remove = document.getElementById('roomSettingsDelete');
+    if (remove) remove.disabled = rooms.length <= 1;
+    const current = document.getElementById('roomSettingsCurrentHint');
+    if (current) current.textContent = room && room.id === currentId ? '目前正在編輯這個房間。' : '選擇模式後，下次切換到這個房間時會自動載入對應工作區。';
+  }
   function editCurrentRoom() {
-    const r = getCurrentRoom(); if (!r) return;
-    const simulation = prompt('非活動房間模擬方式：輸入 pause（完全暫停）或 low（低頻模擬）', r.simulation);
-    if (simulation && ['pause', 'low'].includes(simulation.trim())) r.simulation = simulation.trim();
-    const rate = prompt('低頻模擬每秒更新次數（Hz）：', String(r.lowFrequencyHz));
-    if (rate && Number.isFinite(Number(rate)) && Number(rate) > 0) r.lowFrequencyHz = Number(rate);
-    const policy = prompt('載入方式：automatic（自動）或 manual（手動）', r.loadingPolicy);
-    if (policy && ['automatic', 'manual'].includes(policy.trim())) r.loadingPolicy = policy.trim();
-    syncSelector();
-    markDirty();
+    const modal = document.getElementById('roomSettingsModal');
+    if (!modal) return false;
+    modal.hidden = false;
+    renderSettings();
+    return true;
+  }
+  function setSelectedRoomMode(mode) {
+    const select = document.getElementById('roomSettingsRoom');
+    if (!select || !setRoomMode(select.value, mode)) return false;
+    renderSettings();
+    return true;
+  }
+  function deleteSelectedRoom() {
+    const select = document.getElementById('roomSettingsRoom');
+    const room = select ? getRoom(select.value) : null;
+    if (!room) return false;
+    if (rooms.length <= 1) { global.alert?.('專案至少需要保留一個房間。'); return false; }
+    const accepted = global.confirm?.('刪除後不可回去。\n\n這會永久刪除該房間的 2D 物件、3D 場景與設定，無法復原。\n\n確定刪除「' + room.name + '」？');
+    if (!accepted) return false;
+    const success = removeRoom(room.id);
+    if (success) { closeSettings(); if (typeof log === 'function') log('已永久刪除房間「' + room.name + '」。', 'warn'); }
+    else global.alert?.('房間刪除失敗。');
+    return success;
   }
   function withRoom(id, fn, includeGlobalObjects = false) {
     const oldId = runtimeScopeId, oldGlobal = includeGlobalInScope;
@@ -268,20 +336,35 @@
   }
   function removeRoom(id) {
     const room = getRoom(id);
-    if (!room || rooms.length <= 1) return false;
-    const occupied = Array.isArray(gameObjects) && gameObjects.some(object =>
-      String(object.roomId || rooms[0].id) === String(room.id)
-    );
-    if (occupied) return false;
+    if (!room || rooms.length <= 1 || global.__plumeIsPlaying?.()) return false;
+    const roomObjects = Array.isArray(gameObjects) ? gameObjects.filter(object =>
+      !object.isGlobal && String(object.roomId || rooms[0].id) === String(room.id)
+    ) : [];
+    const objectIds = roomObjects.map(object => String(object.id));
+    const affectedGlobalObjects = Array.isArray(gameObjects) ? gameObjects.filter(object =>
+      object.isGlobal && Array.isArray(object.globalRoomIds) && object.globalRoomIds.includes(String(room.id))
+    ) : [];
     if (room.id === currentId) {
       const fallback = rooms.find(item => item.id !== room.id);
-      if (!fallback) return false;
-      currentId = fallback.id;
-      fallback.loaded = true;
-      fallback.lifecycle = 'active';
+      if (!fallback || !switchRoom(fallback.id, { reason: 'delete-room' })) return false;
+    } else persistRoomThreeD(getCurrentRoom());
+    if (objectIds.length) {
+      if (typeof global.__plumeRemoveObjects === 'function') global.__plumeRemoveObjects(objectIds);
+      else if (Array.isArray(gameObjects)) {
+        const removeIds = new Set(objectIds);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const object of gameObjects) if (object.parentId != null && removeIds.has(String(object.parentId)) && !removeIds.has(String(object.id))) { removeIds.add(String(object.id)); changed = true; }
+        }
+        gameObjects = gameObjects.filter(object => !removeIds.has(String(object.id)));
+      }
     }
+    for (const object of affectedGlobalObjects) object.globalRoomIds = object.globalRoomIds.filter(roomId => roomId !== String(room.id));
     rooms = rooms.filter(item => item.id !== room.id);
     syncSelector();
+    if (typeof refreshHierarchy === 'function') refreshHierarchy();
+    if (typeof renderScene === 'function') renderScene();
     markDirty();
     return true;
   }
@@ -395,8 +478,8 @@
   }
 
   global.RoomSystem = {
-    activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
-    visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom,
+    activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, setRoomMode, persistRoomThreeD, applyNewObject,
+    visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom, closeSettings, renderSettings, setSelectedRoomMode, deleteSelectedRoom,
     syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, teleportActor, loadRoom, unloadRoom, removeRoom
   };
   global.addRoom = promptAddRoom;

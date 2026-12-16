@@ -231,7 +231,10 @@
     return String(id);
   }
   function requireRuntime() {
-    if (!global.__plumeIsPlaying?.() && !global.PlumeCoreAIHost?.getIsPlaying?.()) fail('玩家地圖功能只能在遊戲執行時使用。');
+    const playing = typeof global.__plumeIsPlaying === 'function'
+      ? global.__plumeIsPlaying() === true
+      : global.PlumeCoreAIHost?.getIsPlaying?.() === true;
+    if (!playing) fail('玩家地圖功能只能在遊戲執行時使用。');
     if (typeof global.createNewObject !== 'function' || !global.RoomSystem) fail('遊戲場景建立介面尚未就緒。');
   }
 

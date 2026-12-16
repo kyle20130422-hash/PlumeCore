@@ -552,3 +552,47 @@ body.game-mode #engine-settings-dock{display:none!important;}
 /* PlumeCore3D 0.4.1：編輯視角獨立控制，工具列換行時不覆蓋 16:9 工作畫面。 */
 body:not(.game-mode) #viewport.three-d-workspace-active{justify-content:flex-start;min-height:0;overflow:hidden}
 body:not(.game-mode) #viewport.three-d-workspace-active #viewport-toolbar{position:relative;inset:auto;align-self:center;flex:0 0 auto;width:calc(100% - 16px);max-width:calc(100% - 16px);margin:8px 0 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;z-index:10}
+
+
+/* 房間設定：房間層級管理 2D／3D 編輯模式 */
+.room-settings-overlay{position:fixed;inset:0;z-index:3200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72)}
+.room-settings-overlay[hidden]{display:none!important}
+.room-settings-dialog{width:min(520px,96vw);max-height:92vh;overflow:auto;background:#20252b;border:1px solid #52606b;box-shadow:0 18px 60px rgba(0,0,0,.65);color:#e1e8ec}
+.room-settings-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#2b3239;border-bottom:1px solid #454e55}
+.room-settings-header>div{display:flex;flex-direction:column;gap:3px}
+.room-settings-header small{font-size:9px;letter-spacing:.12em;color:#8ca6b7}
+.room-settings-header strong{font-size:14px}
+.room-settings-header button{width:30px;height:28px;border:1px solid #555;background:#3b4147;color:#eee;font-size:20px;cursor:pointer}
+.room-settings-body{display:flex;flex-direction:column;gap:10px;padding:16px}
+.room-settings-label{font-size:11px;font-weight:700;color:#aebdc7}
+#roomSettingsRoom,.room-settings-advanced select,.room-settings-advanced input{min-width:0;width:100%;height:32px;padding:5px 8px;background:#151a1f;color:#e8eef2;border:1px solid #48545a;font-size:11px}
+.room-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.room-mode-options label{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:11px;background:#1a242b;border:1px solid #40515b;cursor:pointer}
+.room-mode-options label:has(input:checked){border-color:#52a4c8;background:#1d3440}
+.room-mode-options input{margin-top:3px;accent-color:#42a7d1}
+.room-mode-options span{display:flex;flex-direction:column;gap:4px}
+.room-mode-options b{font-size:13px;color:#d7effb}
+.room-mode-options small{font-size:9px;line-height:1.45;color:#93a4ae}
+.room-settings-hint{min-height:28px;margin:0;color:#8da0aa;font-size:10px;line-height:1.55}
+.room-settings-advanced{padding:9px 10px;background:#191e23;border:1px solid #3a444b}
+.room-settings-advanced summary{color:#acc1ce;font-size:10px;cursor:pointer}
+.room-settings-advanced>label{display:flex;flex-direction:column;gap:5px;margin-top:10px;color:#98aab4;font-size:10px}
+.room-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid #3d464d}
+.room-settings-footer button{min-height:32px;padding:0 13px;border:1px solid #52606b;background:#313b43;color:#e0e8ed;font-size:11px;cursor:pointer}
+.room-settings-footer .room-settings-delete{border-color:#915454;background:#422929;color:#ffd0c8}
+.room-settings-footer .room-settings-delete:disabled{opacity:.35;cursor:not-allowed}
+.room-settings-footer .room-settings-done{margin-left:auto}
+.room-settings-warning{margin:0;padding:0 16px 13px;color:#c58e80;font-size:9px}
+.three-d-component-cards{display:flex;flex-direction:column;gap:6px;width:100%}
+.three-d-component-card{padding:8px;background:#171e23;border:1px solid #3a4a54}
+.three-d-component-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;background:transparent;border:0;padding:0}
+.three-d-component-card>header b{color:#b8e1f2;font-size:10px}
+.three-d-component-card>header button{padding:3px 7px;border:1px solid #664a4a;background:#302323;color:#e1b7b1;font-size:9px;cursor:pointer}
+.three-d-component-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.three-d-component-controls>label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#9eafb9;font-size:9px}
+.three-d-component-controls>label input:not([type=checkbox]){width:100%;min-width:0;background:#11181d;color:#e1e8ec;border:1px solid #46515a;padding:4px;font-size:10px}
+.three-d-component-controls .three-d-component-check{flex-direction:row;align-items:center;gap:6px}
+.three-d-component-controls input[type=checkbox]{accent-color:#3d9ec9}
+.three-d-component-controls input[type=range]{width:100%}
+.three-d-component-note{grid-column:1/-1;color:#b78e65;font-size:9px;line-height:1.5}
+@media(max-width:540px){.room-mode-options{grid-template-columns:1fr}.three-d-component-controls{grid-template-columns:1fr}}

@@ -181,6 +181,9 @@
     document.querySelectorAll('input[name="roomWorkspaceMode"]').forEach(input => { input.checked = !!room && input.value === (room.mode || '2d'); });
     const remove = document.getElementById('roomSettingsDelete');
     if (remove) remove.disabled = rooms.length <= 1;
+    const simulation = document.getElementById('roomSettingsSimulation'); if (simulation) simulation.value = room?.simulation === 'low' ? 'low' : 'pause';
+    const loading = document.getElementById('roomSettingsLoading'); if (loading) loading.value = room?.loadingPolicy === 'manual' ? 'manual' : 'automatic';
+    const frequency = document.getElementById('roomSettingsLowFrequency'); if (frequency) frequency.value = String(room?.lowFrequencyHz || 2);
     const current = document.getElementById('roomSettingsCurrentHint');
     if (current) current.textContent = room && room.id === currentId ? '目前正在編輯這個房間。' : '選擇模式後，下次切換到這個房間時會自動載入對應工作區。';
   }
@@ -196,6 +199,16 @@
     if (!select || !setRoomMode(select.value, mode)) return false;
     renderSettings();
     return true;
+  }
+  function setSelectedRoomSetting(key, value) {
+    const select = document.getElementById('roomSettingsRoom');
+    const room = select ? getRoom(select.value) : null;
+    if (!room) return false;
+    if (key === 'simulation') { if (!['pause','low'].includes(value)) return false; room.simulation = value; }
+    else if (key === 'loadingPolicy') { if (!['automatic','manual'].includes(value)) return false; room.loadingPolicy = value; }
+    else if (key === 'lowFrequencyHz') { const n = Number(value); if (!Number.isFinite(n) || n < .1 || n > 60) return false; room.lowFrequencyHz = n; }
+    else return false;
+    markDirty();renderSettings();return true;
   }
   function deleteSelectedRoom() {
     const select = document.getElementById('roomSettingsRoom');
@@ -479,7 +492,7 @@
 
   global.RoomSystem = {
     activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, setRoomMode, persistRoomThreeD, applyNewObject,
-    visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom, closeSettings, renderSettings, setSelectedRoomMode, deleteSelectedRoom,
+    visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom, closeSettings, renderSettings, setSelectedRoomMode, setSelectedRoomSetting, deleteSelectedRoom,
     syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, teleportActor, loadRoom, unloadRoom, removeRoom
   };
   global.addRoom = promptAddRoom;

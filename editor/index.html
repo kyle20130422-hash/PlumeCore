@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,follow">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.6.13 + PlumeCore3D 0.4.0 WebGL</title>
+  <title>PlumeCore Web｜房間式 2D／3D 編輯器</title>
   <link rel="stylesheet" href="css/editor.css">
   <script src="js/i18n.js" defer></script>
 </head>
@@ -47,7 +47,7 @@
 
     <section id="viewport">
       <div id="viewport-toolbar">
-        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><button class="tool-btn" id="threeDModeToggle" onclick="PlumeCore3D.toggleMode()">◇ 3D 工作區</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addObject('cube')" hidden>＋ 立方體</button><button class="tool-btn" id="threeDAddSphere" onclick="PlumeCore3D.addObject('sphere')" hidden>＋ 球體</button><button class="tool-btn" id="threeDAddPlane" onclick="PlumeCore3D.addObject('plane')" hidden>＋ 平面</button><button class="tool-btn three-d-import-btn" id="threeDImportObj" hidden>匯入 OBJ</button>
+        <button class="tool-btn" onclick="resetCamera()">🎯 重置視角</button><select id="threeDCameraMode" class="tool-btn" aria-label="3D 攝影機模式" onchange="PlumeCore3D.setCameraMode(this.value)" hidden><option value="firstPerson">第一人稱</option><option value="thirdPerson">第三人稱</option><option value="fixed">非自由視角</option></select><select id="threeDCameraTarget" class="tool-btn" aria-label="3D 攝影機綁定目標" onchange="PlumeCore3D.bindTarget(this.value)" hidden><option value="player">綁定：玩家</option></select><button class="tool-btn" id="threeDAddCube" onclick="PlumeCore3D.addObject('cube')" hidden>＋ 立方體</button><button class="tool-btn" id="threeDAddSphere" onclick="PlumeCore3D.addObject('sphere')" hidden>＋ 球體</button><button class="tool-btn" id="threeDAddPlane" onclick="PlumeCore3D.addObject('plane')" hidden>＋ 平面</button><button class="tool-btn" id="threeDAddLight" onclick="PlumeCore3D.addLight()" hidden>＋ 光源</button><button class="tool-btn" id="threeDDuplicateSelected" onclick="PlumeCore3D.duplicateSelected()" hidden>複製</button><button class="tool-btn" id="threeDDeleteSelected" onclick="PlumeCore3D.deleteSelected()" hidden>刪除物件</button><button class="tool-btn three-d-import-btn" id="threeDImportObj" hidden>匯入 OBJ</button>
         <button class="tool-btn ui-toolbar-entry" id="openUieditorBtn" onclick="openUIEditorForSelection()">▤ UI 介面</button>
         <div class="camera-zoom-controls" aria-label="編輯攝影機縮放">
           <button class="tool-btn" onclick="adjustCameraZoom(0.9)" title="縮小">−</button>
@@ -124,7 +124,7 @@
           <div class="prop-row"><label>材質模型</label><select id="threeDMaterial"><option value="standard">標準</option><option value="mirror">鏡面</option><option value="emissive">自發光</option><option value="glass">玻璃</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></div>
           <div class="three-d-field-grid"><label>不透明度<input id="threeDOpacity" type="range" min="0" max="1" step="0.01"></label><label>粗糙度<input id="threeDRoughness" type="range" min="0" max="1" step="0.01"></label><label>金屬度<input id="threeDMetalness" type="range" min="0" max="1" step="0.01"></label></div>
           <div class="prop-row"><label>自發光強度</label><input id="threeDEmissive" type="range" min="0" max="2" step="0.01"></div>
-          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 剛體（實驗）</option><option>3D 碰撞體（實驗）</option><option>3D 音訊來源（預留）</option><option>3D 腳本（預留）</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><span class="comp-tip" id="threeDComponentList">尚未新增元件</span></div>
+          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 光源</option><option>3D 碰撞盒</option><option>3D 剛體（實驗）</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><div id="threeDComponentCards" class="three-d-component-cards"><span class="comp-tip">尚未新增元件</span></div></div>
           <div class="prop-row"><label>JS 腳本（資料欄位）</label><textarea id="threeDScript" rows="4" placeholder="3D 執行階段接入後執行"></textarea></div>
           <div class="prop-row"><label>單行指令（資料欄位）</label><input id="threeDCommand" type="text" placeholder="3D 指令執行器接入後執行"></div>
         </div></div>
@@ -533,6 +533,36 @@
       <div id="pc-language-setting-mount" aria-label="語言選擇"></div>
     </div>
   </section>
+
+  <div id="roomSettingsModal" class="room-settings-overlay" hidden>
+    <section class="room-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="roomSettingsTitle">
+      <header class="room-settings-header">
+        <div><small>ROOM CONFIGURATION</small><strong id="roomSettingsTitle">房間設定</strong></div>
+        <button type="button" aria-label="關閉房間設定" onclick="RoomSystem.closeSettings()">×</button>
+      </header>
+      <div class="room-settings-body">
+        <label class="room-settings-label" for="roomSettingsRoom">1. 選擇房間</label>
+        <select id="roomSettingsRoom" onchange="RoomSystem.renderSettings()"></select>
+        <div class="room-settings-label">2. 此房間的編輯模式</div>
+        <div class="room-mode-options">
+          <label><input type="radio" name="roomWorkspaceMode" value="2d" onchange="RoomSystem.setSelectedRoomMode('2d')"><span><b>2D</b><small>使用 PlumeCore 2D 場景與組件編輯器</small></span></label>
+          <label><input type="radio" name="roomWorkspaceMode" value="3d" onchange="RoomSystem.setSelectedRoomMode('3d')"><span><b>3D</b><small>使用 WebGL 場景、Mesh 與 3D 組件編輯器</small></span></label>
+        </div>
+        <p id="roomSettingsCurrentHint" class="room-settings-hint">目前正在編輯這個房間。</p>
+        <details class="room-settings-advanced">
+          <summary>進階房間模擬與載入設定</summary>
+          <label>非活動房間模擬<select id="roomSettingsSimulation" onchange="RoomSystem.setSelectedRoomSetting('simulation',this.value)"><option value="pause">完全暫停</option><option value="low">低頻模擬</option></select></label>
+          <label>低頻更新次數（Hz）<input id="roomSettingsLowFrequency" type="number" min="0.1" max="60" step="0.1" onchange="RoomSystem.setSelectedRoomSetting('lowFrequencyHz',this.value)"></label>
+          <label>房間載入方式<select id="roomSettingsLoading" onchange="RoomSystem.setSelectedRoomSetting('loadingPolicy',this.value)"><option value="automatic">自動載入</option><option value="manual">手動載入</option></select></label>
+        </details>
+      </div>
+      <footer class="room-settings-footer">
+        <button type="button" id="roomSettingsDelete" class="room-settings-delete" onclick="RoomSystem.deleteSelectedRoom()">3. 刪除房間</button>
+        <button type="button" class="room-settings-done" onclick="RoomSystem.closeSettings()">完成</button>
+      </footer>
+      <p class="room-settings-warning">刪除房間會永久移除其中的 2D 物件與 3D 場景，刪除後不可回去。</p>
+    </section>
+  </div>
 
   <div id="scriptModal" aria-hidden="true">
     <div id="scriptModalWindow">

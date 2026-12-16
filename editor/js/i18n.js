@@ -27,6 +27,10 @@
   const ROWS = [
     ['語言','Language','言語','언어'],
     ['語言設定','Language settings','言語設定','언어 설정'],
+    ['主控台','Console','コンソール','콘솔'],
+    ['應用程式設定','Application settings','アプリケーション設定','애플리케이션 설정'],
+    ['調整 PlumeCore 引擎的介面語言。語言選擇會自動保存在此瀏覽器。','Change the PlumeCore Engine interface language. Your selection is saved automatically in this browser.','PlumeCoreエンジンの表示言語を変更します。選択内容はこのブラウザーに自動保存されます。','PlumeCore 엔진 인터페이스 언어를 변경합니다. 선택한 언어는 이 브라우저에 자동 저장됩니다.'],
+    ['調整 PlumeCore Hub 的介面語言。此設定也會套用至引擎工作區。','Change the PlumeCore Hub interface language. This setting also applies to the Engine workspace.','PlumeCore Hubの表示言語を変更します。この設定はエンジンワークスペースにも適用されます。','PlumeCore Hub 인터페이스 언어를 변경합니다. 이 설정은 엔진 작업 공간에도 적용됩니다.'],
     ['自動偵測','Auto detect','自動検出','자동 감지'],
     ['首頁','Home','ホーム','홈'],
     ['引擎','Engine','エンジン','엔진'],
@@ -700,7 +704,8 @@
 
   function makeSelector() {
     if (!global.document || document.getElementById('plumeLanguageControl')) return;
-    const host = document.querySelector('header .header-actions')
+    const host = document.getElementById('pc-language-setting-mount')
+      || document.querySelector('header .header-actions')
       || document.querySelector('header .top-actions')
       || document.querySelector('header .nav-actions')
       || document.querySelector('header .nav')
@@ -714,7 +719,7 @@
     wrapper.id = 'plumeLanguageControl';
     wrapper.innerHTML = '<span class="pc-language-globe" aria-hidden="true">◎</span><label for="plumeLanguageSelect">語言</label><select id="plumeLanguageSelect" aria-label="語言設定"><option value="auto"></option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>';
     const style = document.createElement('style');
-    style.textContent = '.pc-language-control{display:inline-flex;align-items:center;gap:5px;margin:0 0 0 8px;padding:4px 7px;border:1px solid rgba(150,170,200,.28);border-radius:7px;background:rgba(12,18,27,.72);color:inherit;font:inherit;white-space:nowrap;flex-shrink:0}.pc-language-control label{font-size:11px;opacity:.78}.pc-language-globe{font-size:15px;line-height:1}.pc-language-control select{max-width:126px;min-width:92px;padding:3px 4px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:11px}.pc-language-control option{background:#182131;color:#eef4ff}@media(max-width:760px){.pc-language-control{gap:3px;margin-left:4px;padding:3px 5px}.pc-language-control label{display:none}.pc-language-control select{min-width:82px;max-width:92px}}';
+    style.textContent = '.pc-language-control{display:inline-flex;align-items:center;gap:7px;margin:0 0 0 8px;padding:6px 9px;border:1px solid rgba(150,170,200,.28);border-radius:5px;background:rgba(12,18,27,.72);color:inherit;font:inherit;white-space:nowrap;flex-shrink:0}.pc-language-control label{font-size:11px;opacity:.82}.pc-language-globe{font-size:15px;line-height:1}.pc-language-control select{max-width:160px;min-width:112px;padding:4px 6px;border:1px solid rgba(150,170,200,.24);border-radius:3px;outline:0;background:#202a32;color:inherit;font:inherit;font-size:11px}.pc-language-control option{background:#182131;color:#eef4ff}#pc-language-setting-mount .pc-language-control{margin:0;padding:8px 10px;background:#202a32;border-color:#3a4a55}@media(max-width:760px){.pc-language-control{gap:5px;margin-left:4px;padding:4px 6px}.pc-language-control label{display:inline}.pc-language-control select{min-width:96px;max-width:140px}}';
     document.head.appendChild(style);
     host.appendChild(wrapper);
     const select = wrapper.querySelector('select');
@@ -806,6 +811,24 @@
   };
   global.PlumeI18n = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  // Keep Hub and Engine language preferences synchronized while both are open.
+  if (global.addEventListener) {
+    global.addEventListener('storage', event => {
+      if (!event || event.key !== STORAGE_KEY) return;
+      const next = event.newValue === 'auto' || LANGS.includes(event.newValue) ? event.newValue : 'auto';
+      preference = next;
+      if (preference === 'auto') {
+        applyLanguage(timezoneLanguage() || browserLanguage() || 'en');
+        detectAutomaticLanguage().then(language => {
+          if (preference === 'auto') applyLanguage(language);
+        });
+      } else {
+        applyLanguage(preference);
+      }
+      refreshSelector();
+    });
+  }
 
   if (global.document) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

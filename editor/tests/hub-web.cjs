@@ -30,7 +30,7 @@ if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.i
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');
 if (!welcomeHtml.includes('name="robots" content="noindex,follow"') || !welcomeHtml.includes('rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/"')) throw new Error('Legacy welcome page must canonicalize to the public landing page.');
 new vm.Script(hub, { filename: 'hub/app.js' });
-if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.69') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.69.');
+if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.70') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.70.');
 if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
 if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
@@ -39,11 +39,13 @@ if (!hubVersion || !hubHtml.includes(`WEB ${hubVersion}`) || !hubHtml.includes(`
 for (const token of ['signInWithOAuth', "provider: 'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__', 'DEFAULT_SUPABASE_CONFIG', "storageKey: 'plumecore-hub-auth-token'", 'authErrorMessage', "new URL('./', location.href).href", ".eq('user_id',state.user.id)"]) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration or recovery feature: ${token}`);
 }
-for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"']) {
+for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"', 'data-view="settings"']) {
   if (!hubHtml.includes(token)) throw new Error(`Hub navigation item missing: ${token}`);
 }
 if (/data-view="templates"|id="view-templates"|templateGrid|loadTemplateCatalog|createProjectFromTemplate/.test(hubHtml + hub)) throw new Error('Template library code must be fully removed from Hub.');
 if (!hubHtml.includes("document.addEventListener('click'")) throw new Error('Hub independent sidebar navigation fallback is missing.');
+if (!hubHtml.includes('id="view-settings"') || !hubHtml.includes('id="pc-language-setting-mount"')) throw new Error('Hub Settings view must expose the shared language selector mount.');
+if (!editorHtml.includes('id="workspace-dock-tabs"') || !editorHtml.includes('id="workspace-settings-panel"') || !editorHtml.includes('id="pc-language-setting-mount"')) throw new Error('Engine workspace must expose the bottom Settings tab and language selector mount.');
 if (!hubHtml.includes('supabase-js@2.120.0')) throw new Error('Supabase JS SDK must be pinned.');
 if (!core.includes("HUB_URL_PARAMS.get('project')")) throw new Error('Editor project ID URL bridge is missing.');
 if (!core.includes("HUB_PROJECT_NAME || data.name")) throw new Error('Editor must prefer the current Hub project name over stale autosave metadata.');

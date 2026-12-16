@@ -302,8 +302,8 @@
           }
           if (!node || node.id == null) fail('無法建立地圖物件：' + source.name);
           const oldId = String(source.id);
-          const newId = String(node.id);
-          idMap.set(oldId, newId);
+          // Keep the engine's native ID type (normally a number) for strict hierarchy lookups.
+          idMap.set(oldId, node.id);
           const skip = new Set(['id','parentId','nodeType','roomId','isGlobal','runtime','scriptText','commandText','scriptLifecycle']);
           for (const [key, value] of Object.entries(source)) {
             if (skip.has(key) || BLOCKED_KEYS.has(key) || INTERNAL_KEYS.has(key) || key.startsWith('_') || key.startsWith('__')) continue;

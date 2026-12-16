@@ -383,8 +383,16 @@
       if (byteLength(input) > MAX_MAP_BYTES) fail('地圖匯入檔超過 4 MB。');
       try { raw = JSON.parse(input); } catch (_) { fail('地圖檔不是有效的 JSON。'); }
     }
+    if (!isPlainObject(raw) || raw.format !== FORMAT || Number(raw.version) !== VERSION) {
+      fail('地圖檔格式錯誤或版本不支援。');
+    }
+    if (!Array.isArray(raw.objects)) fail('地圖缺少有效的物件陣列。');
+    // Surface precise whitelist and hierarchy errors for user-provided files instead of
+    // collapsing every validation failure into the generic unsupported-format message.
+    const validatedObjects = raw.objects.map(normalizeNode);
+    validateGraph(validatedObjects);
     const map = normalizeMap(raw);
-    if (!map) fail('地圖檔格式錯誤、版本不支援或資料超過限制。');
+    if (!map) fail('地圖資料超過容量限制或包含不支援欄位。');
     map.id = makeId();
     map.name = text(options.name, 48, map.name);
     map.createdAt = new Date().toISOString();

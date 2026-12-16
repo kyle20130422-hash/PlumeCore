@@ -585,7 +585,7 @@ body:not(.game-mode) #viewport.three-d-workspace-active #viewport-toolbar{positi
 .room-settings-warning{margin:0;padding:0 16px 13px;color:#c58e80;font-size:9px}
 .three-d-component-cards{display:flex;flex-direction:column;gap:6px;width:100%}
 .three-d-component-card{padding:8px;background:#171e23;border:1px solid #3a4a54}
-.three-d-component-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;background:transparent;border:0;padding:0}
+.three-d-component-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;height:auto;min-height:0;margin-bottom:7px;background:transparent;border:0;padding:0}
 .three-d-component-card>header b{color:#b8e1f2;font-size:10px}
 .three-d-component-card>header button{padding:3px 7px;border:1px solid #664a4a;background:#302323;color:#e1b7b1;font-size:9px;cursor:pointer}
 .three-d-component-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}

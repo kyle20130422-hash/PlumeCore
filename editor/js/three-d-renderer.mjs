@@ -219,6 +219,7 @@ class PlumeCore3DViewport {
         Math.max(0.01, Number(object.scale?.y) || 1),
         Math.max(0.01, Number(object.scale?.z) || 1)
       );
+      mesh.updateMatrixWorld(true);
       const componentData=object.componentData||{};
       const hasMeshRenderer=(object.components||[]).includes('Mesh Renderer');
       const meshRenderer=componentData.meshRenderer||{};

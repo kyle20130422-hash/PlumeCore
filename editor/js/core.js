@@ -333,6 +333,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return lines;
     }
     window.markProjectDirty = markProjectDirty;
+    window.__plumeIsPlaying = () => !!isPlaying || !!isGameMode;
 
     function getProjectData() {
       const objects = gameObjects.filter(obj => !obj.__runtimeGenerated).map(obj => {

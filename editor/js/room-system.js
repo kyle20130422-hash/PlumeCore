@@ -80,6 +80,7 @@
     }));
   }
   function setRoomMode(id, mode) {
+    if (global.__plumeIsPlaying?.()) return false;
     if (mode !== '2d' && mode !== '3d') return false;
     const room = getRoom(id);
     if (!room || room.mode === mode) return !!room;
@@ -178,9 +179,10 @@
     });
     select.value = selectedId;
     const room = getRoom(selectedId);
-    document.querySelectorAll('input[name="roomWorkspaceMode"]').forEach(input => { input.checked = !!room && input.value === (room.mode || '2d'); });
+    const playing = !!global.__plumeIsPlaying?.();
+    document.querySelectorAll('input[name="roomWorkspaceMode"]').forEach(input => { input.checked = !!room && input.value === (room.mode || '2d'); input.disabled = playing; });
     const remove = document.getElementById('roomSettingsDelete');
-    if (remove) remove.disabled = rooms.length <= 1;
+    if (remove) remove.disabled = rooms.length <= 1 || playing;
     const simulation = document.getElementById('roomSettingsSimulation'); if (simulation) simulation.value = room?.simulation === 'low' ? 'low' : 'pause';
     const loading = document.getElementById('roomSettingsLoading'); if (loading) loading.value = room?.loadingPolicy === 'manual' ? 'manual' : 'automatic';
     const frequency = document.getElementById('roomSettingsLowFrequency'); if (frequency) frequency.value = String(room?.lowFrequencyHz || 2);
@@ -203,7 +205,7 @@
   function setSelectedRoomSetting(key, value) {
     const select = document.getElementById('roomSettingsRoom');
     const room = select ? getRoom(select.value) : null;
-    if (!room) return false;
+    if (!room || global.__plumeIsPlaying?.()) return false;
     if (key === 'simulation') { if (!['pause','low'].includes(value)) return false; room.simulation = value; }
     else if (key === 'loadingPolicy') { if (!['automatic','manual'].includes(value)) return false; room.loadingPolicy = value; }
     else if (key === 'lowFrequencyHz') { const n = Number(value); if (!Number.isFinite(n) || n < .1 || n > 60) return false; room.lowFrequencyHz = n; }

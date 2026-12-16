@@ -216,7 +216,7 @@ vm.runInContext(source, context, { filename: 'multiplayer-network.js' });
   assert.ok(room.includes('this.state.players.set(client.sessionId, player)') && room.includes('this.state.players.delete(client.sessionId)'), 'Room must add/remove the authoritative player state.');
   assert.ok(room.includes('player.x = finiteCoordinate(payload.x)') && room.includes('player.y = finiteCoordinate(payload.y)'), 'Server must validate and own player position updates.');
   assert.ok(room.includes('authoritative: t.boolean()') && room.includes('this.state.authoritative = this.authoritative'), 'Colyseus room must synchronize the authoritative-mode flag.');
-  assert.ok(room.includes('messages.input') && room.includes('this.setSimulationInterval') && room.includes('simulateAuthoritative'), 'Authoritative mode must consume input messages and simulate movement on the server.');
+  assert.ok(room.includes('input: (client, payload)') && room.includes('this.setSimulationInterval') && room.includes('simulateAuthoritative'), 'Authoritative mode must consume input messages and simulate movement on the server.');
   assert.ok(room.includes('sequence <= previous') && room.includes('this.inputUpdatedAt'), 'Authoritative inputs must reject stale sequence numbers and time out to neutral input.');
   assert.ok(source.includes("room.send('input'") && source.includes('room.state.authoritative') && source.includes('getLocalMovementInput'), 'The client must send button/axis inputs and accept server-owned position state.');
   assert.equal(serverConfig.authoritative, false, 'The new authoritative mode must remain opt-in for existing servers.');

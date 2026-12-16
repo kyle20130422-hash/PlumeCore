@@ -9,6 +9,16 @@
   const WORLD_TYPES=new Set(['rect','shape_rect','shape_sprite','shape_text']);
   const finite=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
   function normalizeRect(rect){
+    // Accept both public x/y/width/height rectangles and the normalized
+    // left/right/top/bottom rectangles produced internally by scene queries.
+    if (rect && ['left','right','top','bottom'].every(key => Number.isFinite(Number(rect[key])))) {
+      return {
+        left: Math.min(Number(rect.left), Number(rect.right)),
+        right: Math.max(Number(rect.left), Number(rect.right)),
+        top: Math.min(Number(rect.top), Number(rect.bottom)),
+        bottom: Math.max(Number(rect.top), Number(rect.bottom))
+      };
+    }
     const x=finite(rect?.x),y=finite(rect?.y),w=finite(rect?.width),h=finite(rect?.height);
     return {left:Math.min(x,x+w),right:Math.max(x,x+w),top:Math.min(y,y+h),bottom:Math.max(y,y+h)};
   }

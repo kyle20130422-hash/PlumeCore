@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,follow">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/plumecore.svg">
-  <title>PlumeCore Web｜2D v12.6.11 + PlumeCore3D 0.4.0 WebGL</title>
+  <title>PlumeCore Web｜2D v12.6.12 + PlumeCore3D 0.4.0 WebGL</title>
   <link rel="stylesheet" href="css/editor.css">
   <script src="js/i18n.js" defer></script>
 </head>
@@ -101,14 +101,29 @@
       </div>
       <input id="screenEffectImportInput" type="file" accept=".json,.plumefx.json,application/json" hidden>
 
-      <div id="console-wrapper">
-        <div id="console-header">
-          <span id="console-status">✔ 系統正常</span>
-          <button id="console-clear" onclick="clearConsole()">清除</button>
+      <div id="workspace-dock">
+        <div id="workspace-dock-tabs" role="tablist" aria-label="工作區下方工具">
+          <button type="button" class="workspace-dock-tab active" data-dock-tab="console" role="tab" aria-selected="true" onclick="setWorkspaceDockTab('console')">⌘ 主控台</button>
+          <button type="button" class="workspace-dock-tab" data-dock-tab="settings" role="tab" aria-selected="false" onclick="setWorkspaceDockTab('settings')">⚙ 設定</button>
         </div>
-        <div id="console-box" aria-live="polite"></div>
-        <div id="console-command-row"><input id="console-command-input" type="text" autocomplete="off" spellcheck="false" aria-label="引擎一次性指令" placeholder='{"command":"scene.inspect","parameters":{}}'><button type="button" id="console-command-submit">執行指令</button></div>
-        
+        <section id="workspace-settings-panel" class="workspace-dock-panel" role="tabpanel" hidden>
+          <div class="workspace-settings-copy">
+            <strong>語言設定</strong>
+            <span>調整 PlumeCore 引擎的介面語言。語言選擇會自動保存在此瀏覽器。</span>
+          </div>
+          <div id="pc-language-setting-mount" aria-label="語言選擇"></div>
+        </section>
+        <div id="workspace-console-panel" class="workspace-dock-panel" role="tabpanel">
+        <div id="console-wrapper">
+          <div id="console-header">
+            <span id="console-status">✔ 系統正常</span>
+            <button id="console-clear" onclick="clearConsole()">清除</button>
+          </div>
+          <div id="console-box" aria-live="polite"></div>
+          <div id="console-command-row"><input id="console-command-input" type="text" autocomplete="off" spellcheck="false" aria-label="引擎一次性指令" placeholder='{"command":"scene.inspect","parameters":{}}'><button type="button" id="console-command-submit">執行指令</button></div>
+          
+        </div>
+        </div>
       </div>
     </section>
 
@@ -788,5 +803,20 @@
   <script src="js/plumecore-ai.js"></script>
   <script src="js/browser-platform.js"></script>
   <script src="js/external-tools.js"></script>
+  <script>
+    function setWorkspaceDockTab(tab) {
+      const settings = tab === 'settings';
+      const consolePanel = document.getElementById('workspace-console-panel');
+      const settingsPanel = document.getElementById('workspace-settings-panel');
+      if (!consolePanel || !settingsPanel) return;
+      consolePanel.hidden = settings;
+      settingsPanel.hidden = !settings;
+      document.querySelectorAll('#workspace-dock-tabs [data-dock-tab]').forEach(button => {
+        const active = button.dataset.dockTab === (settings ? 'settings' : 'console');
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+  </script>
 </body>
 </html>

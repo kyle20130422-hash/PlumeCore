@@ -16,10 +16,11 @@
     <button class="nav-item" data-view="export"><span>⇧</span> 匯出中心</button>
     <div class="side-label">跨裝置</div>
     <button class="nav-item" data-view="cloud"><span>☁</span> 雲端專案</button>
+    <button class="nav-item settings-nav-item" data-view="settings"><span>⚙</span> 設定</button>
     <div class="side-bottom">
       <div class="account-mini"><div class="avatar" id="sideAvatar">?</div><div><b id="sideAccount">未登入</b><small id="sideAccountSub">本機模式</small></div></div>
       <div class="storage-mini"><span class="pulse"></span><div><b>瀏覽器儲存</b><small id="storageMini">初始化中…</small></div></div>
-      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.35</span></div>
+      <div class="side-version">PLUMECORE HUB <span>WEB 1.4.36</span></div>
     </div>
   </aside>
   <main class="main-area">
@@ -66,7 +67,15 @@
       <div class="setup-panel"><div class="setup-title"><b>雲端服務連線</b><span class="tag" id="cloudConfigState">啟動連線中</span></div><p>Hub 已內建 Supabase Project URL 與 Publishable Key，開啟頁面即可連線。這是公開前端金鑰，不具備管理員權限；Google Client Secret 只會儲存在 Supabase 控制台，不會放進 GitHub。</p><div class="config-summary"><div><small>Supabase Project Ref</small><b id="supabaseProjectRef">lwoitoddgblhfjapyhym</b></div><div><small>前端連線金鑰</small><b>Publishable Key（公開）</b></div><div><small>登入提供者</small><b>Google OAuth</b></div></div><div class="setup-actions"><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/providers" target="_blank" rel="noopener">設定 Google 登入提供者 ↗</a><a href="https://supabase.com/dashboard/project/lwoitoddgblhfjapyhym/auth/url-configuration" target="_blank" rel="noopener">設定登入回呼網址 ↗</a></div><div class="muted-note" id="cloudSetupHint">正在連接 Supabase 雲端服務…</div></div>
       <div class="subsection"><div class="section-row"><h3>我的雲端專案</h3><button class="btn" id="refreshCloudBtn">重新整理</button></div><div id="cloudProjectList" class="cloud-list"><div class="empty-loading">登入並設定雲端服務後載入。</div></div></div>
     </section>
-    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.35</span></footer>
+    <section class="view" id="view-settings">
+      <div class="page-heading"><div><div class="eyebrow">APPLICATION SETTINGS</div><h1>應用程式設定</h1><p>管理 PlumeCore Hub 與引擎工作區共用的介面偏好。</p></div></div>
+      <div class="settings-card">
+        <div class="settings-card-heading"><b>語言設定</b><span>LANGUAGE</span></div>
+        <p>調整 PlumeCore Hub 的介面語言。此設定也會套用至引擎工作區。</p>
+        <div id="pc-language-setting-mount" aria-label="語言選擇"></div>
+      </div>
+    </section>
+    <footer class="statusbar"><span><i class="status-dot"></i><span id="statusText">Hub 已啟動</span></span><span id="statusRight">PlumeCore Hub Web 1.4.36</span></footer>
   </main>
 
   <aside class="inspector"><div class="inspector-head"><span>檢視器</span><span class="inspector-dots">•••</span></div>
@@ -83,7 +92,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="app.js"></script><script>
   (() => {
-    const titles = {projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'};
+    const titles = {projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案',settings:'設定'};
     document.addEventListener('click', event => {
       const button = event.target.closest('.nav-item');
       if (!button) return;

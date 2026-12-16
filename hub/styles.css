@@ -58,3 +58,15 @@ body{display:grid;grid-template-columns:216px minmax(420px,1fr) 270px;overflow:h
 .engine-type-card span{display:flex;flex-direction:column;gap:5px;min-width:0}
 .engine-type-card b{font-size:11px;color:#e0ecef}.engine-type-card small{font-size:9px;line-height:1.55;color:#879aa4}
 @media(max-width:520px){.engine-type-picker{grid-template-columns:1fr}}
+
+
+/* Settings view and bottom sidebar preference entry. */
+ .settings-nav-item{margin-top:12px;border-top:1px solid #293740;}
+.settings-card{max-width:760px;padding:20px 22px;background:#171f26;border:1px solid var(--line);border-radius:5px;}
+.settings-card-heading{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.settings-card-heading b{font-size:13px;color:#dce5ea;}
+.settings-card-heading span{font-size:9px;letter-spacing:1.6px;color:#64848c;}
+.settings-card>p{margin:14px 0;color:#82919b;font-size:11px;line-height:1.7;}
+.settings-card #pc-language-setting-mount{display:flex;align-items:center;}
+.settings-card #pc-language-setting-mount .pc-language-control{margin:0;background:#202a32;border-color:#3a4a55;}
+@media(max-width:680px){.side-bottom>.settings-nav-item{display:inline-flex;width:auto;margin:8px 3px 0 0;border:1px solid transparent;border-radius:5px;padding:8px;}}

@@ -62,8 +62,8 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore2D v12.6.13 · 主要編輯器</span><span class="status experimental">PlumeCore3D v0.4.0 · 原型</span><span class="status">Hub Web 1.4.36</span><span class="status">Builder 0.1.3</span></div>
-<a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 2D 編輯器</a><a class="button" href="../editor/?engine=3d">開啟 3D 原型</a><a class="button" href="../llms.txt">AI 文字索引</a>
+<div class="statuses"><span class="status">PlumeCore 12.6.15 · 房間式 2D／3D 編輯</span><span class="status experimental">3D WebGL 0.4.2 · 原型功能</span><span class="status">Hub Web 1.4.36</span><span class="status">Builder 0.1.3</span></div>
+<a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 PlumeCore 編輯器</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
 <section class="doc" id="overview">
@@ -81,13 +81,13 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>2. 快速開始</h2>
 <ol>
 <li>開啟 <a href="../hub/">PlumeCore Hub</a>，按「建立專案」。</li>
-<li>輸入名稱，選擇 2D 或 3D 引擎類型。一般遊戲製作建議先選 2D；3D 選項目前會開啟原型工作區。</li>
+<li>輸入名稱建立一般 PlumeCore 專案；開啟後在「房間設定」中，為各房間分別指定 2D 或 3D 編輯模式。</li>
 <li>進入編輯器後，按左側「新增組件」建立場景主物件、文字或圖片節點。</li>
 <li>選取節點，在右側 Inspector 調整名稱、位置、尺寸、外觀、材質或加入邏輯組件。</li>
 <li>按 Play 測試遊戲；瀏覽器專案會自動存檔。需要備份或搬移時，下載專案 JSON。</li>
 <li>完成後使用「匯出遊戲」產生單檔 HTML、ZIP，或 Windows Builder 使用的建置檔。</li>
 </ol>
-<p>快速入口：<a href="../hub/">Hub</a> · <a href="../editor/">2D 編輯器</a> · <a href="../editor/?engine=3d">3D 原型</a> · <a href="../builder/">Windows Builder 說明</a></p>
+<p>快速入口：<a href="../hub/">Hub</a> · <a href="../editor/">PlumeCore 編輯器</a> · <a href="../builder/">Windows Builder 說明</a></p>
 </section>
 
 <section class="doc" id="editor">
@@ -395,7 +395,7 @@ PlumeSave.keys()</pre>
 <section class="doc" id="hub">
 <h2>13. PlumeCore Hub、專案儲存與雲端同步</h2>
 <h3>Hub 工作區</h3>
-<ul><li>專案管理：建立、開啟、搜尋、排序、重新命名及匯入／匯出 JSON。</li><li>引擎庫：選擇 2D 或 3D 工作區入口。</li><li>JSON 存放區：查看瀏覽器本機專案儲存資訊，匯出備份。</li><li>匯出中心：查看 HTML、ZIP 與 Windows Builder 發佈方式。</li><li>雲端專案：透過 Google OAuth 登入 Supabase Auth，手動上傳或下載專案。</li></ul>
+<ul><li>專案管理：建立、開啟、搜尋、排序、重新命名及匯入／匯出 JSON。</li><li>引擎庫：開啟 PlumeCore 編輯器；各房間的 2D／3D 模式由編輯器「房間設定」管理。</li><li>JSON 存放區：查看瀏覽器本機專案儲存資訊，匯出備份。</li><li>匯出中心：查看 HTML、ZIP 與 Windows Builder 發佈方式。</li><li>雲端專案：透過 Google OAuth 登入 Supabase Auth，手動上傳或下載專案。</li></ul>
 <h3>本機資料</h3>
 <p>Hub 使用 IndexedDB 管理專案索引，編輯器使用獨立 IndexedDB 專案資料。資料依瀏覽器與網站來源隔離；清除瀏覽器網站資料可能刪除本機專案，因此建議定期下載 JSON 備份。</p>
 <h3>Google 登入與雲端同步</h3>
@@ -415,13 +415,15 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="3d">
-<h2>15. PlumeCore3D v0.4.0：3D 原型使用與限制</h2>
-<p>在 Hub 建立 3D 專案，或透過 <code>../editor/?engine=3d</code> 開啟 3D 工作區。此原型以 Three.js r187、WebGLRenderer、真實透視攝影機與 GPU Mesh 渲染。</p>
-<h3>目前可操作內容</h3>
-<ul><li>建立立方體、球體、平面，並從 3D 工作區「匯入 OBJ」讀取 Wavefront OBJ 網格。</li><li>點選場景 Mesh，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ 與顏色。</li><li>設定標準、鏡面、自發光、玻璃、金屬、霧面、磨砂玻璃材質。</li><li>調整材質不透明度、粗糙度、金屬度、自發光強度。</li><li>使用第一人稱、第三人稱或非自由視角；可綁定相機目標。</li><li>具備方向光、半球環境光、環境反射、陰影、地面、網格與座標軸。</li></ul>
+<h2>15. 房間式 3D 編輯模式 v0.4.2</h2>
+<p>PlumeCore 不再建立獨立的 3D Studio 專案。Hub 建立一般專案後，開啟編輯器，點擊「房間設定」，選擇要設定的房間，再指定該房間使用 2D 或 3D 模式。切換房間時，編輯器會自動載入該房間的工作模式、3D 場景與編輯相機。</p>
+<h3>房間設定</h3>
+<ul><li>房間設定可選擇任一房間，切換該房間的 2D／3D 模式。</li><li>原有非活動房間暫停、低頻模擬及自動／手動載入設定仍保留在進階設定內。</li><li>刪除房間會先要求確認，並永久刪除該房間的 2D 物件、3D 場景及房間設定；刪除後不可復原，最後一個房間不可刪除。</li><li>舊版專案若只有全域 engineType 3d，載入時會將 3D 模式遷移到未設定模式的房間，並把舊 threeDScene 放進目前房間。</li></ul>
+<h3>3D 場景操作與組件</h3>
+<ul><li>新增立方體、球體、平面與點光源；可匯入 Wavefront OBJ 網格。</li><li>選取物件後，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ、顏色與材質。</li><li>Mesh Renderer 可控制是否顯示及投射／接收陰影。</li><li>3D 光源可設定顏色、強度與照射距離，使用真正的 Three.js PointLight。</li><li>3D 碰撞盒會顯示 Mesh 的 BoxHelper 輪廓，並可標記 Trigger；目前是編輯器視覺預覽，不會進行碰撞解算。</li><li>3D 剛體（實驗）可保存質量、重力及運動學設定，但尚未接入 3D 物理解算。</li><li>可使用複製、刪除物件；Ctrl+D 複製，Delete 刪除。相機支援滾輪推近／拉遠、右鍵旋轉與飛行、中鍵平移、Alt+左鍵環繞、F 聚焦。</li><li>材質支援標準、鏡面、自發光、玻璃、金屬、霧面與磨砂玻璃；具有方向光、半球環境光、環境反射與陰影。</li></ul>
 <h3>目前未完成</h3>
-<ul><li>3D 剛體物理及完整 3D 碰撞解算。</li><li>GLTF／GLB 匯入、UV／貼圖、PBR 貼圖組、材質檔、骨架與動畫匯入。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期及 3D 命令系統。</li><li>完整 3D 遊戲 Play、場景物理與正式發佈流程。</li></ul>
-<div class="note warn">Inspector 中出現「3D 剛體（實驗）」「3D 碰撞體（實驗）」或「3D 腳本（預留）」等欄位，代表資料／介面預留或實驗階段，不代表已存在可用的物理求解或腳本執行功能。</div>
+<ul><li>完整 3D 剛體物理、碰撞解算、關節與觸發器事件。</li><li>GLTF／GLB 匯入、UV／貼圖、完整 PBR 貼圖組、骨架與動畫。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期、3D 命令系統與完整 3D Play／正式發佈流程。</li></ul>
+<div class="note warn">3D 碰撞盒目前只繪製編輯器輪廓；剛體目前只保存設定。這兩項尚不代表存在完整的 3D 物理解算。</div>
 </section>
 
 <section class="doc" id="external-tools">

@@ -131,7 +131,7 @@ assert.ok(html.includes('id="threeDRotX"') && html.includes('id="threeDRotY"') &
 console.log('PASS: PlumeCore browser platform integrity checks.');
 
 assert.ok(core.includes("HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d'"), 'Editor must read the Hub-selected engine type.');
-assert.ok(core.includes("engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d'"), 'Project JSON must persist its engine type.');
+assert.ok(core.includes("const activeEngineType = activeRoom?.mode === '3d' ? '3d' : '2d';") && core.includes('engineType: activeEngineType,'), 'Project JSON must persist the active room mode for legacy compatibility.');
 assert.ok(core.includes("window.PlumeCore3D.toggleMode?.(true)"), 'The active 3D room must activate its editor workspace.');
 assert.ok(core.includes("const use3D = nextRoom?.mode === '3d'"), 'Selecting a room must switch the editor workspace from its saved room mode.');
 assert.ok(html.includes('id="roomSettingsModal"') && html.includes("RoomSystem.setSelectedRoomMode('3d')"), 'Room Settings must offer a per-room 3D mode.');

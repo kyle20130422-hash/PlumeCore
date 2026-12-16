@@ -389,7 +389,7 @@ main { position: relative; }
 .screen-effects-actions { display:flex; flex-wrap:wrap; gap:5px; }
 .screen-effects-actions .tool-btn { flex:1; min-width:95px; }
 .screen-effects-list { max-height:110px; overflow:auto; padding:6px 7px; background:#17191b; border:1px solid #373d42; color:#9ba8b0; font:10px/1.6 Consolas,'Microsoft JhengHei',monospace; white-space:pre-wrap; }
-#canvasStage { position:relative; flex:none; width:min(1100px, calc(100% - 32px), calc((100vh - 224px) * 16 / 9)); max-width:100%; aspect-ratio:16 / 9; height:auto; line-height:0; overflow:hidden; isolation:isolate; background:#121212; outline:1px solid #3c3c3c; box-shadow:0 0 15px rgba(0,0,0,.5); }
+#canvasStage { position:relative; flex:none; width:min(1100px, calc(100% - 32px), calc((100vh - 280px) * 16 / 9)); max-width:100%; aspect-ratio:16 / 9; height:auto; line-height:0; overflow:hidden; isolation:isolate; background:#121212; outline:1px solid #3c3c3c; box-shadow:0 0 15px rgba(0,0,0,.5); }
 /* 三層畫布必須共用完全相同的 CSS 矩形；邊框放在 stage，不可只加在來源 canvas。 */
 #canvasStage #gameCanvas { display:block; width:100%; height:100%; position:absolute; inset:0; z-index:1; border:0; box-shadow:none; border-radius:0; touch-action:none; }
 #canvasStage .canvas-overlay { position:absolute; inset:0; display:block; width:100%; height:100%; border:0; box-shadow:none; border-radius:0; background:transparent; pointer-events:none; }
@@ -532,21 +532,22 @@ body.game-mode #physicsDebugToggle { display:none !important; }
 }
 
 
-/* Engine workspace bottom dock: Console and Settings share one compact panel. */
-#workspace-dock{width:100%;flex:none;margin-top:auto;background:#181818;border-top:1px solid #303030;}
-#workspace-dock-tabs{height:29px;display:flex;align-items:stretch;gap:2px;padding:0 8px;background:#202020;border-bottom:1px solid #333;}
-.workspace-dock-tab{min-width:82px;padding:0 13px;border:0;border-right:1px solid #303030;background:transparent;color:#929292;font:11px Consolas,'Microsoft JhengHei',monospace;cursor:pointer;}
-.workspace-dock-tab:hover{background:#292929;color:#ddd;}
-.workspace-dock-tab.active{background:#181818;color:#e5f3ff;border-bottom:2px solid #007acc;}
-#workspace-settings-panel{min-height:102px;padding:15px 18px;display:flex;align-items:center;gap:22px;background:#181818;}
-.workspace-settings-copy{display:flex;flex-direction:column;gap:7px;max-width:540px;}
-.workspace-settings-copy strong{font-size:12px;color:#ddd;}
-.workspace-settings-copy span{font-size:10px;line-height:1.6;color:#858585;}
+/* Engine Settings is an application-level bottom section, independent of the Preview and Console. */
+header{flex:none;}
+main{min-height:0;}
+#viewport{min-height:0;}
+#console-wrapper{margin-bottom:0;}
+#workspace-settings-dock{width:100%;flex:none;position:relative;z-index:20;background:#181818;border-top:1px solid #343434;box-shadow:0 -3px 12px rgba(0,0,0,.22);}
+.workspace-settings-heading{height:27px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#222;border-bottom:1px solid #343434;color:#d9e5eb;font-size:11px;font-weight:600;}
+.workspace-settings-heading small{color:#687982;font:9px Consolas,monospace;letter-spacing:1.4px;}
+.workspace-settings-content{min-height:55px;display:flex;align-items:center;gap:24px;padding:8px 16px;background:#181818;}
+.workspace-settings-copy{display:flex;flex-direction:column;gap:4px;min-width:180px;}
+.workspace-settings-copy strong{font-size:11px;color:#ddd;}
+.workspace-settings-copy span{font-size:10px;line-height:1.45;color:#858585;}
 #pc-language-setting-mount{display:flex;align-items:center;min-width:0;}
-#pc-language-setting-mount .pc-language-control{margin:0;padding:8px 10px;border:1px solid #3f4850;border-radius:3px;background:#202326;}
+#pc-language-setting-mount .pc-language-control{margin:0;padding:7px 10px;border:1px solid #3f4850;border-radius:3px;background:#202326;}
 #pc-language-setting-mount .pc-language-control label{display:inline;color:#aaa;}
 #pc-language-setting-mount .pc-language-control select{min-width:122px;background:#202326;color:#eee;border:1px solid #3f4850;}
-#workspace-console-panel[hidden],#workspace-settings-panel[hidden]{display:none!important;}
-#console-wrapper{margin-bottom:0;}
-body.game-mode #workspace-dock{display:none;}
-@media(max-width:600px){#workspace-settings-panel{align-items:flex-start;flex-direction:column;gap:10px;padding:11px 12px;}.workspace-settings-copy{gap:4px;}#pc-language-setting-mount .pc-language-control{max-width:100%;}}
+body.game-mode #workspace-settings-dock{display:none;}
+@media(max-width:760px){.workspace-settings-content{gap:12px;padding:7px 9px;}.workspace-settings-copy{min-width:120px;}.workspace-settings-copy span{max-width:260px;}}
+@media(max-width:600px){.workspace-settings-content{align-items:flex-start;flex-direction:column;gap:7px;padding:8px 10px;}.workspace-settings-heading{height:25px;padding:0 10px;}}

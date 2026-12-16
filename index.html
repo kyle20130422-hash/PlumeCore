@@ -31,12 +31,12 @@
     "applicationSubCategory": "2D game engine and experimental 3D WebGL editor",
     "operatingSystem": "Modern web browser; Windows x64 for the standalone Builder",
     "browserRequirements": "A modern browser such as Chrome or Edge; WebGL-capable GPU for the 3D workspace",
-    "softwareVersion": "1.4.71",
+    "softwareVersion": "1.4.73",
     "inLanguage": "zh-TW",
     "url": "https://kyle20130422-hash.github.io/PlumeCore/",
     "featureList": [
-      "PlumeCore2D v12.6.13 browser-based 2D game editor",
-      "PlumeCore3D 0.4.0 experimental Three.js WebGL workspace",
+      "PlumeCore Engine 12.6.15 with per-room 2D and 3D editing modes",
+      "PlumeCore3D 0.4.2 Three.js WebGL editor prototype",
       "Scene hierarchy, objects, Player and Trigger definitions, components and custom JavaScript",
       "Rooms, portals, global objects, camera controls and world bounds",
       "Player-centred large-world streaming with pause, low-frequency simulation, unload and restore, and low-resolution blurred snapshots",
@@ -143,13 +143,12 @@
     <div class="actions">
       <a class="button primary" href="hub/">開啟 PlumeCore Hub　→</a>
       <a class="button" href="editor/">直接開啟 2D 編輯器</a>
-      <a class="button" href="editor/?engine=3d">開啟 3D 工作區原型</a>
       <a class="button" href="guide/">閱讀完整使用手冊</a>
     </div>
     <div class="fine">瀏覽器即可使用 2D 編輯器 · Hub 管理專案 · 本機 Builder 建置 Windows EXE</div>
     <div class="status-row">
-      <span class="status"><strong>PlumeCore2D</strong> v12.6.13 · 主要編輯器</span>
-      <span class="status experimental"><strong>PlumeCore3D</strong> v0.4.0 · 原型開發中</span>
+      <span class="status"><strong>PlumeCore</strong> v12.6.15 · 房間式 2D／3D 編輯</span>
+      <span class="status experimental"><strong>3D WebGL</strong> v0.4.2 · 原型功能持續擴充</span>
       <span class="status">Hub Web 1.4.36</span>
     </div>
   </section>
@@ -164,10 +163,10 @@
         <a class="button primary" href="editor/">開啟 PlumeCore2D</a>
       </article>
       <article class="engine-card experimental">
-        <div class="engine-top"><h3>PlumeCore3D</h3><span class="pill">實驗原型 · v0.3.0</span></div>
+        <div class="engine-top"><h3>PlumeCore 3D 編輯模式</h3><span class="pill">房間內選擇 · v0.4.2</span></div>
         <p>使用 Three.js r187 與 WebGLRenderer 的真實 3D 場景檢視器，具備透視攝影機、GPU Mesh、深度緩衝、陰影與 PBR 材質預覽。</p>
         <ul><li>目前可建立立方體、球體與平面，選取 Mesh 並編輯 XYZ 位置、旋轉、縮放。</li><li>攝影機提供第一人稱、第三人稱、非自由視角。</li><li>可調整標準、鏡面、自發光、玻璃、金屬、霧面及磨砂材質。</li><li>3D 剛體、碰撞、模型匯入、Transform Gizmo 與腳本執行期仍未完成。</li></ul>
-        <a class="button" href="editor/?engine=3d">試用 3D 工作區原型</a>
+        <p>開啟任一專案後，進入「房間設定」將房間模式切換為 3D，即可使用 WebGL 場景編輯器。</p>
       </article>
     </div>
   </section>

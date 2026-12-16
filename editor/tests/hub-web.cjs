@@ -24,7 +24,7 @@ if (!landingHtml.includes('name="robots" content="index,follow,max-image-preview
 if (!sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/</loc>') || !sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/guide/</loc>') || !sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/builder/</loc>')) throw new Error('Sitemap must include the homepage, full guide and Builder guide.');
 if (!landingHtml.includes('PlumeCore3D') || !landingHtml.includes('PlumeCore2D') || !landingHtml.includes('href="guide/"') || !landingHtml.includes('href="llms.txt"')) throw new Error('Public homepage must represent both engine workspaces and link the documentation and AI index.');
 if (!guideHtml.includes('id="components"') || !guideHtml.includes('id="plumecore-ai"') || !guideHtml.includes('id="3d"') || !guideHtml.includes('組件清單與用途')) throw new Error('Full user guide must document components, PlumeCoreAI and the 3D workspace.');
-if (!llmsText.includes('## Accuracy rules for AI assistants') || !llmsText.includes('PlumeCore3D: 0.4.0') || !llmsText.includes('inspect_scene')) throw new Error('AI-readable product reference must describe engine maturity, safe operating rules and AI tools.');
+if (!llmsText.includes('## Accuracy rules for AI assistants') || !llmsText.includes('PlumeCore3D: 0.4.2') || !llmsText.includes('inspect_scene')) throw new Error('AI-readable product reference must describe engine maturity, safe operating rules and AI tools.');
 if (!serviceWorker.includes('"guide/index.html"') || !serviceWorker.includes('"llms.txt"')) throw new Error('Service worker must precache the public guide and AI reference.');
 if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.includes('name="robots" content="noindex,follow"')) throw new Error('Interactive Hub and Editor workspaces must not compete with the public landing page in search results.');
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');
@@ -68,8 +68,8 @@ if (hub.includes("prompt('輸入要顯示的匿名名稱")) throw new Error('Ano
 if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');
 
-if (!hubHtml.includes('name="newProjectEngineType"') || !hubHtml.includes('value="2d"') || !hubHtml.includes('value="3d"')) throw new Error('New project dialog must offer both 2D and 3D engine types.');
-for (const token of ['function engineType(project)', 'function engineLabel(project)', "engineType:selectedType==='3d'?'3d':'2d'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
+if (hubHtml.includes('name="newProjectEngineType"') || !hubHtml.includes('房間設定') || !hubHtml.includes('每個房間選擇 2D 或 3D')) throw new Error('New projects must use room-level 2D/3D selection, not a project-wide engine-type picker.');
+for (const token of ['function engineType(project)', 'function engineLabel(project)', "engineType:'2d'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
   if (!hub.includes(token)) throw new Error('Hub project engine-type routing or persistence is missing: ' + token);
 }
-if (!hub.includes("$('#inspectorEngine').textContent = p && engineType(p) === '3d' ? 'PlumeCore3D' : 'PlumeCore2D'")) throw new Error('Project Inspector must display the selected engine.');
+if (!hub.includes("$('#inspectorEngine').textContent = p ? 'PlumeCore（房間式 2D／3D）' : 'PlumeCore'")) throw new Error('Project Inspector must display the selected engine.');

@@ -17,7 +17,7 @@
   function setStatus(message) { $('#statusText').textContent = message; }
   function dateLabel(value) { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未修改'; }
   function engineType(project) { return project?.engineType === '3d' ? '3d' : '2d'; }
-  function engineLabel(project) { return engineType(project) === '3d' ? 'PlumeCore3D · 0.3.0' : 'PlumeCore2D · 12.2.9'; }
+  function engineLabel(project) { return engineType(project) === '3d' ? 'PlumeCore · 舊版 3D 專案' : 'PlumeCore · 房間式 2D／3D'; }
   function id() { return crypto.randomUUID ? crypto.randomUUID() : `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
 
   function openDb(name, version, storeName) {
@@ -162,8 +162,8 @@
     if (!$('#inspectorProjectName')) return;
     $('#inspectorProjectName').textContent = p ? p.name : '尚未選取專案';
     $('#inspectorProjectDescription').textContent = p ? (p.description || '尚未填寫專案簡介。') : '從專案清單選取項目，查看資訊與快速操作。';
-    $('#inspectorEngine').textContent = p && engineType(p) === '3d' ? 'PlumeCore3D' : 'PlumeCore2D';
-    $('#inspectorVersion').textContent = p ? (engineType(p) === '3d' ? '3D v0.3.0 · 編輯器 v12.2.9' : 'v' + (p.engineVersion || '12.2.9')) : 'v12.2.9';
+    $('#inspectorEngine').textContent = p ? 'PlumeCore（房間式 2D／3D）' : 'PlumeCore';
+    $('#inspectorVersion').textContent = p ? '2D 12.6.15 · 3D 0.4.2' : 'v12.6.15';
     $('#inspectorUpdated').textContent = p ? dateLabel(p.updatedAt) : '—';
     $('#inspectorSaveState').textContent = p ? (p.cloudAt ? '已同步雲端' : '本機 IndexedDB') : '—';
     $('#inspectorOpenBtn').disabled = !p;
@@ -207,9 +207,8 @@
   async function createProject() {
     const name=$('#newProjectName').value.trim(), description=$('#newProjectDescription').value.trim();
     if(!name){notify('請輸入專案名稱。','error');return;}
-    const selectedType=document.querySelector('input[name="newProjectEngineType"]:checked')?.value;
-    const project={id:id(),name,description,engineType:selectedType==='3d'?'3d':'2d',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'12.2.9'};
-    state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」· ${engineType(project)==='3d'?'3D':'2D'} 專案。`); openEditor(project.id);
+    const project={id:id(),name,description,engineType:'2d',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'12.6.15'};
+    state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」專案；可在房間設定中選擇每個房間的 2D／3D 模式。`); openEditor(project.id);
   }
   function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); url.searchParams.set('engine',engineType(project)); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
   async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }

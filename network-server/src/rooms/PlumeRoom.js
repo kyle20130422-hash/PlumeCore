@@ -130,8 +130,9 @@ export class PlumeRoom extends Room {
     const player = new Player();
     player.name = cleanName(options.name);
     player.color = cleanColor(options.color);
-    player.x = Math.max(-this.worldLimit, Math.min(this.worldLimit, finiteCoordinate(options.x)));
-    player.y = Math.max(-this.worldLimit, Math.min(this.worldLimit, finiteCoordinate(options.y)));
+    // Spawn is server-owned; never accept client-chosen initial coordinates.
+    player.x = 0;
+    player.y = 0;
     player.vx = 0;
     player.vy = 0;
     this.state.players.set(client.sessionId, player);

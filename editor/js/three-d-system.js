@@ -530,10 +530,12 @@ function init(){
   bind('threeDLightingIntensity',e=>setLighting('intensity',e.target.value));
   bind('threeDComponentAdd',()=>{const e=$('threeDComponentPicker');if(e?.value)attachComponent(e.value);},'click');
   bind('threeDComponentCards',e=>{
-    const remove=e.target?.closest?.('[data-three-d-remove]');if(remove){removeComponent(remove.dataset.threeDRemove);return;}
     const input=e.target?.closest?.('[data-three-d-component][data-three-d-key]');if(!input)return;
     updateComponentSetting(input.dataset.threeDComponent,input.dataset.threeDKey,input.type==='checkbox'?input.checked:input.value);
   },'change');
+  bind('threeDComponentCards',e=>{
+    const remove=e.target?.closest?.('[data-three-d-remove]');if(remove)removeComponent(remove.dataset.threeDRemove);
+  },'click');
   bind('threeDAddLight',addLight,'click');
   bind('threeDDuplicateSelected',duplicateSelected,'click');
   bind('threeDDeleteSelected',deleteSelected,'click');

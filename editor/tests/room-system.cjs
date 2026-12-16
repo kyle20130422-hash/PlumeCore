@@ -119,4 +119,39 @@ if (!scopedVisible) throw new Error('Global object was omitted from its assigned
 const inherited = { id: 'new-global-child', parentId: null };
 context.RoomSystem.applyNewObject(inherited, globalRoot.id);
 if (!inherited.isGlobal || JSON.stringify(inherited.globalRoomIds) !== JSON.stringify(['room-a', 'room-c'])) throw new Error('New children did not inherit global room visibility settings.');
-console.log('PASS: portals, seamless transitions, nested actor reassignment, velocity handling, camera sync and per-room global visibility.');
+
+// Room workspace mode is stored independently and every 3D room retains its own scene.
+context.PlumeCore3D = {
+  scene: { room: 'none' },
+  serialize() { return JSON.parse(JSON.stringify(this.scene)); }
+};
+context.RoomSystem.load(rooms, 'room-a', '2d');
+if (context.RoomSystem.getRoom('room-a').mode !== '2d') throw new Error('Legacy rooms should default to 2D unless the project metadata says otherwise.');
+context.RoomSystem.setRoomMode('room-a', '3d');
+context.PlumeCore3D.scene = { room: 'room-a', objects: ['cube-a'] };
+context.RoomSystem.switchRoom('room-b');
+if (context.RoomSystem.getRoom('room-a').threeDScene?.room !== 'room-a') throw new Error('Leaving a 3D room did not save its scene.');
+context.RoomSystem.setRoomMode('room-b', '3d');
+context.PlumeCore3D.scene = { room: 'room-b', objects: ['sphere-b'] };
+context.RoomSystem.switchRoom('room-c');
+if (context.RoomSystem.getRoom('room-b').threeDScene?.room !== 'room-b') throw new Error('Each 3D room must save its own scene before switching.');
+context.RoomSystem.switchRoom('room-a');
+if (context.RoomSystem.getRoom('room-a').threeDScene?.objects?.[0] !== 'cube-a') throw new Error('Switching back to a 3D room must retain its scene data.');
+const serializedRooms = context.RoomSystem.serialize();
+if (!serializedRooms.some(item => item.id === 'room-a' && item.mode === '3d' && item.threeDScene?.room === 'room-a')) throw new Error('3D room mode and scene must be serialized.');
+const doomedRoot = { id: 'doomed-root', parentId: null, nodeType: 'rect', roomId: 'room-a' };
+const doomedChild = { id: 'doomed-child', parentId: 'doomed-root', nodeType: 'wall_collider', roomId: 'room-a' };
+const scopedGlobal = { id: 'shared-global', parentId: null, nodeType: 'rect', roomId: 'room-a', isGlobal: true, globalRoomIds: ['room-a', 'room-c'] };
+context.gameObjects = [doomedRoot, doomedChild, scopedGlobal];
+context.__plumeRemoveObjects = ids => {
+  const remove = new Set(ids.map(String)); let changed = true;
+  while (changed) { changed = false; for (const item of context.gameObjects) if (item.parentId != null && remove.has(String(item.parentId)) && !remove.has(String(item.id))) { remove.add(String(item.id)); changed = true; } }
+  context.gameObjects = context.gameObjects.filter(item => !remove.has(String(item.id)));
+};
+if (!context.RoomSystem.removeRoom('room-a')) throw new Error('Room deletion should succeed when another room remains.');
+if (context.RoomSystem.getRoom('room-a')) throw new Error('Deleted room settings and its 3D scene should be permanently removed.');
+if (context.gameObjects.some(item => item.id === 'doomed-root' || item.id === 'doomed-child')) throw new Error('Room deletion must also remove the room 2D objects and their children.');
+if (scopedGlobal.globalRoomIds.includes('room-a') || !scopedGlobal.globalRoomIds.includes('room-c')) throw new Error('Deleting a room must remove it from global object room scopes without deleting the global object.');
+if (context.RoomSystem.getRooms().length !== 2) throw new Error('Room deletion must retain all other rooms.');
+
+console.log('PASS: portals, per-room 2D/3D modes, independent 3D scenes, permanent room deletion and global visibility.');

@@ -17,7 +17,7 @@ function el(id){
 }
 const document={readyState:'complete',body:{classList:{contains(){return false;}}},getElementById:el,
   addEventListener(type,fn){documentHandlers.set(type,fn);}};
-const window={document,devicePixelRatio:1,location:{search:'?engine=3d'},
+const window={document,devicePixelRatio:1,location:{search:''},
   addEventListener(type,fn){windowHandlers.set(type,fn);},
   requestAnimationFrame(fn){rafCallbacks.push(fn);return rafCallbacks.length;},markProjectDirty(){}};
 function emit(id,type,extra={}){
@@ -31,10 +31,11 @@ const context={window,document,requestAnimationFrame(){return 1;},Map,Set,Math,N
 vm.createContext(context);vm.runInContext(source,context);
 const api=window.PlumeCore3D;
 assert.deepEqual(Object.keys(api.modes),['firstPerson','thirdPerson','fixed']);
-assert.equal(api.version,'0.4.1');
-assert.equal(api.state.active,true,'Hub 3D projects must open directly in the 3D workspace.');
+assert.equal(api.version,'0.4.2');
+assert.equal(api.state.active,false,'3D mode is selected by a room, not a standalone workspace button.');
 assert.equal(api.setCameraMode('firstPerson'),true);assert.equal(api.setCameraMode('thirdPerson'),true);assert.equal(api.setCameraMode('fixed'),true);
 assert.equal(api.modes.fixed.freeLook,false);assert.equal(api.modes.fixed.follow,false);assert.equal(api.setCameraMode('free'),false);
+api.toggleMode(true);
 api.resetScene();assert.equal(api.state.objects.length,4);assert.equal(api.state.targetId,'3d-player');assert.ok(api.getObject('3d-player'));
 api.setCameraMode('firstPerson');assert.ok(api.camera().position.y>1.4&&api.camera().position.y<1.7);
 api.setCameraMode('thirdPerson');assert.notEqual(api.camera().position.z,api.camera().look.z);
@@ -70,7 +71,21 @@ const objText=['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f 1 2 3 4'].join('\n');
 const parsedOBJ=api.parseOBJ(objText);assert.equal(parsedOBJ.positions.length,18);assert.equal(parsedOBJ.sourceDimensions.x,1);assert.equal(parsedOBJ.sourceDimensions.y,1);assert.equal(parsedOBJ.sourceDimensions.z,0);
 const negativeOBJ=api.parseOBJ(['v 0 0 0','v 1 0 0','v 1 1 0','v 0 1 0','f -4 -3 -2 -1'].join('\n'));assert.equal(negativeOBJ.positions.length,18);
 const importedMesh=api.importOBJText(objText,'Square.obj');assert.equal(importedMesh.type,'mesh');assert.equal(importedMesh.name,'Square');assert.equal(importedMesh.meshData.positions.length,18);
-const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.4.1');
+api.selectObject(sphere.id);
+assert.equal(api.attachComponent('3D 光源'),true);
+assert.equal(api.updateComponentSetting('3D 光源','intensity',4.5),true);
+assert.equal(api.getObject(sphere.id).componentData.pointLight.intensity,4.5);
+assert.equal(api.attachComponent('3D 碰撞盒'),true);
+assert.equal(api.updateComponentSetting('3D 碰撞盒','isTrigger',true),true);
+assert.equal(api.getObject(sphere.id).componentData.boxCollider.isTrigger,true);
+const duplicate=api.duplicateSelected();assert.ok(duplicate&&duplicate.id!==sphere.id);
+assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(duplicate.id),null);
+const temporaryLight=api.addLight();assert.ok(temporaryLight.components.includes('3D 光源'));
+assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(temporaryLight.id),null);
+api.selectObject(sphere.id);
+const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.4.2');
+assert.ok(saved.editorCamera&&saved.editorCamera.target);
+assert.equal(saved.objects.find(o=>o.id===sphere.id).componentData.pointLight.intensity,4.5);
 api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,6);
 assert.equal(api.getObject(importedMesh.id).type,'mesh');assert.equal(api.getObject(importedMesh.id).meshData.positions.length,18);
 assert.equal(api.getObject(sphere.id).position.x,12);assert.equal(api.getObject(sphere.id).rotation.y,90);assert.equal(api.state.targetId,'3d-main-cube');

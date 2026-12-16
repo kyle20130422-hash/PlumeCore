@@ -111,10 +111,12 @@ assert.ok(platform.includes("exportedViewportCss(windowsPackage ? 'expand' : 'fi
 assert.ok(worker.includes('"editor/js/browser-platform.js"'), 'Service worker does not precache browser adapter.');
 assert.ok(worker.includes('"builder/index.html"'), 'Service worker does not precache Builder landing page.');
 assert.ok(html.includes('id="threeDInspectorContent"') && html.includes('id="threeDHierarchyPanel"'), 'PlumeCore3D hierarchy and Inspector UI are missing.');
-assert.ok(core.includes('threeDScene: window.PlumeCore3D?.serialize?.() || null'), '3D scene is not included in project serialization.');
-assert.ok(core.includes('window.PlumeCore3D.load(data.threeDScene || null)'), '3D scene is not restored when loading a project.');
+assert.ok(core.includes('threeDScene: activeRoom?.mode === \'3d\''), 'The active room 3D scene must remain available to legacy project exports.');
+assert.ok(core.includes('const savedRooms = typeof RoomSystem !== \'undefined\' ? RoomSystem.serialize() : [];'), 'Project serialization must store per-room 3D scenes.');
+assert.ok(core.includes('RoomSystem.load(data.rooms, data.activeRoomId, data.engineType === \'3d\' ? \'3d\' : \'2d\', data.threeDScene || null)'), 'Project loading must migrate legacy engineType and 3D scene into room data.');
+assert.ok(core.includes('const room3DData = typeof RoomSystem !== \'undefined\' ? RoomSystem.getCurrentRoom()?.threeDScene : null;'), 'Project loading must restore the active room 3D scene.');
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
-assert.ok(platform.includes("threeDEngineVersion: '0.4.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(platform.includes("threeDEngineVersion: '0.4.2'"), 'Browser platform metadata has the wrong 3D engine version.');
 const colorReplaceSource = read('js/color-replace.js');
 assert.ok(colorReplaceSource.includes('function processPixels'), 'Color replacement pixel processor is missing.');
 assert.ok(colorReplaceSource.includes('function sampleFromElement'), 'Color replacement source-color sampling is missing.');
@@ -130,8 +132,10 @@ console.log('PASS: PlumeCore browser platform integrity checks.');
 
 assert.ok(core.includes("HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d'"), 'Editor must read the Hub-selected engine type.');
 assert.ok(core.includes("engineType: window.PlumeProjectMeta?.engineType === '3d' ? '3d' : '2d'"), 'Project JSON must persist its engine type.');
-assert.ok(core.includes("window.PlumeCore3D.toggleMode?.(window.PlumeProjectMeta.engineType === '3d')"), 'Restoring a project must activate the corresponding 2D or 3D workspace.');
-assert.ok(read('js/three-d-system.js').includes("engine=3d"), 'A newly created 3D project must open directly in the 3D workspace.');
+assert.ok(core.includes("window.PlumeCore3D.toggleMode?.(true)"), 'The active 3D room must activate its editor workspace.');
+assert.ok(core.includes("const use3D = nextRoom?.mode === '3d'"), 'Selecting a room must switch the editor workspace from its saved room mode.');
+assert.ok(html.includes('id="roomSettingsModal"') && html.includes("RoomSystem.setSelectedRoomMode('3d')"), 'Room Settings must offer a per-room 3D mode.');
+assert.ok(!html.includes('id="threeDModeToggle"'), 'The standalone 3D Studio toggle must be removed.');
 
 assert.ok(html.includes('PlumeExternalTools.open()'), 'Editor header must expose the external tools center.');
 assert.ok(html.includes('id="threeDImportObj"'), '3D workspace must expose OBJ model import.');

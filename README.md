@@ -44,14 +44,16 @@ PlumeCore2D 12.6.11 加入遊戲執行期玩家地圖保存。UI Button 可透�
 
 首頁、2D 編輯器、Hub、使用手冊與 Builder 已接入繁體中文、英文、日文、韓文的共用翻譯層。首次使用可依 IP 國家／地區自動選擇語言（國家代碼快取 24 小時），無法判斷時再使用裝置時區與瀏覽器語言；使用者手動選擇會保存在本機並優先於自動判斷。此模式只做國家層級推測，不請求精確 GPS；IP 地理資訊請求會傳送至 ipwho.is。尚未建立翻譯條目的長篇技術文件或動態訊息會保留原始文字，語言覆蓋率可持續擴充。
 
-## PlumeCore3D（開發中）
+## PlumeCore3D（房間式實驗編輯模式 0.4.2）
 
-- 3D 0.4.0 新增 Wavefront OBJ 網格匯入，支援三角化、多邊形面與正／負頂點索引；幾何會置中並正規化，隨 3D 場景 JSON 保存。
-- OBJ 匯入限制：目前只帶入網格幾何，不含 UV、貼圖、PBR 貼圖組、材質檔、骨架與動畫；不支援 GLTF／GLB。
-- 3D 0.3.0 已由 Canvas 假透視替換成真正的 Three.js r187 WebGLRenderer；Three.js 核心以本機 vendor 檔案隨專案供應，使用 PerspectiveCamera、GPU Mesh、深度緩衝與陰影。
-- 場景包含真實 Box／Sphere／Plane Geometry、地面、3D Grid、座標軸、方向光、半球環境光與程序化環境反射；支援標準、金屬、鏡面、玻璃、磨砂及自發光 PBR 材質。
-- 可點選場景 Mesh、在 Inspector 編輯 XYZ 位置／旋轉／縮放，並保存 3D 場景；攝影機保留第一人稱、第三人稱與非自由視角三模式。
-- 尚未接入 3D 剛體物理、碰撞解算、GLTF／GLB 匯入、Transform Gizmo 與 3D 腳本執行期；這些不會以「已完成」標示。
+- 3D 不再是獨立 Studio 專案；在同一個 PlumeCore 專案的「房間設定」中，為每個房間選擇 2D 或 3D。各 3D 房間獨立保存 Mesh、組件資料與編輯相機。
+- 使用 Three.js r187 WebGLRenderer、PerspectiveCamera、GPU Mesh、深度緩衝、視錐剔除與陰影；Three.js 以本機 vendor 檔隨專案供應。
+- 場景提供 Box／Sphere／Plane Geometry、地面、3D Grid、座標軸、方向光、半球環境光與程序化環境反射；支援標準、金屬、鏡面、玻璃、磨砂及自發光材質。
+- 可新增立方體、球體、平面與點光源；可匯入 Wavefront OBJ，並在 Inspector 編輯 XYZ 位置／旋轉／縮放、顏色與材質。
+- Mesh Renderer 可控制顯示、投射陰影與接收陰影；3D 光源使用 Three.js PointLight；3D 碰撞盒提供 BoxHelper 輪廓預覽；實驗性剛體組件保存質量、重力及運動學參數。
+- 支援複製／刪除物件、Ctrl+D、Delete，及滾輪推近／拉遠、右鍵旋轉和飛行、中鍵平移、Alt+左鍵環繞、F 聚焦。
+- OBJ 目前只匯入網格幾何，不含 UV、貼圖、完整 PBR 貼圖組、骨架與動畫；不支援 GLTF／GLB。
+- 尚未接入 3D 剛體物理求解、碰撞解算、關節、完整 3D Play、Transform Gizmo、可執行 3D 腳本或正式 3D 發佈流程。碰撞盒目前只是編輯器輪廓預覽，剛體目前只保存設定。
 
 ## 外部工具中心與交換流程
 

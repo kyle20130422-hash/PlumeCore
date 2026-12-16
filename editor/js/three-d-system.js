@@ -222,6 +222,7 @@ function toggleMode(force){
   state.active=next;
   const stage=$('canvasStage'),button=$('threeDModeToggle'),hierarchy=$('hierarchy'),inspector=$('inspector'),twoD=$('inspector-content'),threeD=$('threeDInspectorContent');
   if(stage)stage.classList.toggle('three-d-active',state.active);
+  const viewport=$('viewport');if(viewport)viewport.classList.toggle('three-d-workspace-active',state.active);
   if(hierarchy)hierarchy.classList.toggle('three-d-hierarchy-active',state.active);
   const hierarchyPanel=$('threeDHierarchyPanel');if(hierarchyPanel)hierarchyPanel.hidden=!state.active;
   if(inspector)inspector.classList.toggle('three-d-inspector-active',state.active);

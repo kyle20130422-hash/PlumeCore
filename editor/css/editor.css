@@ -550,6 +550,6 @@ body.game-mode #engine-settings-dock{display:none!important;}
 
 
 /* PlumeCore3D 0.4.1：編輯視角獨立控制，工具列換行時不覆蓋 16:9 工作畫面。 */
-body:not(.game-mode) #viewport{justify-content:flex-start;min-height:0;overflow:hidden}
-body:not(.game-mode) #viewport-toolbar{position:relative;inset:auto;align-self:center;flex:0 0 auto;width:calc(100% - 16px);max-width:calc(100% - 16px);margin:8px 0 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;z-index:10}
-body:not(.game-mode) #canvasStage{width:min(1060px,calc(100% - 32px),calc((100vh - 280px)*16 / 9));max-width:calc(100% - 32px);aspect-ratio:16 / 9;height:auto;margin:auto}
+body:not(.game-mode) #viewport.three-d-workspace-active{justify-content:flex-start;min-height:0;overflow:hidden}
+body:not(.game-mode) #viewport.three-d-workspace-active #viewport-toolbar{position:relative;inset:auto;align-self:center;flex:0 0 auto;width:calc(100% - 16px);max-width:calc(100% - 16px);margin:8px 0 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;z-index:10}
+body:not(.game-mode) #viewport.three-d-workspace-active #canvasStage{width:min(1060px,calc(100% - 32px),calc((100vh - 280px)*16 / 9));max-width:calc(100% - 32px);aspect-ratio:16 / 9;height:auto;margin:auto}

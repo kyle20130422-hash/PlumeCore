@@ -266,6 +266,25 @@
     markDirty();
     return true;
   }
+  function removeRoom(id) {
+    const room = getRoom(id);
+    if (!room || rooms.length <= 1) return false;
+    const occupied = Array.isArray(gameObjects) && gameObjects.some(object =>
+      String(object.roomId || rooms[0].id) === String(room.id)
+    );
+    if (occupied) return false;
+    if (room.id === currentId) {
+      const fallback = rooms.find(item => item.id !== room.id);
+      if (!fallback) return false;
+      currentId = fallback.id;
+      fallback.loaded = true;
+      fallback.lifecycle = 'active';
+    }
+    rooms = rooms.filter(item => item.id !== room.id);
+    syncSelector();
+    markDirty();
+    return true;
+  }
 
   function teleportActor(actor, destination = {}) {
     if (!actor || !Array.isArray(gameObjects)) return false;
@@ -378,7 +397,7 @@
   global.RoomSystem = {
     activeRoomId, effectiveRoomId, getRooms, getCurrentRoom, getRoom, load, serialize, applyNewObject,
     visible, visibleObjects, getOffset, switchRoom, addRoom, promptAddRoom, editCurrentRoom,
-    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, teleportActor, loadRoom, unloadRoom
+    syncSelector, withRoom, tickInactiveRooms, isInactiveTick, setObjectGlobal, setObjectGlobalRooms, reassignObjectTree, checkPortals, teleportActor, loadRoom, unloadRoom, removeRoom
   };
   global.addRoom = promptAddRoom;
   global.editCurrentRoom = editCurrentRoom;

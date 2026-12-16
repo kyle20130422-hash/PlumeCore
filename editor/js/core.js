@@ -16,7 +16,7 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.6.10';
+    const ENGINE_VERSION = '12.6.11';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
@@ -1304,7 +1304,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       return { x: gx + roomOffset.x, y: gy + roomOffset.y };
     }
     window.getGlobalPos = getGlobalPos;
-    window.PlumePhysics = window.PlumePhysicsQuery?.createSceneQuery({ getObjects: () => gameObjects, getGlobalPos }) || null;
+    const runtimeSpatialIndex = window.PlumeSpatialIndex?.create?.({ cellSize: 256, maxEntries: 200000, maxCellsPerEntry: 1024 }) || null;
+    window.PlumePhysics = window.PlumePhysicsQuery?.createSceneQuery({
+      getObjects: () => gameObjects,
+      getGlobalPos,
+      spatialIndex: runtimeSpatialIndex,
+      shouldUseSpatialIndex: () => gameObjects.length >= 256
+    }) || null;
+    // Build once at startup; large projects refresh after each fixed simulation step.
+    window.PlumePhysics?.refreshSpatialIndex?.();
 
     // 大世界卸載／還原使用的內部橋接；不暴露給遊戲腳本。
     window.__plumeWorldRuntime = {
@@ -1312,6 +1320,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       getGlobalPos,
       removeObjects(ids) {
         const remove = new Set((ids || []).map(id => String(id)));
+        for (const id of remove) window.PlumePhysics?.removeSpatialIndexObject?.(id);
         gameObjects = gameObjects.filter(obj => !remove.has(String(obj.id)));
         rebuildObjectIndex();
       },
@@ -1337,6 +1346,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             obj._emitStartTime = undefined;
           }
           gameObjects.push(obj);
+          window.PlumePhysics?.updateSpatialIndexObject?.(obj);
           existing.add(String(obj.id));
           if (typeof compileScript === 'function') compileScript(obj);
         }
@@ -1651,6 +1661,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (typeof RoomSystem !== 'undefined') RoomSystem.applyNewObject(obj, parentId);
       gameObjects.push(obj);
       rebuildObjectIndex();
+      window.PlumePhysics?.updateSpatialIndexObject?.(obj);
       refreshHierarchy();
       markProjectDirty();
       renderScene();
@@ -3629,6 +3640,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
       const runComponentLayer = () => {
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) {
+            // A Colyseus authoritative room owns this Player's position; do not predict movement locally.
+            obj._contactMoveIntent = { x: 0, y: 0 };
+            obj.vx = 0;
+            obj.vy = 0;
+            return;
+          }
           const children = getChildren(obj.id);
           const wasdComp = children.find(c => c.nodeType === 'wasd');
           if (wasdComp) {
@@ -3656,6 +3674,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) return;
           const children = getChildren(obj.id);
           const gravComp = children.find(c => c.nodeType === 'gravity');
           if (gravComp) {
@@ -3666,6 +3685,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) { obj._prevJumpPressed = false; return; }
           const children = getChildren(obj.id);
           const jumpComp = children.find(c => c.nodeType === 'jump');
           if (jumpComp) {
@@ -3683,6 +3703,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         });
 
         scopedObjects.forEach(obj => {
+          if (obj.runtime?.serverAuthoritative) return;
           const children = getChildren(obj.id);
           const hasPhysics = children.some(c => c.nodeType === 'gravity' || c.nodeType === 'wasd');
           if (hasPhysics) {
@@ -3723,7 +3744,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const COLLISION_CONTACT_TOLERANCE = 0.25;
       const collidables = [];
       scopedObjects.forEach(obj => {
-        if (obj.objectType === 'Trigger') return;
+        // This first server-authority phase only owns position integration; local collision resolution must not rewrite it.
+        if (obj.runtime?.serverAuthoritative || obj.objectType === 'Trigger') return;
         const children = getChildren(obj.id);
         const isSolidCollider = c => !c.isTrigger && (c.nodeType === 'wall_collider' || c.nodeType === 'char_collider' || c.nodeType === 'box_collider');
         const hasCollider = children.some(isSolidCollider);
@@ -4505,11 +4527,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           fixedAccumulator += frameDelta;
           let steps = 0;
           while (fixedAccumulator >= FIXED_DELTA && steps < MAX_FIXED_STEPS) {
+            if (gameObjects.length >= 256) window.PlumePhysics?.refreshSpatialIndex?.();
             processNodeBehaviors(FIXED_DELTA);
             window.PlumeWorldStreaming?.update?.();
             const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
             window.PlumeWorldStreaming?.tickLowFrequency?.(FIXED_DELTA, step => processNodeBehaviors(step));
             RoomSystem.tickInactiveRooms(FIXED_DELTA, (roomId, step) => processNodeBehaviors(step, roomId));
+            if (gameObjects.length >= 256) window.PlumePhysics?.refreshSpatialIndex?.();
             cameraX = oldCamX; cameraY = oldCamY; cameraZoom = oldCamZoom;
             fixedAccumulator -= FIXED_DELTA;
             steps++;
@@ -4666,6 +4690,38 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     window.stopAppearanceAudio = stopAppearanceAudio;
     window.clearAppearanceAudio = clearAppearanceAudio;
     window.createNewObject = createNewObject;
+    function removeObjectsByIds(ids) {
+      const requested = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+      if (!requested.size) return 0;
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const object of gameObjects) {
+          if (object.parentId != null && requested.has(String(object.parentId)) && !requested.has(String(object.id))) {
+            requested.add(String(object.id));
+            changed = true;
+          }
+        }
+      }
+      for (const object of gameObjects) {
+        if (requested.has(String(object.id)) && object.nodeType === 'appearance' && object._videoEl) {
+          try { object._videoEl.pause(); object._videoEl.src = ''; } catch (_) {}
+        }
+      }
+      const before = gameObjects.length;
+      for (const id of requested) window.PlumePhysics?.removeSpatialIndexObject?.(id);
+      gameObjects = gameObjects.filter(object => !requested.has(String(object.id)));
+      if (selectedObjId != null && requested.has(String(selectedObjId))) selectedObjId = null;
+      rebuildObjectIndex();
+      selectGameObject(null);
+      refreshHierarchy();
+      renderScene();
+      return before - gameObjects.length;
+    }
+    window.__plumeRemoveObjects = removeObjectsByIds;
+    window.__plumeGetProjectData = () => JSON.parse(JSON.stringify(getProjectData()));
+    window.__plumeFindObject = id => gameObjects.find(object => String(object.id) === String(id)) || null;
+    window.__plumeMarkProjectDirty = markProjectDirty;
     window.selectGameObject = selectGameObject;
     window.selectPlumeCoreAI = selectPlumeCoreAI;
     window.addNodeComponent = addNodeComponent;

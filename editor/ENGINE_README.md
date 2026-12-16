@@ -67,6 +67,30 @@ Engine Suite「程式碼編輯器」使用 `js/external-editor.js`。授權資�
 這些指令建立的是遊戲執行期間的場景內容；編輯器 Play 停止後會依既有 Play 快照還原，獨立遊戲也不會自動把玩家建立的地圖寫回開發者原始專案。
 
 
+## 進階 2D 物理查詢與約束（12.6.11）
+
+- js/physics-advanced.js 提供 swept AABB time-of-impact、穿透位置修正、線性距離約束、彈簧約束，以及多次迭代約束管理器。
+- js/physics-query.js 的 PlumePhysics 查詢物件新增 shapeCast(rect, displacement, options)，回傳依命中時間排序的候選物件、接觸法線、穿透狀態及掃掠到達位置。
+- 目前這是可供腳本使用的進階查詢／約束 API，並未把現有所有剛體與角色移動自動切換成完整 CCD 或全角度關節求解。旋轉慣量、鉸鏈馬達、接觸流形與完整 Box2D 等級求解仍未完成。
+
+
+## 伺服器權威多人移動（第一階段）
+
+- Colyseus 自架伺服器可在 network-server/server.config.json 將 authoritative 設為 true；預設 false，保持舊版座標中繼相容。
+- 權威模式中，客戶端只傳方向輸入軸與遞增序號；伺服器以固定速度和模擬頻率計算玩家座標，忽略客戶端傳來的 move 座標。對角線輸入會正規化，輸入逾時會停止，座標限制由伺服器設定。
+- 客戶端會使用 Colyseus 同步狀態修正本地 Player 位置。模式由伺服器房間狀態協商，不需要玩家端安裝額外服務。
+- 這只讓方向移動和座標由伺服器控制；伺服器尚未處理碰撞、重力、傷害、技能、帳號、反作弊、預測／回滾或延遲補償。Supabase Realtime 與 Steam P2P 仍是位置／事件中繼，不會因這項更新變成權威模式。
+
+
+## PlumeCore Extension SDK v1
+
+The trusted extension runtime is loaded from editor/js/extension-sdk.js and exposed as window.PlumeExtensionSDK. Register an extension with a JSON manifest, a developer-authored activate(context) function and an explicit grantedPermissions array. Manifest permissions must be both recognized and granted before the extension can access the corresponding capability.
+
+Supported permission names: scene.read, scene.write, events.subscribe, events.emit, storage.read, storage.write, physics.query, network.events. The context exposes limited scene summary/node snapshots, safe node create/update/remove operations, event subscribe/emit, namespaced IndexedDB key/value storage, physics overlap/raycast/shapeCast queries and PlumeNetwork custom events. Node reads omit script text and command text; node writes reject code-bearing and prototype-related fields.
+
+An extension can be unregistered to run cleanup functions and remove event subscriptions. The API is a capability-oriented integration contract, not a JavaScript sandbox: extension code is still trusted code loaded by the developer and can access the page's JavaScript environment. Do not load unknown extension source. There is no online extension marketplace, automatic third-party code download or per-extension visual manager in this release.
+
+
 ## 玩家自創地圖：保存、載入與分享（12.6.11）
 
 - js/player-map-system.js 提供 window.PlumePlayerMaps，使用獨立 IndexedDB 命名空間保存玩家地圖，不寫回開發者原始專案。

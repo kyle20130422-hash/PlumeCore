@@ -20,13 +20,40 @@ UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), 
 - Multiplayer server instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/network-server/README.md
 - Windows server setup scripts: `network-server/安裝伺服器依賴.bat` and `network-server/啟動多人伺服器.bat`.
 
+## Advanced 2D physics and spatial performance (PlumeCore2D 12.6.11)
+
+- PlumePhysics.shapeCast() adds swept AABB shape queries with time-of-impact ordering.
+- PlumePhysicsAdvanced exposes swept-AABB, overlap penetration correction, distance and spring linear constraints, and an iterative constraint helper. These are script-callable primitives, not a complete rigid-body joint solver or full CCD integration.
+- PlumeSpatialIndex provides a uniform-grid broadphase. For scenes with at least 256 game objects, core overlap/raycast/shapeCast queries can use the spatial index. It is maintained after fixed steps and object creation/removal.
+- PlumeRuntimeProfiler tracks rolling frame and scope timings, p95, and the rate of frames exceeding a 16.67 ms budget. Engine Suite exposes its own 120-sample p95 and over-budget metrics.
+- Existing collision resolution remains SAT plus the existing sweep-and-prune broadphase; the new spatial index accelerates scene query APIs, not all collision resolution.
+
+## Player-created maps (PlumeCore2D 12.6.11)
+
+- Runtime module: editor/js/player-map-system.js; API: window.PlumePlayerMaps.
+- The embedded runtime command player_map.open_manager opens the in-game map manager. Other operations: player_map.save, player_map.load, player_map.list, player_map.delete, player_map.export.
+- Player maps are separate from developer project data and stored in a game-specific IndexedDB key namespace (localStorage fallback).
+- Save captures the selected room's non-global object trees. Loading makes a new room and remaps node IDs and parent links.
+- Files are portable JSON for manual sharing. No hosted map gallery, account sync or cloud marketplace is included.
+- Import validation enforces a node-type allowlist, ID/parent graph validity, no cycles, and bounded payload size. JavaScript, command strings and runtime internals are removed.
+- Limits: 24 maps per game, 2,000 objects and 4 MB per map, 20 MB total.
+
+## Extension SDK (PlumeCore2D 12.6.11)
+
+- Runtime module: editor/js/extension-sdk.js; global API: window.PlumeExtensionSDK.
+- Registration contract: register(manifest, activate, grantedPermissions). Manifest includes id, SemVer version, apiVersion 1.0 and requested permissions. Every requested permission must also be explicitly present in grantedPermissions.
+- Permissions: scene.read, scene.write, events.subscribe, events.emit, storage.read, storage.write, physics.query, network.events.
+- APIs: curated scene summary and node snapshots; safe object create/update/remove; event subscription/emission; extension-namespaced IndexedDB key/value storage; 2D overlap/raycast/shapeCast queries; multiplayer custom events.
+- Unregister executes extension cleanup and removes subscribed event handlers.
+- Trust boundary: this is a capability API, not a JavaScript sandbox. Extension source remains trusted code that may access the page environment. Developers must not load unknown code. No marketplace, automatic third-party extension downloads or visual extension manager is included.
+
 ## Current product versions and maturity
 
 The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, editor, Hub, guide and Builder. The IP country lookup uses `https://ipwho.is/` without an API key; the browser stores only the returned country code and lookup timestamp, not the returned IP or coordinates. The provider receives the visitor's network IP as part of the request.
 
-- PlumeCore Web: 1.4.68.
+- PlumeCore Web: 1.4.69.
 - PlumeCore Hub Web: 1.4.35.
-- PlumeCore2D: 12.6.10. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
+- PlumeCore2D: 12.6.11. This is the main usable 2D editor. Its primary renderer is Canvas 2D.
 - PlumeCore3D: 0.4.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 
@@ -45,21 +72,17 @@ Always distinguish available 2D features from experimental or planned 3D feature
 ## Runtime embedded UI commands (PlumeCore2D 12.6.11)
 
 - A UI button can set its click action to 執行內嵌指令 and store a JSON array in its Inspector.
-- Runtime allowlist: room.create, room.switch, node.create, node.add_component, node.update, tilemap.create, and player_map.* operations documented below.
+- Runtime allowlist: room.create, room.switch, node.create, node.add_component, node.update, tilemap.create, plus asynchronous player_map.* persistence and import/export commands.
 - Create commands can use save_as, and later steps can refer to the generated room or node ID as $alias (for example, parent_id: "$floor").
 - The complete sequence is prevalidated and limited to 64 commands / 64 KB. Only safe whitelisted object types and properties are accepted; arbitrary JavaScript, editor actions, filesystem and network operations are not executable.
-- Commands run during Play and standalone game runtime. New map contents are runtime session state; editor Play restores its original snapshot on Stop, and exported games do not automatically persist player-created maps across restarts.
+- Commands run during Play and standalone game runtime. New scene content made by generic commands remains runtime-only; the player_map.* API separately persists validated player-created maps across restarts.
 
-## Player-created maps (PlumeCore2D 12.6.11)
+## Server-authoritative multiplayer movement (first phase)
 
-- Runtime API: window.PlumePlayerMaps in editor/js/player-map-system.js.
-- A UI button can open the in-game map manager with the embedded command player_map.open_manager. The manager can save the current room, load a saved map into a new room, delete saved maps, export a portable JSON file, or import another player's map file.
-- Embedded commands: player_map.open_manager, player_map.save, player_map.load, player_map.list, player_map.delete, player_map.export. These are asynchronous, game-runtime commands.
-- Maps are stored separately from the developer's project using IndexedDB (with browser storage fallback) and are namespaced to the game.
-- Format: PlumeCorePlayerMap v1. Import validation checks node types, fields, object IDs, parent links, cycles and size limits. Script text, low-level code, command text and internal runtime fields are removed; arbitrary code is never executed.
-- Limits: 24 saved maps per game, 2,000 objects and 4 MB per map, 20 MB aggregate. Export/import is a portable JSON file workflow; no online map gallery or hosted map service is included.
-- Loading creates a new room and remaps IDs / parent links. Only the selected room's non-global object trees are saved; global objects are deliberately excluded.
-- The module must be included in standalone HTML, ZIP and Windows game exports. Player saves remain in the local browser/runtime storage and are not automatically synchronized to a developer account.
+- Optional Colyseus server setting: network-server/server.config.json authoritative=true. It defaults to false for compatibility.
+- Clients send normalized directional input with sequence numbers. The server integrates position at its configured speed and simulation rate, enforces coordinate bounds, rejects stale input sequences, and stops movement when input has been idle for 750 ms.
+- Client-side WASD, gravity, jump and local collision correction are disabled for the local Player while the authority flag is active; synchronized server position is applied to the local Player.
+- This phase only owns directional movement and position integration. Server collision/gravity/joints, combat rules, authentication, anti-cheat, prediction/rollback and lag compensation are not implemented. Supabase/Steam transports remain relays, not authoritative servers.
 
 ## Network multiplayer (PlumeCore2D 12.6.7)
 

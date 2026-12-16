@@ -95,6 +95,55 @@
         if(!map?.id) throw new Error('Tilemap 建立功能目前不可用或建立失敗。');
         return {node:summarize(map)};
       }
+    },
+    'player_map.open_manager': {
+      fields:{},
+      run:async()=>{
+        if(!global.PlumePlayerMaps?.openManager) throw new Error('玩家地圖系統尚未載入。');
+        global.PlumePlayerMaps.openManager();
+        return {opened:true};
+      }
+    },
+    'player_map.save': {
+      fields:{name:{type:'string',max:48},room_id:{type:'idRef'},id:{type:'string',max:80}},
+      produces:true,
+      run:async(p,refs)=>{
+        if(!global.PlumePlayerMaps?.save) throw new Error('玩家地圖系統尚未載入。');
+        const roomId=p.room_id==null?undefined:resolveId(p.room_id,refs);
+        return {map:await global.PlumePlayerMaps.save({name:p.name,roomId,id:p.id})};
+      }
+    },
+    'player_map.load': {
+      fields:{id:{type:'string',max:80},room_name:{type:'string',max:48}},
+      required:['id'],produces:true,
+      run:async p=>{
+        if(!global.PlumePlayerMaps?.load) throw new Error('玩家地圖系統尚未載入。');
+        const result=await global.PlumePlayerMaps.load(p.id,{roomName:p.room_name});
+        return {room:{id:result.roomId,name:result.name},object_count:result.objectCount,map_id:result.id};
+      }
+    },
+    'player_map.list': {
+      fields:{},
+      run:async()=>{
+        if(!global.PlumePlayerMaps?.list) throw new Error('玩家地圖系統尚未載入。');
+        return {maps:await global.PlumePlayerMaps.list()};
+      }
+    },
+    'player_map.delete': {
+      fields:{id:{type:'string',max:80}},required:['id'],
+      run:async p=>{
+        if(!global.PlumePlayerMaps?.remove) throw new Error('玩家地圖系統尚未載入。');
+        const removed=await global.PlumePlayerMaps.remove(p.id);
+        if(!removed) throw new Error('找不到要刪除的玩家地圖。');
+        return {deleted:true,id:p.id};
+      }
+    },
+    'player_map.export': {
+      fields:{id:{type:'string',max:80}},required:['id'],
+      run:async p=>{
+        if(!global.PlumePlayerMaps?.download) throw new Error('玩家地圖系統尚未載入。');
+        return {exported:await global.PlumePlayerMaps.download(p.id)};
+      }
     }
   };
   function isPlainObject(value) {
@@ -202,7 +251,7 @@
     global.renderScene?.();
     return node;
   }
-  function run(input,context={}) {
+  async function run(input,context={}) {
     let plan;
     try {
       if(!global.__plumeIsPlaying?.()&&!global.PlumeCoreAIHost?.getIsPlaying?.())throw new Error('內嵌指令只能在遊戲執行時使用。');
@@ -213,9 +262,9 @@
     const refs=new Map(),completed=[];
     for(const step of plan) {
       try {
-        const result=COMMANDS[step.command].run(step.parameters,refs);
+        const result=await COMMANDS[step.command].run(step.parameters,refs);
         if(step.save_as) {
-          const entity=result.room||result.node;
+          const entity=result.room||result.node||result.map;
           if(!entity||entity.id==null)throw new Error('第 '+(step.index+1)+' 條指令沒有回傳可供參照的 ID。');
           refs.set(step.save_as,entity);
         }

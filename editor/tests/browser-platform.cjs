@@ -14,7 +14,7 @@ const worker = fs.readFileSync(path.join(root, '..', 'sw.js'), 'utf8');
 
 const syntaxFiles = [
   'js/browser-platform.js', 'js/multiplayer-network.js', 'js/browser-storage.js', 'js/physics-query.js', 'js/asset-database.js', 'js/world-streaming-system.js', 'js/collision-filter-system.js', 'js/contact-event-system.js', 'js/shape-geometry.js', 'js/particle-contact-events.js', 'js/core.js',
-  'js/authoring-system.js', 'js/engine-commands.js', 'js/embedded-command-system.js', 'js/ui-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
+  'js/authoring-system.js', 'js/engine-commands.js', 'js/embedded-command-system.js', 'js/ui-system.js', 'js/plumecore-ai.js', 'js/color-replace.js', 'js/contact-physics.js', 'js/physics-advanced.js', 'js/player-map-system.js', 'js/extension-sdk.js', 'js/spatial-index.js', 'js/runtime-profiler.js', 'js/three-d-system.js', 'js/three-d-renderer.mjs'
 ];
 for (const file of syntaxFiles) {
   const result = vm.spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
@@ -40,6 +40,14 @@ assert.ok(worker.includes('"editor/js/appearance-audio.js"'), 'Service worker mu
 assert.ok(core.includes('audioData') && core.includes('uploadAppearanceAudio'), 'Appearance Inspector must store audio separately from visual media.');
 assert.ok(platform.includes("'js/ui-system.js'"), 'Standalone exports must include the UI runtime for mobile touch controls.');
 assert.ok(platform.includes("'js/embedded-command-system.js'") && worker.includes('\"editor/js/embedded-command-system.js\"'), 'Standalone exports and the offline cache must include the embedded command runner.');
+assert.ok(platform.includes("'js/player-map-system.js'"), 'Standalone exports must include the persistent player map manager.');
+assert.ok(platform.includes("'js/extension-sdk.js'"), 'Standalone exports must include the PlumeCore extension SDK.');
+assert.ok(platform.includes("'js/spatial-index.js'"), 'Standalone exports must include the spatial index.');
+assert.ok(platform.includes("'js/runtime-profiler.js'"), 'Standalone exports must include the runtime profiler.');
+assert.ok(worker.includes('"editor/js/spatial-index.js"') && worker.includes('"editor/js/runtime-profiler.js"'), 'Service worker must precache the performance modules.');
+assert.ok(worker.includes('"editor/js/extension-sdk.js"'), 'Service worker must precache the extension SDK.');
+assert.ok(read('js/extension-sdk.js').includes('function createContext'), 'Extension capability context is missing.');
+assert.ok(worker.includes('"editor/js/player-map-system.js"'), 'Service worker must precache the player map manager.');
 assert.ok(worker.includes('"editor/js/ui-system.js"'), 'Service worker must precache the UI runtime for offline games.');
 assert.ok(core.includes('window.PlumeInput = Object.freeze') && core.includes('setVirtualInput'), 'Mobile controls must feed the shared keyboard/action input bridge.');
 assert.ok(core.includes("canvas.addEventListener('pointerdown'") && core.includes("addEventListener('pointercancel'"), 'Mobile touch controls must use pointer events and release cancelled pointers.');
@@ -47,6 +55,9 @@ assert.ok(worker.includes('"editor/js/contact-event-system.js"'), 'Service worke
 assert.ok(html.includes('js/contact-event-system.js') && html.indexOf('js/contact-event-system.js') < html.indexOf('js/component-system.js'), 'Shared contact events must load before the component system.');
 assert.ok(platform.includes("'js/particle-contact-events.js'"), 'Standalone exports must include the particle contact event helper before core.js.');
 assert.ok(worker.includes('"editor/js/particle-contact-events.js"'), 'Service worker must precache the particle contact event helper.');
+assert.ok(read('js/physics-advanced.js').includes('function solveDistanceJoint'), 'Advanced 2D physics primitives are missing.');
+assert.ok(platform.includes("'js/physics-advanced.js'"), 'Standalone exports must include advanced 2D physics primitives.');
+assert.ok(worker.includes('"editor/js/physics-advanced.js"'), 'Service worker must precache advanced 2D physics primitives.');
 assert.ok(worker.includes('"editor/js/physics-query.js"') && worker.includes('"editor/js/asset-database.js"'), 'Service worker must precache Physics and the asset database.');
 assert.ok(platform.includes("'js/world-streaming-system.js'"), 'World streaming module is missing from standalone exports.');
 assert.ok(platform.includes("'js/physics-query.js'") && platform.includes("'js/asset-database.js'"), 'Physics query and asset database modules are missing from standalone exports.');
@@ -64,10 +75,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12.6.10'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.6.10'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.6.10'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.6.10/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12.6.11'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12.6.11'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.6.11'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.6.11/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');

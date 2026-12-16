@@ -36,6 +36,8 @@
   let syncTimer = 0;
   let autoWatchTimer = 0;
   let lastSent = null;
+  let serverAuthoritative = false;
+  let inputSequence = 0;
   let status = { connected: false, connecting: false, message: '尚未連線', roomId: '', sessionId: '', players: 0, error: '' };
   const remotePlayers = new Map();
   let lobbyRoot = null;
@@ -144,7 +146,8 @@
       roomId: room?.roomId || supabaseRoomId || steamLobbyId || status.roomId || '',
       sessionId: room?.sessionId || supabaseSessionId || steamSessionId || status.sessionId || '',
       players: steamLobbyId ? Math.max(players, steamMembers.length) : players,
-      provider: settings.provider
+      provider: settings.provider,
+      authoritative: serverAuthoritative
     });
   }
 
@@ -458,7 +461,11 @@
     room = nextRoom;
     remotePlayers.clear();
     lastSent = null;
+    inputSequence = 0;
+    serverAuthoritative = room?.state?.authoritative === true;
+    setLocalAuthorityMode(serverAuthoritative);
     const callbacks = sdk.Callbacks.get(room);
+    if (typeof room.onStateChange === 'function') room.onStateChange(() => applyAuthoritativeLocalPlayer());
     callbacks.onAdd('players', (player, sessionId) => {
       if (String(sessionId) === String(room.sessionId)) return;
       const sync = () => { updateRemotePlayer(sessionId, player); refreshLobbyUI(); };
@@ -484,6 +491,8 @@
       clearRemotePlayers();
       room = null;
       client = null;
+      serverAuthoritative = false;
+      setLocalAuthorityMode(false);
       setStatus({ connected: false, connecting: false, roomId: '', sessionId: '', players: 0 }, '已離開房間（' + code + '）。');
     });
     setStatus({ connected: true, connecting: false, roomId: room.roomId, sessionId: room.sessionId, error: '' }, '已連線到房間：' + room.roomId);
@@ -493,9 +502,14 @@
 
   function connectOptions() {
     const player = getLocalPlayer();
+    const position = player
+      ? (global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y })
+      : { x: 0, y: 0 };
     return {
       name: runtimePlayerName || settings.playerName,
-      color: safeColor(player?.color || '#47c7a4')
+      color: safeColor(player?.color || '#47c7a4'),
+      x: clamp(position?.x, -100000, 100000, 0),
+      y: clamp(position?.y, -100000, 100000, 0)
     };
   }
 
@@ -703,9 +717,12 @@
   }
 
   async function leave() {
+    serverAuthoritative = false;
+    setLocalAuthorityMode(false);
     if (steamLobbyId) return leaveSteamLobby();
     const current = room;
     const realtimeChannel = supabaseChannel;
+    serverAuthoritative = false;
     stopSync();
     clearRemotePlayers();
     if (realtimeChannel) {
@@ -737,6 +754,41 @@
     return getStatus();
   }
 
+  function setLocalAuthorityMode(enabled) {
+    const player = getLocalPlayer();
+    if (!player) return;
+    if (!player.runtime || typeof player.runtime !== 'object') player.runtime = { onUpdate: null, error: null };
+    if (enabled) player.runtime.serverAuthoritative = true;
+    else delete player.runtime.serverAuthoritative;
+  }
+
+  function getLocalMovementInput() {
+    const input = global.PlumeInput;
+    const isPressed = typeof input?.isPressed === 'function'
+      ? input.isPressed.bind(input)
+      : typeof input?.isKeyPressed === 'function' ? input.isKeyPressed.bind(input) : null;
+    if (!isPressed) return { x: 0, y: 0 };
+    const pressed = (...keys) => keys.some(key => isPressed(key));
+    let x = (pressed('D', 'ArrowRight') ? 1 : 0) - (pressed('A', 'ArrowLeft') ? 1 : 0);
+    let y = (pressed('S', 'ArrowDown') ? 1 : 0) - (pressed('W', 'ArrowUp') ? 1 : 0);
+    const magnitude = Math.hypot(x, y);
+    if (magnitude > 1) { x /= magnitude; y /= magnitude; }
+    return { x, y };
+  }
+
+  function applyAuthoritativeLocalPlayer() {
+    if (!serverAuthoritative || !room?.state?.players) return;
+    const statePlayer = room.state.players.get?.(room.sessionId);
+    const localPlayer = getLocalPlayer();
+    if (!statePlayer || !localPlayer) return;
+    const current = global.getGlobalPos ? global.getGlobalPos(localPlayer) : { x: localPlayer.x, y: localPlayer.y };
+    const nextX = clamp(statePlayer.x, -100000, 100000, current.x);
+    const nextY = clamp(statePlayer.y, -100000, 100000, current.y);
+    // Preserve parent/room coordinate spaces by applying a world-space correction.
+    localPlayer.x = Number(localPlayer.x || 0) + nextX - Number(current.x || 0);
+    localPlayer.y = Number(localPlayer.y || 0) + nextY - Number(current.y || 0);
+  }
+
   function startSync() {
     stopSync();
     const effectiveRate = settings.provider === 'supabase' ? Math.min(settings.syncRate, 5) : settings.syncRate;
@@ -745,16 +797,22 @@
       if (!room && !supabaseChannel && !steamLobbyId) return;
       const player = getLocalPlayer();
       if (!player) return;
-      const position = global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y };
-      const x = clamp(position?.x, -100000, 100000, 0);
-      const y = clamp(position?.y, -100000, 100000, 0);
-      if (lastSent && Math.abs(lastSent.x - x) < 0.35 && Math.abs(lastSent.y - y) < 0.35) return;
-      lastSent = { x, y };
       try {
+        if (room && serverAuthoritative) {
+          const axes = getLocalMovementInput();
+          inputSequence = (inputSequence + 1) % 2147483647;
+          room.send('input', { sequence: inputSequence, x: axes.x, y: axes.y });
+          return;
+        }
+        const position = global.getGlobalPos ? global.getGlobalPos(player) : { x: player.x, y: player.y };
+        const x = clamp(position?.x, -100000, 100000, 0);
+        const y = clamp(position?.y, -100000, 100000, 0);
+        if (lastSent && Math.abs(lastSent.x - x) < 0.35 && Math.abs(lastSent.y - y) < 0.35) return;
+        lastSent = { x, y };
         if (room) room.send('move', { x, y });
         else if (supabaseChannel) sendSupabaseMessage({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { x, y }) });
         else if (steamLobbyId && global.PlumeSteam) global.PlumeSteam.broadcast({ kind: 'move', player: Object.assign(supabasePlayerSnapshot(), { id: steamSessionId, x, y }) }, false);
-      } catch (error) { setStatus({ error }, '玩家位置傳送失敗。', error); }
+      } catch (error) { setStatus({ error }, '玩家同步傳輸失敗。', error); }
     }, interval);
   }
 

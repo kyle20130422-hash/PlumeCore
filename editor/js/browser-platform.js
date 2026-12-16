@@ -16,6 +16,8 @@
     'js/post-process-system.js',
     'js/shape-geometry.js',
     'js/contact-physics.js',
+    'js/physics-advanced.js',
+    'js/spatial-index.js',
     'js/physics-query.js',
     'js/asset-database.js',
     'js/material-core.js',
@@ -27,11 +29,14 @@
     'js/electron-fs-adapter.js',
     'js/hub-project-bridge.js',
     'js/browser-storage.js',
+    'js/runtime-profiler.js',
     'js/engine-suite.js',
     'js/multiplayer-network.js',
     'js/particle-contact-events.js',
     'js/appearance-audio.js',
     'js/core.js',
+    'js/player-map-system.js',
+    'js/extension-sdk.js',
     'js/authoring-system.js',
     'js/plumecore-ai.js'
   ];
@@ -413,7 +418,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.6.10', threeDEngineVersion: '0.4.0',
+        engineVersion: '12.6.11', threeDEngineVersion: '0.4.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',
@@ -502,7 +507,7 @@ ${embeddedScripts}
       const renderHeight = 1080;
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.6.10', threeDEngineVersion: '0.4.0', target: 'web',
+        name: projectName, engineVersion: '12.6.11', threeDEngineVersion: '0.4.0', target: 'web',
         viewport: { mode: 'expand', aspectRatio: '16:9', width: renderWidth, height: renderHeight, renderWidth, renderHeight, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';

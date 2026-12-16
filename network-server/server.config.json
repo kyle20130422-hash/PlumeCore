@@ -1,4 +1,8 @@
 {
   "port": 2567,
-  "roomType": "plume_room"
+  "roomType": "plume_room",
+  "authoritative": false,
+  "moveSpeed": 220,
+  "simulationRate": 20,
+  "worldLimit": 100000
 }

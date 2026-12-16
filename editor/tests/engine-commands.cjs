@@ -140,7 +140,7 @@ assert.ok(indexSource.includes('id="console-command-input"'));
 assert.ok(indexSource.includes('js/engine-commands.js'));
 assert.ok(indexSource.indexOf('js/engine-commands.js') < indexSource.indexOf('js/plumecore-ai.js'), 'command dispatcher loads before AI function tools');
 assert.ok(cssSource.includes('#console-command-row'));
-assert.ok(cssSource.includes('margin-bottom: 12px'), 'console keeps a gap above the fixed bottom code control');
+assert.ok(cssSource.includes('#console-wrapper { width: 100%; margin-bottom: 0;'), 'console must sit flush above the shared bottom control row');
 assert.match(aiSource, /engine_command_catalog/);
 assert.match(aiSource, /engine_execute_command/);
 assert.ok(dirtyCount >= 2);

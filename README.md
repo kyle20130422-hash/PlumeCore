@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.12 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
+PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI 協作、專案管理與發佈工具。PlumeCore2D v12.6.13 是主要可用工作流程；PlumeCore3D v0.4.0 為仍在開發中的 3D 原型，已加入 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -8,7 +8,7 @@ PlumeCore 整合瀏覽器 2D 遊戲編輯器、實驗性 3D WebGL 工作區、AI
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore2D v12.6.12 及 PlumeCore3D 0.4.0 原型工作區。
+- `editor/index.html`：PlumeCore2D v12.6.13 及 PlumeCore3D 0.4.0 原型工作區。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。

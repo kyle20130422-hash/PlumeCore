@@ -70,8 +70,8 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.6.13</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
-<tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
+<tr><td>PlumeCore Engine</td><td>12.6.15</td><td>統一編輯器；房間可獨立選擇 2D Canvas 或實驗性 3D WebGL 模式。</td></tr>
+<tr><td>PlumeCore3D</td><td>0.4.2</td><td>房間式 3D 場景編輯；Mesh、點光源、碰撞盒預覽與剛體參數組件，物理解算尚未接入。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.36</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.3</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
@@ -488,7 +488,7 @@ npm start</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.60 · 2D Engine 12.6.5 · 3D Prototype 0.4.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.73 · Engine 12.6.15 · 3D Components 0.4.2 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

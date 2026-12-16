@@ -382,7 +382,7 @@
   }
   async function exportAll() { const out=[];for(const p of state.projects){let data=null;const raw=await readProjectData(p.id);if(raw)try{data=JSON.parse(raw)}catch(_){}out.push({meta:p,data});}downloadJson({format:'PlumeCore.HubExport',version:1,projects:out},'PlumeCore-Projects-Backup.json'); }
 
-  function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';const defaultType=document.querySelector('input[name="newProjectEngineType"][value="2d"]');if(defaultType)defaultType.checked=true;$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
+  function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
   function closeModal(){$('#modalBackdrop').hidden=true;}
   $('#inspectorOpenBtn').addEventListener('click',()=>{const p=selectedProject();if(p)openEditor(p.id);});
   $('#inspectorExportBtn').addEventListener('click',()=>{const p=selectedProject();if(p)exportProject(p.id).catch(e=>notify(e.message,'error'));});

@@ -68,7 +68,7 @@ if (hub.includes("prompt('輸入要顯示的匿名名稱")) throw new Error('Ano
 if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');
 
-if (hubHtml.includes('name="newProjectEngineType"') || !hubHtml.includes('房間設定') || !hubHtml.includes('每個房間選擇 2D 或 3D')) throw new Error('New projects must use room-level 2D/3D selection, not a project-wide engine-type picker.');
+if (hubHtml.includes('name="newProjectEngineType"') || hub.includes('newProjectEngineType') || !hubHtml.includes('房間設定') || !hubHtml.includes('每個房間選擇 2D 或 3D')) throw new Error('New projects must use room-level 2D/3D selection, not a project-wide engine-type picker.');
 for (const token of ['function engineType(project)', 'function engineLabel(project)', "engineType:'2d'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
   if (!hub.includes(token)) throw new Error('Hub project engine-type routing or persistence is missing: ' + token);
 }

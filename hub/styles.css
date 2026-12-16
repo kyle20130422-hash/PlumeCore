@@ -61,7 +61,7 @@ body{display:grid;grid-template-columns:216px minmax(420px,1fr) 270px;overflow:h
 
 
 /* Settings view and bottom sidebar preference entry. */
-.side-bottom>.settings-nav-item{margin:0 0 10px;padding-top:9px;padding-bottom:9px;border-top:1px solid #293740;border-radius:0 0 5px 5px;}
+ .settings-nav-item{margin-top:12px;border-top:1px solid #293740;}
 .settings-card{max-width:760px;padding:20px 22px;background:#171f26;border:1px solid var(--line);border-radius:5px;}
 .settings-card-heading{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);}
 .settings-card-heading b{font-size:13px;color:#dce5ea;}

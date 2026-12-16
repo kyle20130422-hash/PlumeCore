@@ -31,7 +31,14 @@ const context = {
     const room = context.RoomSystem.getRoom(obj.roomId);
     return { x: x + (obj.isGlobal ? 0 : (room?.offsetX || 0)), y: y + (obj.isGlobal ? 0 : (room?.offsetY || 0)) };
   },
-  __plumeOnRoomChanged(previous, next, detail) { context.events.push('camera:' + detail.reason + ':' + next.id); },
+  __plumeOnRoomChanged(previous, next, detail) {
+    context.events.push('camera:' + detail.reason + ':' + next.id);
+    if (context.PlumeCore3D && next.mode === '3d') {
+      context.PlumeCore3D.scene = next.threeDScene
+        ? JSON.parse(JSON.stringify(next.threeDScene))
+        : { room: next.id, objects: [] };
+    }
+  },
   refreshHierarchy() { context.events.push('hierarchy'); }, selectGameObject() {},
   renderScene() { context.events.push('render'); }, markProjectDirty() {}
 };

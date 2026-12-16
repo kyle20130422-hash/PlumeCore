@@ -89,3 +89,19 @@ The trusted extension runtime is loaded from editor/js/extension-sdk.js and expo
 Supported permission names: scene.read, scene.write, events.subscribe, events.emit, storage.read, storage.write, physics.query, network.events. The context exposes limited scene summary/node snapshots, safe node create/update/remove operations, event subscribe/emit, namespaced IndexedDB key/value storage, physics overlap/raycast/shapeCast queries and PlumeNetwork custom events. Node reads omit script text and command text; node writes reject code-bearing and prototype-related fields.
 
 An extension can be unregistered to run cleanup functions and remove event subscriptions. The API is a capability-oriented integration contract, not a JavaScript sandbox: extension code is still trusted code loaded by the developer and can access the page's JavaScript environment. Do not load unknown extension source. There is no online extension marketplace, automatic third-party code download or per-extension visual manager in this release.
+
+
+## 玩家自創地圖：保存、載入與分享（12.6.11）
+
+- js/player-map-system.js 提供 window.PlumePlayerMaps，使用獨立 IndexedDB 命名空間保存玩家地圖，不寫回開發者原始專案。
+- 遊戲中的 UI Button 可使用內嵌命令 player_map.open_manager 開啟「玩家地圖管理」。面板可保存目前房間、載入既有地圖、刪除保存檔、匯出 JSON 或匯入分享檔。
+- 內嵌指令也支援 player_map.save、player_map.load、player_map.list、player_map.delete、player_map.export。保存與載入只在 Play／獨立遊戲執行期使用。
+- 地圖格式為 PlumeCorePlayerMap v1。載入時建立新房間，重新生成物件 ID 並重新連接父子階層；不會覆蓋目前房間或開發者原始場景。
+- 匯出／匯入為 JSON 檔案，可由玩家互相分享；目前是檔案分享，不包含官方線上地圖伺服器或公開地圖瀏覽市集。
+- 安全限制：每張地圖最多 2,000 個節點／4 MB；每個遊戲最多 24 張保存地圖／20 MB。匯入時驗證節點類型、屬性、父子引用與循環；移除任意 JavaScript、指令字串及執行期內部欄位。
+- 玩家地圖只保存目前房間及其非全域物件樹。全域物件不會複製到玩家地圖，避免玩家地圖改寫跨房間開發者物件。
+- 匯出遊戲需包含 js/player-map-system.js，並提供瀏覽器 IndexedDB 或 localStorage 備援。玩家刪除已保存的地圖，不會刪除已經載入場景中的房間。
+
+UI Button 範例：將「點擊動作」設為「執行內嵌指令」，指令 JSON 設定為：
+
+    [{"command":"player_map.open_manager","parameters":{}}]

@@ -139,19 +139,41 @@
         return (px - x) ** 2 + (py - y) ** 2 <= radius ** 2 + EPSILON;
       }).map(entry => entry.payload);
     }
+    function rayIntersectsBounds(origin, direction, distance, bounds) {
+      let entry = 0, exit = distance;
+      const axes = [
+        { origin: finite(origin?.x), direction: direction.x, min: bounds.left, max: bounds.right },
+        { origin: finite(origin?.y), direction: direction.y, min: bounds.top, max: bounds.bottom }
+      ];
+      for (const axis of axes) {
+        if (Math.abs(axis.direction) < EPSILON) {
+          if (axis.origin < axis.min || axis.origin > axis.max) return false;
+          continue;
+        }
+        const first = (axis.min - axis.origin) / axis.direction;
+        const second = (axis.max - axis.origin) / axis.direction;
+        entry = Math.max(entry, Math.min(first, second));
+        exit = Math.min(exit, Math.max(first, second));
+        if (entry > exit) return false;
+      }
+      return exit >= 0 && entry <= distance;
+    }
     function queryRay(origin, direction, maxDistance = 1000, filter) {
       const dx = finite(direction?.x), dy = finite(direction?.y);
       const length = Math.hypot(dx, dy);
       if (length < EPSILON) return [];
       const distance = Math.max(0, finite(maxDistance, 1000));
-      const endX = finite(origin?.x) + dx / length * distance;
-      const endY = finite(origin?.y) + dy / length * distance;
-      return queryAABB({
-        x: Math.min(finite(origin?.x), endX),
-        y: Math.min(finite(origin?.y), endY),
-        width: Math.abs(endX - finite(origin?.x)),
-        height: Math.abs(endY - finite(origin?.y))
-      }, filter);
+      const normalized = { x: dx / length, y: dy / length };
+      const ox = finite(origin?.x), oy = finite(origin?.y);
+      const endX = ox + normalized.x * distance;
+      const endY = oy + normalized.y * distance;
+      const area = {
+        x: Math.min(ox, endX), y: Math.min(oy, endY),
+        width: Math.abs(endX - ox), height: Math.abs(endY - oy)
+      };
+      return queryEntriesAABB(area, filter)
+        .filter(entry => rayIntersectsBounds(origin, normalized, distance, entry.bounds))
+        .map(entry => entry.payload);
     }
     function bulkLoad(items) {
       clear();

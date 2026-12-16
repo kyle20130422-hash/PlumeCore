@@ -26,7 +26,7 @@ assert.ok(core.includes("options.solidOnly || obj.objectType !== 'Trigger'"), 'T
 
 assert.ok(core.includes("collider.isTrigger = true"), 'Trigger collision box must be marked as a sensor.');
 assert.ok(core.includes("area.enabled = true"), 'Trigger definition must enable area detection.');
-assert.ok(core.includes("if (obj.objectType === 'Trigger') return;"), 'Trigger objects must be excluded from solid object collision resolution.');
+assert.ok(core.includes("obj.objectType === 'Trigger'") && core.includes("obj.runtime?.serverAuthoritative"), 'Trigger objects and server-authoritative local players must be excluded from client-side solid collision resolution.');
 assert.ok(core.includes('window.getCollisionPolygon = getCollisionPolygon'), 'Trigger system must be able to query editable collision geometry.');
 assert.ok(core.includes('getCollisionPolygon(A.obj, { solidOnly: true })'), 'Solid collision resolution must use only solid colliders.');
 assert.ok(components.includes("global.PlumeShapeGeometry.sat(areaPolygon, otherPolygon)"), 'Trigger area detection must use editable collision polygons.');

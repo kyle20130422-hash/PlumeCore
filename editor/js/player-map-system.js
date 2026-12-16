@@ -34,7 +34,10 @@
   function isPlainObject(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
+    if (proto === null) return true;
+    // Accept plain objects from another JS realm (JSON files, iframe / VM tests)
+    // while still rejecting instances whose prototype is a custom class.
+    return Object.getPrototypeOf(proto) === null;
   }
   function text(value, max, fallback = '') {
     const out = String(value == null ? fallback : value).replace(/[\u0000-\u001f\u007f]/g, '').trim();

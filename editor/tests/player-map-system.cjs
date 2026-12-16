@@ -17,7 +17,7 @@ const project = {
   name: 'Map test',
   rooms: rooms.map(room => ({ ...room })),
   objects: [
-    { id: 'floor', parentId: null, nodeType: 'rect', name: '地板', x: 0, y: 200, width: 500, height: 32, color: '#777777', roomId: 'room-1', scriptText: 'globalThis.bad=true', commandText: '/unsafe' },
+    { id: 'floor', parentId: null, nodeType: 'rect', name: '地板', x: 0, y: 200, width: 500, height: 32, color: '#777777', roomId: 'room-1', appCode: 'run()', appKey: 'dangerous-key', scriptText: 'globalThis.bad=true', commandText: '/unsafe' },
     { id: 'collider', parentId: 'floor', nodeType: 'wall_collider', name: '碰撞箱', x: 0, y: 0, width: 500, height: 32, color: '#777777', roomId: 'room-1', friction: 0.8, scriptLifecycle: { onStart: 'bad()' } },
     { id: 'global-parent', parentId: null, nodeType: 'rect', name: '全域物件', x: 0, y: 0, width: 20, height: 20, roomId: 'room-1', isGlobal: true },
     { id: 'global-child', parentId: 'global-parent', nodeType: 'shape_text', name: '全域子物件', x: 0, y: 0, width: 20, height: 20, roomId: 'room-1' },
@@ -112,7 +112,9 @@ const maps = window.PlumePlayerMaps;
   assert.equal(child.roomId, loaded.roomId);
   assert.equal(root.scriptText, '', 'untrusted script text must not be restored');
   assert.equal(child.friction, 0.8);
-  assert.equal((await maps.importJSON({ ...exportedData, objects: [...exportedData.objects, { id: 'rigid', parentId: 'floor', nodeType: 'rigid_body', name: '剛體', x: 0, y: 0, width: 20, height: 20 }] })).objectCount, 3, 'existing rigid body component types must be importable');
+  const rigidImported = await maps.importJSON({ ...exportedData, objects: [...exportedData.objects, { id: 'rigid', parentId: 'floor', nodeType: 'rigid_body', name: '剛體', x: 0, y: 0, width: 20, height: 20 }] });
+  assert.equal(rigidImported.objectCount, 3, 'existing rigid body component types must be importable');
+  await maps.remove(rigidImported.id);
 
   await maps.remove(imported.id);
   assert.equal((await maps.list()).length, 1);

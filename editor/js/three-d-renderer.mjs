@@ -168,6 +168,8 @@ class PlumeCore3DViewport {
     const entry = this.meshes.get(id);
     if (!entry) return;
     this.scene.remove(entry.mesh);
+    if(entry.light){this.scene.remove(entry.light);entry.light.dispose?.();entry.light=null;}
+    if(entry.colliderHelper){this.scene.remove(entry.colliderHelper);entry.colliderHelper.geometry.dispose();entry.colliderHelper.material.dispose();entry.colliderHelper=null;}
     // Primitive geometry is shared; imported OBJ geometry belongs to its mesh.
     if (entry.ownsGeometry) entry.mesh.geometry.dispose();
     entry.mesh.material.dispose();
@@ -192,7 +194,7 @@ class PlumeCore3DViewport {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.scene.add(mesh);
-        entry = { mesh, type: object.type, geometryKey, ownsGeometry: geometryInfo.owned, materialKey: this.materialKey(object) };
+        entry = { mesh, type: object.type, geometryKey, ownsGeometry: geometryInfo.owned, materialKey: this.materialKey(object), light:null, colliderHelper:null };
         this.meshes.set(id, entry);
       } else {
         const key = this.materialKey(object);
@@ -217,8 +219,29 @@ class PlumeCore3DViewport {
         Math.max(0.01, Number(object.scale?.y) || 1),
         Math.max(0.01, Number(object.scale?.z) || 1)
       );
-      mesh.userData.plumeVisible = object.visible !== false && !(cameraMode === 'firstPerson' && id === String(targetId));
+      const componentData=object.componentData||{};
+      const hasMeshRenderer=(object.components||[]).includes('Mesh Renderer');
+      const meshRenderer=componentData.meshRenderer||{};
+      mesh.castShadow=hasMeshRenderer?meshRenderer.castShadow!==false:true;
+      mesh.receiveShadow=hasMeshRenderer?meshRenderer.receiveShadow!==false:true;
+      mesh.userData.plumeVisible = object.visible !== false && !(cameraMode === 'firstPerson' && id === String(targetId)) && (!hasMeshRenderer||meshRenderer.enabled!==false);
       mesh.visible = mesh.userData.plumeVisible;
+      const lightData=componentData.pointLight;
+      if((object.components||[]).includes('3D 光源')&&lightData?.enabled!==false){
+        if(!entry.light){entry.light=new THREE.PointLight(0xffffff,2.5,14,2);this.scene.add(entry.light);}
+        entry.light.color.set(lightData?.color||'#fff1c2');
+        entry.light.intensity=THREE.MathUtils.clamp(Number(lightData?.intensity??2.5),0,20);
+        entry.light.distance=THREE.MathUtils.clamp(Number(lightData?.distance??14),0,500);
+        entry.light.position.copy(mesh.position);
+        entry.light.visible=object.visible!==false;
+      }else if(entry.light){this.scene.remove(entry.light);entry.light.dispose?.();entry.light=null;}
+      const colliderData=componentData.boxCollider;
+      if((object.components||[]).includes('3D 碰撞盒')&&colliderData?.enabled!==false){
+        if(!entry.colliderHelper){entry.colliderHelper=new THREE.BoxHelper(mesh,colliderData?.isTrigger?0xe2b76b:0x66c6ef);this.scene.add(entry.colliderHelper);}
+        entry.colliderHelper.material.color.set(colliderData?.isTrigger?0xe2b76b:0x66c6ef);
+        entry.colliderHelper.visible=object.visible!==false;
+        entry.colliderHelper.update();
+      }else if(entry.colliderHelper){this.scene.remove(entry.colliderHelper);entry.colliderHelper.geometry.dispose();entry.colliderHelper.material.dispose();entry.colliderHelper=null;}
     }
     const showSelection = Boolean(selectedId) && !(cameraMode === 'firstPerson' && String(selectedId) === String(targetId));
     if (this.selectedId !== selectedId || Boolean(this.selectionHelper) !== showSelection) {
@@ -309,7 +332,7 @@ try {
   if (!window.PlumeCore3D) throw new Error('PlumeCore3D 管理模組尚未載入。');
   window.PlumeCore3D.attachRenderer(viewport);
   window.PlumeCore3DRendererReady = true;
-  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.4.1', renderer: 'WebGLRenderer' } }));
+  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.4.2', renderer: 'WebGLRenderer' } }));
 } catch (error) {
   window.PlumeCore3DRendererReady = false;
   window.PlumeCore3D?.rendererFailed?.(error);

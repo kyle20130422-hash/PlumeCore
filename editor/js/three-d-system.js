@@ -6,6 +6,26 @@ const MODES=Object.freeze({
   fixed:{label:'非自由視角',freeLook:false,follow:false}
 });
 const MATERIALS=['standard','mirror','emissive','glass','metal','matte','frosted'];
+const COMPONENT_DEFS=Object.freeze({
+  'Mesh Renderer':{key:'meshRenderer',defaults:{enabled:true,castShadow:true,receiveShadow:true}},
+  '3D 光源':{key:'pointLight',defaults:{enabled:true,color:'#fff1c2',intensity:2.5,distance:14}},
+  '3D 碰撞盒':{key:'boxCollider',defaults:{enabled:true,isTrigger:false}},
+  '3D 剛體（實驗）':{key:'rigidbody',defaults:{enabled:true,mass:1,useGravity:true,isKinematic:false}}
+});
+function defaultComponentData(){return Object.fromEntries(Object.entries(COMPONENT_DEFS).map(([name,def])=>[def.key,{...def.defaults}]));}
+function normalizeComponentData(raw){
+  const out=defaultComponentData();
+  if(raw&&typeof raw==='object')for(const def of Object.values(COMPONENT_DEFS)){
+    const value=raw[def.key];if(value&&typeof value==='object')Object.assign(out[def.key],value);
+  }
+  for(const key of ['meshRenderer','pointLight','boxCollider','rigidbody'])out[key].enabled=out[key].enabled!==false;
+  out.meshRenderer.castShadow=out.meshRenderer.castShadow!==false;out.meshRenderer.receiveShadow=out.meshRenderer.receiveShadow!==false;
+  out.pointLight.color=/^#[0-9a-f]{6}$/i.test(String(out.pointLight.color))?out.pointLight.color:'#fff1c2';
+  out.pointLight.intensity=clamp(out.pointLight.intensity,0,20);out.pointLight.distance=clamp(out.pointLight.distance,0,500);
+  out.boxCollider.isTrigger=!!out.boxCollider.isTrigger;
+  out.rigidbody.mass=clamp(out.rigidbody.mass,.01,10000);out.rigidbody.useGravity=!!out.rigidbody.useGravity;out.rigidbody.isKinematic=!!out.rigidbody.isKinematic;
+  return out;
+}
 const state={
   active:false,mode:'firstPerson',targetId:'3d-player',selectedId:'3d-player',
   yaw:0,pitch:-.18,distance:8,fov:70,objects:[],target:{x:0,y:0,z:0},
@@ -32,7 +52,7 @@ function newObject(type='cube',name){
     id:'3d-'+state.nextId++,name:name||({cube:'立方體',sphere:'球體',plane:'平面',mesh:'匯入模型'}[safeType]||'3D 物件'),
     type:safeType,
     position:vec(),rotation:vec(),scale:isPlane?vec(5,1,5):safeType==='sphere'?vec(1.15,1.15,1.15):vec(1,1,1),
-    color:'#4b9ed1',visible:true,material:material(),meshData:null,scriptText:'',commandText:'',components:[]
+    color:'#4b9ed1',visible:true,material:material(),meshData:null,scriptText:'',commandText:'',components:[],componentData:defaultComponentData()
   };
 }
 function normalizeMeshData(raw){
@@ -102,11 +122,40 @@ function importOBJText(source,name){
   return object;
 }
 function getObject(id){return state.objects.find(o=>String(o.id)===String(id))||null;}
+function clearScene(){
+  state.objects=[];state.targetId='player';state.selectedId=null;state.target=vec();
+  state.nextId=1;renderUI();draw();root.markProjectDirty?.();return true;
+}
 function targetPosition(){return getObject(state.targetId)?.position||state.target;}
 function addObject(type='cube',name){
   const o=newObject(type,name),n=state.objects.length;
   o.position=vec((n%3-1)*2,type==='plane'?0:.5,Math.floor(n/3)*-2);
   state.objects.push(o);state.selectedId=o.id;renderUI();draw();root.markProjectDirty?.();return o;
+}
+function addLight(){
+  const object=newObject('sphere','點光源');
+  object.position=vec((state.objects.length%3-1)*2,2,-2);
+  object.scale=vec(.22,.22,.22);object.color='#fff1c2';
+  object.material=material({model:'emissive',emissive:1.4});
+  object.components=['Mesh Renderer','3D 光源'];
+  object.componentData=normalizeComponentData();
+  state.objects.push(object);state.selectedId=object.id;renderUI();draw();root.markProjectDirty?.();
+  return object;
+}
+function duplicateSelected(){
+  const original=getObject(state.selectedId);if(!original)return null;
+  const copy=clone(original);copy.id='3d-'+state.nextId++;copy.name=String(original.name||'3D 物件')+' 副本';
+  copy.position=vec(original.position.x+1,original.position.y,original.position.z+1);
+  copy.meshData=original.meshData?clone(original.meshData):null;
+  copy.components=Array.isArray(original.components)?original.components.slice():[];
+  copy.componentData=normalizeComponentData(original.componentData);
+  state.objects.push(copy);state.selectedId=copy.id;renderUI();draw();root.markProjectDirty?.();return copy;
+}
+function deleteSelected(){
+  const object=getObject(state.selectedId);if(!object)return false;
+  state.objects=state.objects.filter(item=>String(item.id)!==String(object.id));
+  if(String(state.targetId)===String(object.id))state.targetId=state.objects[0]?.id||'player';
+  state.selectedId=state.objects[0]?.id||null;renderUI();draw();root.markProjectDirty?.();return true;
 }
 function resetScene(){
   state.objects=[];
@@ -173,6 +222,41 @@ function renderHierarchy(){
   const n=$('threeDObjectCount');if(n)n.textContent=String(state.objects.length);
 }
 function field(id,value){const e=$(id);if(e&&String(e.value)!==String(value))e.value=value;}
+function renderComponentCards(object){
+  const container=$('threeDComponentCards');if(!container)return;
+  if(!object){container.innerHTML='';return;}
+  const cards=[];
+  for(const name of object.components||[]){
+    const def=COMPONENT_DEFS[name];if(!def)continue;
+    const data=object.componentData?.[def.key]||def.defaults;
+    const checkbox=(key,label)=>'<label class="three-d-component-check"><input type="checkbox" data-three-d-component="'+esc(name)+'" data-three-d-key="'+key+'" '+(data[key]?'checked':'')+'>'+label+'</label>';
+    let controls='';
+    if(name==='Mesh Renderer')controls=checkbox('enabled','啟用')+checkbox('castShadow','投射陰影')+checkbox('receiveShadow','接收陰影');
+    else if(name==='3D 光源')controls=checkbox('enabled','啟用光源')+
+      '<label>光源顏色<input type="color" data-three-d-component="'+esc(name)+'" data-three-d-key="color" value="'+esc(data.color)+'"></label>'+
+      '<label>光照強度<input type="range" min="0" max="20" step=".1" data-three-d-component="'+esc(name)+'" data-three-d-key="intensity" value="'+data.intensity+'"><small>'+Number(data.intensity).toFixed(1)+'</small></label>'+
+      '<label>照射距離<input type="number" min="0" max="500" step=".5" data-three-d-component="'+esc(name)+'" data-three-d-key="distance" value="'+data.distance+'"></label>';
+    else if(name==='3D 碰撞盒')controls=checkbox('enabled','顯示碰撞盒')+checkbox('isTrigger','觸發器（不阻擋）')+'<small class="three-d-component-note">目前提供編輯器碰撞輪廓預覽；3D 物理求解尚未接入。</small>';
+    else if(name==='3D 剛體（實驗）')controls=checkbox('enabled','啟用資料設定')+
+      '<label>質量<input type="number" min=".01" max="10000" step=".1" data-three-d-component="'+esc(name)+'" data-three-d-key="mass" value="'+data.mass+'"></label>'+
+      checkbox('useGravity','受重力')+checkbox('isKinematic','運動學物件')+
+      '<small class="three-d-component-note">目前保存剛體參數；3D 物理求解尚未接入。</small>';
+    cards.push('<section class="three-d-component-card"><header><b>'+esc(name)+'</b><button type="button" data-three-d-remove="'+esc(name)+'">移除</button></header><div class="three-d-component-controls">'+controls+'</div></section>');
+  }
+  container.innerHTML=cards.join('')||'<span class="comp-tip">尚未新增元件</span>';
+}
+function updateComponentSetting(name,key,value){
+  const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];if(!object||!def)return false;
+  object.componentData=normalizeComponentData(object.componentData);
+  const data=object.componentData[def.key];
+  if(['enabled','castShadow','receiveShadow','isTrigger','useGravity','isKinematic'].includes(key))data[key]=!!value;
+  else if(key==='color')data.color=/^#[0-9a-f]{6}$/i.test(String(value))?value:data.color;
+  else if(['intensity','distance','mass'].includes(key)){
+    const n=Number(value);if(!Number.isFinite(n))return false;
+    data[key]=clamp(n,key==='mass'?.01:0,key==='mass'?10000:key==='distance'?500:20);
+  }else return false;
+  renderComponentCards(object);draw();root.markProjectDirty?.();return true;
+}
 function renderInspector(){
   field('threeDCameraMode',state.mode);
   const o=getObject(state.selectedId),wrap=$('threeDObjectProperties');if(wrap)wrap.hidden=!o;
@@ -186,8 +270,8 @@ function renderInspector(){
     field('threeDOpacity',o.material.opacity);field('threeDRoughness',o.material.roughness);
     field('threeDMetalness',o.material.metalness);field('threeDEmissive',o.material.emissive);
     field('threeDScript',o.scriptText);field('threeDCommand',o.commandText);
-    const c=$('threeDComponentList');if(c)c.textContent=o.components.join('、')||'尚未新增元件';
   }
+  renderComponentCards(o);
   ['x','y','z'].forEach(k=>{const K=k.toUpperCase();field('threeDCamera'+K,state.fixedCamera[k]);field('threeDLook'+K,state.fixedLook[k]);});
   field('threeDLightingAmbient',state.lighting.ambient);field('threeDLightingIntensity',state.lighting.intensity);
   const fixed=$('threeDFixedCameraFields');if(fixed)fixed.hidden=state.mode!=='fixed';
@@ -220,7 +304,7 @@ function toggleMode(force){
   const next=typeof force==='boolean'?force:!state.active;
   if(next===state.active){draw();return state.active;}
   state.active=next;
-  const stage=$('canvasStage'),button=$('threeDModeToggle'),hierarchy=$('hierarchy'),inspector=$('inspector'),twoD=$('inspector-content'),threeD=$('threeDInspectorContent');
+  const stage=$('canvasStage'),hierarchy=$('hierarchy'),inspector=$('inspector'),twoD=$('inspector-content'),threeD=$('threeDInspectorContent');
   if(stage)stage.classList.toggle('three-d-active',state.active);
   const viewport=$('viewport');if(viewport)viewport.classList.toggle('three-d-workspace-active',state.active);
   if(hierarchy)hierarchy.classList.toggle('three-d-hierarchy-active',state.active);
@@ -230,19 +314,17 @@ function toggleMode(force){
     state.previousInspectorDisplay=twoD?.style.display||'none';
     if(twoD)twoD.style.display='none';
     if(threeD)threeD.hidden=false;
-    if(!state.objects.length)resetScene();
     renderUI();
   }else{
     state.keys.clear();state.drag=null;
     if(twoD)twoD.style.display=state.previousInspectorDisplay||'none';
     if(threeD)threeD.hidden=true;
   }
-  ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane','threeDImportObj'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
+  ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane','threeDAddLight','threeDDuplicateSelected','threeDDeleteSelected','threeDImportObj'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
   const c=canvas();if(c)c.hidden=!state.active;
   const physicsDebugButton=$('physicsDebugToggle');
   if(physicsDebugButton)physicsDebugButton.hidden=state.active;
   if(state.active)root.togglePhysicsDebug?.(false);
-  if(button){button.classList.toggle('active',state.active);button.textContent=state.active?'返回 2D 工作區':'◇ 3D 工作區';}
   draw();return state.active;
 }
 function updateObjectField(key,value){
@@ -270,11 +352,18 @@ function setLighting(key,value){
   state.lighting[key]=clamp(value,0,4);draw();root.markProjectDirty?.();return true;
 }
 function attachComponent(name){
-  const o=getObject(state.selectedId);
-  const allowed=['Mesh Renderer','3D 剛體（實驗）','3D 碰撞體（實驗）','3D 音訊來源（預留）','3D 腳本（預留）'];
-  if(!o||!allowed.includes(name))return false;
-  if(!o.components.includes(name))o.components.push(name);
-  renderInspector();root.markProjectDirty?.();return true;
+  const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];
+  if(!object||!def)return false;
+  if(!Array.isArray(object.components))object.components=[];
+  if(!object.components.includes(name))object.components.push(name);
+  object.componentData=normalizeComponentData(object.componentData);
+  renderInspector();draw();root.markProjectDirty?.();return true;
+}
+function removeComponent(name){
+  const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];if(!object||!def)return false;
+  object.components=(object.components||[]).filter(item=>item!==name);
+  object.componentData=normalizeComponentData(object.componentData);
+  renderInspector();draw();root.markProjectDirty?.();return true;
 }
 function down(e){
   if(!isEditorViewport())return;
@@ -356,14 +445,14 @@ function tick(now){
 }
 function serialize(){
   return{
-    version:'0.4.1',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
+    version:'0.4.2',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
     yaw:state.yaw,pitch:state.pitch,distance:state.distance,fov:state.fov,
     target:clone(state.target),fixedCamera:clone(state.fixedCamera),fixedLook:clone(state.fixedLook),
-    lighting:clone(state.lighting),
+    lighting:clone(state.lighting),editorCamera:clone(state.editorCamera),
     objects:state.objects.map(o=>({
       id:o.id,name:o.name,type:o.type,position:clone(o.position),rotation:clone(o.rotation),scale:clone(o.scale),
       color:o.color,visible:o.visible!==false,material:material(o.material),meshData:o.meshData?clone(o.meshData):null,
-      scriptText:o.scriptText||'',commandText:o.commandText||'',components:o.components.slice()
+      scriptText:o.scriptText||'',commandText:o.commandText||'',components:o.components.slice(),componentData:clone(o.componentData||defaultComponentData())
     }))
   };
 }
@@ -382,7 +471,8 @@ function load(data){
     o.color=/^#[0-9a-f]{6}$/i.test(String(raw.color||''))?raw.color:'#4b9ed1';
     o.visible=raw.visible!==false;o.material=material(raw.material);
     o.scriptText=String(raw.scriptText||'');o.commandText=String(raw.commandText||'');
-    o.components=Array.isArray(raw.components)?raw.components.filter(x=>typeof x==='string').slice(0,64):[];
+    o.components=Array.isArray(raw.components)?raw.components.filter(x=>typeof x==='string').slice(0,64).map(name=>name==='3D 碰撞體（實驗）'?'3D 碰撞盒':name):[];
+    o.componentData=normalizeComponentData(raw.componentData);
     return o;
   });
   state.mode=MODES[data.mode]?data.mode:'firstPerson';
@@ -395,6 +485,7 @@ function load(data){
   state.fixedCamera=vec(data.fixedCamera?.x??7,data.fixedCamera?.y??7,data.fixedCamera?.z??8);
   state.fixedLook=vec(data.fixedLook?.x,data.fixedLook?.y,data.fixedLook?.z);
   if(data.lighting){state.lighting.ambient=clamp(data.lighting.ambient??.85,0,4);state.lighting.intensity=clamp(data.lighting.intensity??2.2,0,4);}
+  if(data.editorCamera){state.editorCamera={target:vec(data.editorCamera.target?.x,data.editorCamera.target?.y,data.editorCamera.target?.z),yaw:Number(data.editorCamera.yaw)||.65,pitch:clamp(data.editorCamera.pitch??.42,-1.45,1.45),distance:clamp(data.editorCamera.distance??14,1.5,500)};}
   state.nextId=state.objects.length+1;renderUI();draw();return true;
 }
 function init(){
@@ -438,6 +529,14 @@ function init(){
   bind('threeDLightingAmbient',e=>setLighting('ambient',e.target.value));
   bind('threeDLightingIntensity',e=>setLighting('intensity',e.target.value));
   bind('threeDComponentAdd',()=>{const e=$('threeDComponentPicker');if(e?.value)attachComponent(e.value);},'click');
+  bind('threeDComponentCards',e=>{
+    const remove=e.target?.closest?.('[data-three-d-remove]');if(remove){removeComponent(remove.dataset.threeDRemove);return;}
+    const input=e.target?.closest?.('[data-three-d-component][data-three-d-key]');if(!input)return;
+    updateComponentSetting(input.dataset.threeDComponent,input.dataset.threeDKey,input.type==='checkbox'?input.checked:input.value);
+  },'change');
+  bind('threeDAddLight',addLight,'click');
+  bind('threeDDuplicateSelected',duplicateSelected,'click');
+  bind('threeDDeleteSelected',deleteSelected,'click');
   bind('threeDImportObj',()=> $('threeDModelInput')?.click(),'click');
   bind('threeDModelInput',event=>{
     const file=event.target.files?.[0];event.target.value='';if(!file)return;
@@ -447,19 +546,25 @@ function init(){
     reader.onerror=()=>root.alert?.('無法讀取 OBJ 檔案。');
     reader.readAsText(file);
   },'change');
-  root.addEventListener('keydown',e=>key(e,true));root.addEventListener('keyup',e=>key(e,false));
+  root.addEventListener('keydown',e=>{
+    if(isEditorViewport()&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')){
+      if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='d'){duplicateSelected();e.preventDefault?.();return;}
+      if(e.key==='Delete'){deleteSelected();e.preventDefault?.();return;}
+    }
+    key(e,true);
+  });
+  root.addEventListener('keyup',e=>key(e,false));
   root.document?.addEventListener('click',e=>{
     if(e.target?.id==='playBtn'||e.target?.closest?.('#playBtn'))setPreviewMode(!!$('playBtn')?.classList?.contains('running'));
   });
   root.addEventListener('resize',draw);
   resetScene();
-  if(/(?:\?|&)engine=3d(?:&|$)/i.test(String(root.location?.search||'')))toggleMode(true);
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.4.1',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,
-  addCube:()=>addObject('cube'),addObject,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
-  setLighting,attachComponent,resetScene,serialize,load,draw,camera,getObject,renderUI,
+  version:'0.4.2',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,
+  addCube:()=>addObject('cube'),addObject,addLight,duplicateSelected,deleteSelected,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
+  setLighting,attachComponent,removeComponent,updateComponentSetting,resetScene,clearScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed
 };
 root.PlumeCore3D=api;

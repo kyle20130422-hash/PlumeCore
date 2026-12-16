@@ -70,9 +70,9 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <h2>1. 平台與版本定位</h2>
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
-<tr><td>PlumeCore2D</td><td>12.6.6</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
+<tr><td>PlumeCore2D</td><td>12.6.11</td><td>主要可用的 2D 遊戲編輯器，以 Canvas 2D 作為主要渲染管線。</td></tr>
 <tr><td>PlumeCore3D</td><td>0.4.0</td><td>使用 Three.js r187 與 WebGLRenderer 的 3D 場景原型，功能尚未完整。</td></tr>
-<tr><td>PlumeCore Hub Web</td><td>1.4.47</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
+<tr><td>PlumeCore Hub Web</td><td>1.4.35</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.3</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
 </section>
@@ -198,7 +198,14 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
   { "command": "node.create", "parameters": { "node_type": "rect", "name": "地板", "x": 0, "y": 300, "width": 520, "height": 40 }, "save_as": "floor" },
   { "command": "node.add_component", "parameters": { "node_type": "wall_collider", "parent_id": "$floor" } }
 ]</code></pre>
-<p>內嵌指令建立的內容屬於當次遊戲執行狀態；編輯器停止 Play 會還原原始場景。若要跨遊戲重啟保存玩家地圖，還需要另行設計遊戲存檔流程。</p>
+<p>一般內嵌指令建立的場景內容屬於當次執行狀態；編輯器停止 Play 會還原開發者原始場景。若要保存玩家自行建立的地圖，請使用下方的 <code>player_map.*</code> 持久化命令；它會把地圖另存於玩家資料區，不會覆蓋開發者專案。</p>
+<h3>玩家自創地圖：保存、載入與分享（12.6.11）</h3>
+<p>玩家可以把目前房間保存成自己的地圖，之後載入成新的遊戲房間，也能匯出 JSON 檔案分享給其他玩家。地圖保存與開發者原始專案分離，重新啟動遊戲後仍可讀取。需要提供 UI 按鈕時，將「點擊動作」設定為「執行內嵌指令」，指令 JSON 設為：</p>
+<pre><code>[
+  { "command": "player_map.open_manager", "parameters": {} }
+]</code></pre>
+<p>玩家按下後會開啟「玩家地圖管理」，可保存目前房間、載入、刪除、匯出及匯入地圖。也可以在內嵌指令序列中直接呼叫 <code>player_map.save</code>、<code>player_map.load</code>、<code>player_map.list</code>、<code>player_map.delete</code>、<code>player_map.export</code>。所有載入地圖都會建立新房間，重新生成節點 ID 並重接父子階層，不會改寫原始房間。</p>
+<p>每張地圖最多 2,000 個節點／4 MB；每款遊戲最多 24 張／20 MB。匯入會檢查節點白名單、ID、父子關係、循環與資料大小，並移除任意 JavaScript、指令字串和執行期欄位。玩家地圖採 JSON 檔案分享，目前不提供官方線上地圖市集或帳號雲端同步。</p>
 
 <h3>PlumeCore Extension SDK v1（12.6.11）</h3>
 <p>PlumeCore 新增可供可信任擴充使用的能力 API。模組為 <code>editor/js/extension-sdk.js</code>，全域入口是 <code>PlumeExtensionSDK</code>。擴充需提供 ID、SemVer 版本、API 版本、請求權限及 <code>activate(context)</code>，並由載入方明確傳入核准的 <code>grantedPermissions</code>；未授予的能力呼叫會被拒絕。</p>
@@ -231,6 +238,11 @@ PlumeExtensionSDK.register(manifest, context => {
 <li><code>solveDistanceJoint(bodyA, bodyB, options)</code> 提供線性距離約束與阻尼；<code>solveSpringJoint(...)</code> 提供彈簧力；<code>createConstraintSolver()</code> 可管理距離／彈簧約束並進行多次迭代。</li>
 </ul>
 <div class="note">這一階段提供可從腳本呼叫的掃掠查詢與線性約束工具；目前沒有把所有既有角色／剛體自動改為連續碰撞求解，也沒有旋轉慣量、鉸鏈馬達、完整接觸流形或整套 Box2D 等級的剛體約束管線。請把它視為進階物理 API，而非已完成的完整物理後端。</div>
+
+<h3>大型場景空間索引與效能統計（12.6.11）</h3>
+<p>場景至少 256 個物件時，<code>PlumePhysics</code> 的重疊、射線和 <code>shapeCast</code> 查詢會使用 <code>PlumeSpatialIndex</code> 均勻網格 broadphase，減少每次查詢掃描整個場景的機會。物件新增／刪除時會更新索引，固定模擬步驟結束後會重整索引。小型場景維持原本直接查詢方式。</p>
+<p>Engine Suite 的「除錯與效能分析」新增 120 幀滾動的 Suite P95、超過 16.67 ms 預算比例與累積超時幀。底層 <code>PlumeRuntimeProfiler</code> 也能供可信任的引擎模組量測同步／非同步區段。空間索引只加速場景查詢 API；既有 SAT 與 Sweep-and-Prune 碰撞解算流程不會因此改變。</p>
+<div class="note">本階段沒有自動把所有大型遊戲載入都改成串流、沒有 GPU draw-call batching，也沒有跨平台記憶體回收器。索引和 profiler 是大型專案效能工作的第一層。</div>
 
 <h3>12.5.8 核心 API</h3>
 <ul>

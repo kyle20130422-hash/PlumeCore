@@ -598,7 +598,7 @@ function moveRuntimeAxis(object,axis,delta,obstacles,runtime,body){
   }
   const finalBounds=runtimeBounds(object,{...object.position,[axis]:candidate});
   if(axis==='y'&&delta<0&&startBounds.min.y>=RUNTIME_GROUND_Y-RUNTIME_EPSILON&&finalBounds?.min.y<RUNTIME_GROUND_Y){
-    candidate=RUNTIME_GROUND_Y-startBounds.half.y;groundHit=true;
+    candidate=RUNTIME_GROUND_Y+startBounds.half.y;groundHit=true;
   }
   object.position[axis]=candidate;
   if(hit||groundHit){

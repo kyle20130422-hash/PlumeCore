@@ -1308,15 +1308,15 @@
       button.id = 'openEngineSuiteBtn';
       button.className = 'tool-btn';
       button.type = 'button';
-      button.textContent = '引擎工作區';
-      button.title = '資源、動畫、Tilemap、音訊、物理與效能工具';
+      button.textContent = '引擎工作室';
+      button.title = '資源、動畫、Tilemap、音訊、物理、效能與介面設定工具';
       button.addEventListener('click', openSuite);
       toolbar.appendChild(button);
     }
     const root = document.createElement('div');
     root.id = 'plume-engine-suite';
     root.hidden = true;
-    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore2D · ENGINE SUITE</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="network">網路多人</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button><button data-suite-tab="externalEditor">程式碼編輯器</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
+    root.innerHTML = '<section class="pc-suite-window" role="dialog" aria-modal="true" aria-labelledby="pc-suite-title"><header class="pc-suite-head"><strong id="pc-suite-title">PlumeCore · ENGINE STUDIO</strong><button type="button" data-suite-close aria-label="關閉">×</button></header><div class="pc-suite-body"><nav class="pc-suite-nav"><button data-suite-tab="assets" class="active">資源庫</button><button data-suite-tab="animation">動畫時間軸</button><button data-suite-tab="tilemap">Tilemap 編輯器</button><button data-suite-tab="audio">音訊混音器</button><button data-suite-tab="physics">2D 物理</button><button data-suite-tab="collisionMatrix">碰撞矩陣</button><button data-suite-tab="layers">場景圖層</button><button data-suite-tab="prefabs">Prefab 庫</button><button data-suite-tab="inputs">輸入映射</button><button data-suite-tab="network">網路多人</button><button data-suite-tab="saves">遊戲存檔</button><button data-suite-tab="debug">除錯與效能</button><button data-suite-tab="world">大世界效能管理</button><button data-suite-tab="externalEditor">程式碼編輯器</button><button data-suite-tab="settings">設定</button></nav><div class="pc-suite-content" id="pc-suite-content"></div></div></section>';
     document.body.appendChild(root);
     state.ui.root = root;
     root.addEventListener('click', handleUIClick);
@@ -1349,7 +1349,7 @@
   }
 
   function selectTab(tab) {
-    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'network', 'saves', 'debug', 'world', 'externalEditor'];
+    const allowed = ['assets', 'animation', 'tilemap', 'audio', 'physics', 'collisionMatrix', 'layers', 'prefabs', 'inputs', 'network', 'saves', 'debug', 'world', 'externalEditor', 'settings'];
     state.ui.tab = allowed.includes(tab) ? tab : 'assets';
     state.ui.root.querySelectorAll('[data-suite-tab]').forEach(button => button.classList.toggle('active', button.dataset.suiteTab === state.ui.tab));
     renderTab();
@@ -1372,8 +1372,17 @@
     else if (state.ui.tab === 'debug') root.innerHTML = renderDebugTab();
     else if (state.ui.tab === 'world') root.innerHTML = renderWorldStreamingTab();
     else if (state.ui.tab === 'externalEditor') root.innerHTML = renderExternalEditorTab();
+    else if (state.ui.tab === 'settings') root.innerHTML = renderSettingsTab();
+    if (state.ui.tab === 'settings') global.PlumeI18n?.mountSelector?.(root.querySelector('#pc-language-setting-mount'));
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
+  }
+
+  function renderSettingsTab() {
+    return '<h2>引擎工作室設定</h2>' +
+      '<p>調整 PlumeCore 工作室的介面語言。Hub 與工作室共用同一份語言偏好。</p>' +
+      '<div class="pc-field-grid"><div><label>語言</label><div id="pc-language-setting-mount" aria-label="語言選擇"></div></div></div>' +
+      '<div class="pc-note">語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。</div>';
   }
 
   function renderExternalEditorTab() {

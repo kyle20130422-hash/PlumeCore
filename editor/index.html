@@ -526,10 +526,6 @@
     </section>
   </main>
 
-  <section id="engine-settings-dock" aria-label="引擎工作室設定入口">
-    <button id="engine-settings-toggle" type="button" onclick="openEngineWorkspaceSettings()">⚙ 工作室設定</button>
-  </section>
-
   <div id="roomSettingsModal" class="room-settings-overlay" hidden>
     <section class="room-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="roomSettingsTitle">
       <header class="room-settings-header">
@@ -823,11 +819,7 @@
   <script src="js/browser-platform.js"></script>
   <script src="js/external-tools.js"></script>
   <script>
-    function openEngineWorkspaceSettings() {
-      const suite = window.PlumeEngineSuite;
-      if (suite && typeof suite.open === 'function') suite.open('settings');
-      else console.warn('PlumeCore Engine Studio is not ready yet.');
-    }
+    
   </script>
 </body>
 </html>

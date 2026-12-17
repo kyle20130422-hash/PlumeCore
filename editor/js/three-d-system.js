@@ -38,10 +38,10 @@ const THREE_D_FIELD_OVERRIDES={
  audio:[['enabled','啟用','checkbox'],['volume','音量','number'],['loop','循環播放','checkbox'],['autoplay','自動播放','checkbox'],['spatialAudio','3D 空間音效','checkbox'],['minDistance','最小距離','number'],['maxDistance','最大距離','number']]
 };
 function makeComponentDefinitions(){
- const source=global.PlumeComponentSystem?.definitions||{},registry=global.PlumeComponentRegistry||{},types=new Set([...Object.keys(source),...Object.keys(THREE_D_EXTRA_COMPONENTS)]),result={};
+ const source=root.PlumeComponentSystem?.definitions||{},registry=root.PlumeComponentRegistry||{},types=new Set([...Object.keys(source),...Object.keys(THREE_D_EXTRA_COMPONENTS)]),result={};
  for(const type of types){
   const base=source[type]||{},extra=THREE_D_EXTRA_COMPONENTS[type]||{},id='3d_'+type,defaults={...(base.defaults||{}),...(extra.defaults||{})};
-  const fields=(THREE_D_FIELD_OVERRIDES[type]||extra.fields||global.PlumeComponentSystem?.getFields?.(type)||[]).map(field=>field.slice());
+  const fields=(THREE_D_FIELD_OVERRIDES[type]||extra.fields||root.PlumeComponentSystem?.getFields?.(type)||[]).map(field=>field.slice());
   if(type==='rigid_body'){defaults.velocityZ??=0;defaults.angularDrag??=.05;}
   if(['wall_collider','char_collider','box_collider','trigger_area'].includes(type)){defaults.sizeX??=1;defaults.sizeY??=1;defaults.sizeZ??=1;}
   if(type==='projectile'){defaults.directionX??=0;defaults.directionY??=0;defaults.directionZ??=-1;}
@@ -293,7 +293,8 @@ function renderComponentCards(object){
         if(type==='room')values=typeof RoomSystem!=='undefined'?RoomSystem.getRooms().map(room=>room.id):[];
         if(type==='object')values=state.objects.map(item=>item.name);
         const choices=values.map(option=>{
-          const caption=type==='room'?(RoomSystem?.getRoom?.(option)?.name||option):option;
+          const roomInfo=type==='room'&&typeof RoomSystem!=='undefined'?RoomSystem.getRoom?.(option):null;
+          const caption=type==='room'?(roomInfo?.name||option):option;
           return '<option value="'+esc(option)+'" '+(String(option)===String(value)?'selected':'')+'>'+esc(caption)+'</option>';
         }).join('');
         return '<label>'+esc(label)+'<select'+inputAttrs(key)+'><option value="">未指定</option>'+choices+'</select></label>';

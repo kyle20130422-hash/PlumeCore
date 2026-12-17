@@ -61,6 +61,7 @@ assert.equal(api.setTransformMode('scale'),true);const scaleStart=sphere.scale.x
 emit('threeDCanvas','pointerdown',{button:0,clientX:100,clientY:100});emit('threeDCanvas','pointermove',{clientX:160,clientY:100});emit('threeDCanvas','pointerup',{clientX:160,clientY:100});
 assert.ok(Math.abs(sphere.scale.x-Math.round((scaleStart+0.6)/0.1)*0.1)<0.0001,'scale snapping failed');
 assert.equal(api.state.snapEnabled,true);
+api.updateObjectField('position.x',12); // Restore the baseline used by the legacy serialization assertion.
 const originalEditorDistance=api.state.editorCamera.distance;
 assert.equal(emit('threeDCanvas','wheel',{deltaY:-120}),true,'editor wheel navigation must prevent page scrolling');
 assert.ok(api.state.editorCamera.distance<originalEditorDistance,'wheel-up should dolly the editor camera forward');

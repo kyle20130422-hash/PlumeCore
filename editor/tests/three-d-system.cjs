@@ -19,10 +19,10 @@ const document={readyState:'complete',body:{classList:{contains(){return false;}
   addEventListener(type,fn){documentHandlers.set(type,fn);}};
 const window={document,devicePixelRatio:1,location:{search:''},
   PlumeComponentSystem:{
-    definitions:{wasd:{label:'移動組件',category:'控制',defaults:{speed:200,moveLeft:'A',moveRight:'D',moveUp:'W',moveDown:'S',inputMode:'topdown'}}},
+    definitions:{wasd:{label:'移動組件',category:'控制',defaults:{speed:200,moveLeft:'A',moveRight:'D',moveUp:'W',moveDown:'S',inputMode:'topdown'}},box_collider:{label:'盒狀碰撞體',category:'物理',defaults:{isTrigger:false,friction:.6,collisionLayer:'Default',collisionMask:['Default']}}},
     getFields(type){return type==='wasd'?[['speed','移動速度','number'],['moveLeft','左移按鍵','text'],['moveRight','右移按鍵','text'],['moveUp','上移按鍵','text'],['moveDown','後退按鍵','text'],['inputMode','移動模式','select',['topdown','platform']]]:[];}
   },
-  PlumeComponentRegistry:{wasd:{label:'移動組件',category:'控制'}},
+  PlumeComponentRegistry:{wasd:{label:'移動組件',category:'控制'},box_collider:{label:'盒狀碰撞體',category:'物理'}},
   addEventListener(type,fn){windowHandlers.set(type,fn);},
   requestAnimationFrame(fn){rafCallbacks.push(fn);return rafCallbacks.length;},markProjectDirty(){}};
 function emit(id,type,extra={}){

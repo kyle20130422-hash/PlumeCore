@@ -27,6 +27,10 @@
   const ROWS = [
     ['語言','Language','言語','언어'],
     ['語言設定','Language settings','言語設定','언어 설정'],
+    ['引擎工作室','Engine Studio','エンジンスタジオ','엔진 스튜디오'],
+    ['引擎工作室設定','Engine Studio settings','エンジンスタジオ設定','엔진 스튜디오 설정'],
+    ['調整 PlumeCore 工作室的介面語言。Hub 與工作室共用同一份語言偏好。','Change the PlumeCore Studio interface language. Hub and Studio share the same language preference.','PlumeCoreスタジオの表示言語を変更します。Hubとスタジオで同じ言語設定を共有します。','PlumeCore 스튜디오 인터페이스 언어를 변경합니다. Hub와 스튜디오는 동일한 언어 설정을 공유합니다.'],
+    ['語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。','Your language preference is saved in this browser and synchronized between Hub and Studio.','言語設定はこのブラウザーに保存され、Hubとスタジオ間で自動的に同期されます。','언어 설정은 이 브라우저에 저장되며 Hub와 스튜디오 간에 자동으로 동기화됩니다.'],
     ['主控台','Console','コンソール','콘솔'],
     ['應用程式設定','Application settings','アプリケーション設定','애플리케이션 설정'],
     ['調整 PlumeCore 引擎的介面語言。語言選擇會自動保存在此瀏覽器。','Change the PlumeCore Engine interface language. Your selection is saved automatically in this browser.','PlumeCoreエンジンの表示言語を変更します。選択内容はこのブラウザーに自動保存されます。','PlumeCore 엔진 인터페이스 언어를 변경합니다. 선택한 언어는 이 브라우저에 자동 저장됩니다.'],
@@ -570,6 +574,7 @@
   let activeLanguage = 'zh-TW';
   let preference = 'auto';
   let observer = null;
+  let languageControl = null;
   const originalText = new WeakMap();
   const lastText = new WeakMap();
   const originalAttrs = new WeakMap();
@@ -733,17 +738,26 @@
     }
   }
 
-  function makeSelector() {
-    if (!global.document || document.getElementById('plumeLanguageControl')) return;
-    const host = document.getElementById('pc-language-setting-mount')
-      || document.querySelector('header .header-actions')
-      || document.querySelector('header .top-actions')
-      || document.querySelector('header .nav-actions')
-      || document.querySelector('header .nav')
-      || document.querySelector('header nav')
-      || document.querySelector('header')
-      || document.querySelector('.topbar');
-    if (!host) return;
+  function makeSelector(target = null) {
+    if (!global.document) return null;
+    const existing = document.getElementById('plumeLanguageControl') || languageControl;
+    if (existing) {
+      if (target && existing.parentNode !== target) target.appendChild(existing);
+      return existing;
+    }
+    const editorStudio = !!document.getElementById('engine-settings-dock');
+    const host = target
+      || document.getElementById('pc-language-setting-mount')
+      || (editorStudio ? null : (
+        document.querySelector('header .header-actions')
+        || document.querySelector('header .top-actions')
+        || document.querySelector('header .nav-actions')
+        || document.querySelector('header .nav')
+        || document.querySelector('header nav')
+        || document.querySelector('header')
+        || document.querySelector('.topbar')
+      ));
+    if (!host) return null;
 
     const wrapper = document.createElement('div');
     wrapper.className = 'pc-language-control';
@@ -752,13 +766,20 @@
     const style = document.createElement('style');
     style.textContent = '.pc-language-control{display:inline-flex;align-items:center;gap:7px;margin:0 0 0 8px;padding:6px 9px;border:1px solid rgba(150,170,200,.28);border-radius:5px;background:rgba(12,18,27,.72);color:inherit;font:inherit;white-space:nowrap;flex-shrink:0}.pc-language-control label{font-size:11px;opacity:.82}.pc-language-globe{font-size:15px;line-height:1}.pc-language-control select{max-width:160px;min-width:112px;padding:4px 6px;border:1px solid rgba(150,170,200,.24);border-radius:3px;outline:0;background:#202a32;color:inherit;font:inherit;font-size:11px}.pc-language-control option{background:#182131;color:#eef4ff}#pc-language-setting-mount .pc-language-control{margin:0;padding:8px 10px;background:#202a32;border-color:#3a4a55}@media(max-width:760px){.pc-language-control{gap:5px;margin-left:4px;padding:4px 6px}.pc-language-control label{display:inline}.pc-language-control select{min-width:96px;max-width:140px}}';
     document.head.appendChild(style);
+    languageControl = wrapper;
     host.appendChild(wrapper);
     const select = wrapper.querySelector('select');
     select.addEventListener('change', () => setLanguage(select.value));
+    return wrapper;
+  }
+
+  function mountSelector(target) {
+    if (!target) return false;
+    return !!makeSelector(target);
   }
 
   function refreshSelector() {
-    const select = global.document && document.getElementById('plumeLanguageSelect');
+    const select = global.document && (document.getElementById('plumeLanguageSelect') || languageControl?.querySelector('select'));
     if (!select) return;
     const autoOption = select.querySelector('option[value="auto"]');
     if (autoOption) autoOption.textContent = AUTO_LABELS[activeLanguage] || 'Auto';
@@ -833,6 +854,7 @@
     t,
     init,
     setLanguage,
+    mountSelector,
     getLanguage: () => activeLanguage,
     getPreference: () => preference,
     detectAutomaticLanguage,

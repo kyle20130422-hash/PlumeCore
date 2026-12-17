@@ -62,7 +62,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <div class="kicker">OFFICIAL PRODUCT GUIDE · AI-READABLE DOCUMENTATION</div>
 <h1>PlumeCore 完整使用手冊</h1>
 <p>本手冊介紹 PlumeCore 的現有功能、操作流程、API 概念與技術限制。PlumeCore2D 是主要可用工作流程；PlumeCore3D 是正在開發的 WebGL 原型。AI 助手應以本手冊與當前專案資料為依據，不得把預留或實驗欄位說成已完成的系統。</p>
-<div class="statuses"><span class="status">PlumeCore 12.6.16 · 房間式 2D／3D 編輯</span><span class="status experimental">3D WebGL 0.5.0 · 原型功能</span><span class="status">Hub Web 1.4.36</span><span class="status">Builder 0.1.3</span></div>
+<div class="statuses"><span class="status">PlumeCore 12.6.16 · 房間式 2D／3D 編輯</span><span class="status experimental">3D WebGL 0.6.0 · 原型功能</span><span class="status">Hub Web 1.4.36</span><span class="status">Builder 0.1.3</span></div>
 <a class="button" href="../hub/">開啟 PlumeCore Hub</a><a class="button" href="../editor/">開啟 PlumeCore 編輯器</a><a class="button" href="../llms.txt">AI 文字索引</a>
 </div>
 
@@ -71,7 +71,7 @@ a.button{display:inline-flex;background:#1c2a3b;border:1px solid #40546e;padding
 <p>PlumeCore 是遊戲創作平台，整合瀏覽器編輯器、場景／組件工作流、視覺編輯工具、AI 協作、專案管理和遊戲發佈工具。它不是只有 2D 的單一編輯器，也不是已經完成的完整 3D 引擎套件。</p>
 <table><tr><th>產品</th><th>版本</th><th>目前定位</th></tr>
 <tr><td>PlumeCore Engine</td><td>12.6.16</td><td>統一編輯器；房間可獨立選擇 2D Canvas 或實驗性 3D WebGL 模式。</td></tr>
-<tr><td>PlumeCore3D</td><td>0.5.0</td><td>房間式 3D 場景編輯；Mesh、點光源、碰撞盒預覽與剛體參數組件，物理解算尚未接入。</td></tr>
+<tr><td>PlumeCore3D</td><td>0.6.0</td><td>房間式 3D 場景編輯；Play 支援組件驅動移動、重力、跳躍與 AABB 碰撞，尚非完整剛體求解器。</td></tr>
 <tr><td>PlumeCore Hub Web</td><td>1.4.36</td><td>專案管理、引擎入口、本機資料管理、雲端同步及匯出中心。</td></tr>
 <tr><td>PlumeCore Builder</td><td>0.1.3</td><td>Windows x64 本機遊戲封裝工具。</td></tr></table>
 <div class="note">版本以網站部署內容為準。若不同文件版本出現差異，應先檢查專案根目錄的 VERSION.txt、對應模組版本與本網站最新公告。</div>
@@ -415,15 +415,15 @@ PlumeSave.keys()</pre>
 </section>
 
 <section class="doc" id="3d">
-<h2>15. 房間式 3D 編輯模式 v0.5.0</h2>
+<h2>15. 房間式 3D 編輯模式 v0.6.0</h2>
 <p>PlumeCore 不再建立獨立的 3D Studio 專案。Hub 建立一般專案後，開啟編輯器，點擊「房間設定」，選擇要設定的房間，再指定該房間使用 2D 或 3D 模式。切換房間時，編輯器會自動載入該房間的工作模式、3D 場景與編輯相機。</p>
 <h3>房間設定</h3>
 <ul><li>房間設定可選擇任一房間，切換該房間的 2D／3D 模式。</li><li>原有非活動房間暫停、低頻模擬及自動／手動載入設定仍保留在進階設定內。</li><li>刪除房間會先要求確認，並永久刪除該房間的 2D 物件、3D 場景及房間設定；刪除後不可復原，最後一個房間不可刪除。</li><li>舊版專案若只有全域 engineType 3d，載入時會將 3D 模式遷移到未設定模式的房間，並把舊 threeDScene 放進目前房間。</li></ul>
 <h3>3D 場景操作與組件</h3>
-<ul><li>新增立方體、球體、平面與點光源；可匯入 Wavefront OBJ 網格。</li><li>選取物件後，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ、顏色與材質。</li><li>Mesh Renderer 可控制是否顯示及投射／接收陰影。</li><li>3D 光源可設定顏色、強度與照射距離，使用真正的 Three.js PointLight。</li><li>3D 碰撞盒會顯示 Mesh 的 BoxHelper 輪廓，並可標記 Trigger；目前是編輯器視覺預覽，不會進行碰撞解算。</li><li>3D 剛體（實驗）可保存質量、重力及運動學設定，但尚未接入 3D 物理解算。</li><li>可使用複製、刪除物件；Ctrl+D 複製，Delete 刪除。相機支援滾輪推近／拉遠、右鍵旋轉與飛行、中鍵平移、Alt+左鍵環繞、F 聚焦。</li><li>材質支援標準、鏡面、自發光、玻璃、金屬、霧面與磨砂玻璃；具有方向光、半球環境光、環境反射與陰影。</li></ul>
+<ul><li>新增立方體、球體、平面與點光源；可匯入 Wavefront OBJ 網格。</li><li>選取物件後，在 Inspector 編輯名稱、位置 XYZ、旋轉 XYZ、縮放 XYZ、顏色與材質。</li><li>Mesh Renderer 可控制是否顯示及投射／接收陰影。</li><li>3D 光源可設定顏色、強度與照射距離，使用真正的 Three.js PointLight。</li><li>3D 碰撞盒、角色碰撞箱與碰撞箱可在 Play 模式阻擋動態物體；目前使用 AABB（軸對齊包圍盒），旋轉網格不會計算精確凸體碰撞。Trigger 區域目前尚未產生事件。</li><li>3D 剛體支援基本動態／靜態／運動學設定、重力、線性阻尼與跳躍；目前尚非完整剛體求解器，不支援動態物體彼此的碰撞反應。</li><li>可使用複製、刪除物件；Ctrl+D 複製，Delete 刪除。相機支援滾輪推近／拉遠、右鍵旋轉與飛行、中鍵平移、Alt+左鍵環繞、F 聚焦。</li><li>材質支援標準、鏡面、自發光、玻璃、金屬、霧面與磨砂玻璃；具有方向光、半球環境光、環境反射與陰影。</li></ul>
 <h3>目前未完成</h3>
 <ul><li>完整 3D 剛體物理、碰撞解算、關節與觸發器事件。</li><li>GLTF／GLB 匯入、UV／貼圖、完整 PBR 貼圖組、骨架與動畫。</li><li>Transform Gizmo 操作工具。</li><li>可執行的 3D 腳本執行期、3D 命令系統與完整 3D Play／正式發佈流程。</li></ul>
-<div class="note warn">3D 碰撞盒目前只繪製編輯器輪廓；剛體目前只保存設定。這兩項尚不代表存在完整的 3D 物理解算。</div>
+<div class="note warn">目前 3D Play 已具備基本角色移動、重力、跳躍及 AABB 靜態碰撞；尚未提供旋轉凸體碰撞、Trigger 事件、完整動態剛體互撞、連續碰撞偵測或完整 3D 執行階段。</div>
 </section>
 
 <section class="doc" id="external-tools">
@@ -488,7 +488,7 @@ npm start</pre>
 <p><strong>給 AI 助手的規則：</strong>先辨識目前使用的是 PlumeCore2D 或 PlumeCore3D；查閱版本與功能成熟度；先從實際專案 JSON、節點類型、欄位與權限中確認事實。不要把實驗／預留功能說成已完成，不要假設存在未列出的 API。修改專案時，先說明操作範圍與風險，遵守 PlumeCoreAI 的待確認提案流程。</p>
 </section>
 
-<div class="footer">PlumeCore Documentation · Web 1.4.74 · Engine 12.6.16 · 3D Components 0.5.0 · <a href="../">返回首頁</a></div>
+<div class="footer">PlumeCore Documentation · Web 1.4.77 · Engine 12.6.16 · 3D Components 0.6.0 · <a href="../">返回首頁</a></div>
 </main>
 </div>
 </body>

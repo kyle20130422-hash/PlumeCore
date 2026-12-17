@@ -640,7 +640,6 @@ function init(){
   bind('threeDCommand',e=>updateObjectField('commandText',e.target.value));
   bind('threeDLightingAmbient',e=>setLighting('ambient',e.target.value));
   bind('threeDLightingIntensity',e=>setLighting('intensity',e.target.value));
-  bind('threeDComponentAdd',()=>{const e=$('threeDComponentPicker');if(e?.value)attachComponent(e.value);},'click');
   bind('threeDComponentCards',e=>{
     const input=e.target?.closest?.('[data-three-d-component][data-three-d-key]');if(!input)return;
     updateComponentSetting(input.dataset.threeDComponent,input.dataset.threeDKey,input.type==='checkbox'?input.checked:input.value);

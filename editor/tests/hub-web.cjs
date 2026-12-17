@@ -32,7 +32,7 @@ if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.i
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');
 if (!welcomeHtml.includes('name="robots" content="noindex,follow"') || !welcomeHtml.includes('rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/"')) throw new Error('Legacy welcome page must canonicalize to the public landing page.');
 new vm.Script(hub, { filename: 'hub/app.js' });
-if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.75') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.75.');
+if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.76') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.76.');
 if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
 if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
@@ -47,12 +47,12 @@ for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="s
 if (/data-view="templates"|id="view-templates"|templateGrid|loadTemplateCatalog|createProjectFromTemplate/.test(hubHtml + hub)) throw new Error('Template library code must be fully removed from Hub.');
 if (!hubHtml.includes("document.addEventListener('click'")) throw new Error('Hub independent sidebar navigation fallback is missing.');
 if (!hubHtml.includes('id="view-settings"') || !hubHtml.includes('id="pc-language-setting-mount"')) throw new Error('Hub Settings view must expose the shared language selector mount.');
-if (!editorHtml.includes('id="engine-settings-dock"') || !editorHtml.includes('onclick="openEngineWorkspaceSettings()"') || editorHtml.includes('id="engine-settings-panel"') || editorHtml.includes('id="pc-language-setting-mount"')) throw new Error('The bottom control must open Studio Settings; the selector must not live in an external footer panel.');
+if (editorHtml.includes('id="engine-settings-dock"') || editorHtml.includes('id="engine-settings-toggle"') || editorHtml.includes('openEngineWorkspaceSettings')) throw new Error('The bottom Studio Settings button must be removed entirely.');
 if (!engineSuite.includes('data-suite-tab="settings"') || !engineSuite.includes("state.ui.tab === 'settings'") || !engineSuite.includes("mountSelector?.(root.querySelector('#pc-language-setting-mount'))")) throw new Error('Engine Studio must host the language selector in its Settings tab.');
-if (!i18n.includes('function mountSelector(target)') || !i18n.includes("const editorStudio = !!document.getElementById('engine-settings-dock')")) throw new Error('The shared language selector must support dynamic Engine Studio mounting without falling back to the header.');
+if (!i18n.includes('function mountSelector(target)') || !i18n.includes("const editorStudio = !!document.getElementById('viewport')")) throw new Error('The shared language selector must mount inside Engine Studio and must not fall back to the editor header.');
 const editorMain = editorHtml.slice(editorHtml.indexOf('<main>'), editorHtml.indexOf('</main>'));
 if (!editorMain.includes('<section id="viewport">') || !editorMain.includes('<div id="console-wrapper">') || editorMain.includes('workspace-dock-tabs') || editorMain.includes('workspace-console-panel')) throw new Error('Engine Console must remain in its original viewport layout, independent from Studio Settings.');
-if (editorHtml.indexOf('id="engine-settings-dock"') < editorHtml.indexOf('</main>')) throw new Error('Engine Settings must be a separate workspace-level footer outside the viewport and Inspector.');
+if (editorHtml.includes('id="engine-settings-dock"') || editorHtml.includes('⚙ 工作室設定')) throw new Error('The editor must not render a separate bottom Settings control.');
 if (!hubHtml.includes('supabase-js@2.120.0')) throw new Error('Supabase JS SDK must be pinned.');
 if (!core.includes("HUB_URL_PARAMS.get('project')")) throw new Error('Editor project ID URL bridge is missing.');
 if (!core.includes("HUB_PROJECT_NAME || data.name")) throw new Error('Editor must prefer the current Hub project name over stale autosave metadata.');

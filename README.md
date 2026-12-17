@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.15／3D 0.4.2 支援房間獨立保存 3D 場景、Mesh Renderer、點光源、碰撞盒預覽、剛體參數與基本物件編輯。
+PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.16／3D 0.5.0 支援房間獨立保存 3D 場景、場景內三軸移動／旋轉／縮放操作器、吸附、材質、點光源與 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -8,7 +8,7 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore 12.6.15 房間式 2D／3D 編輯器。
+- `editor/index.html`：PlumeCore 12.6.16 房間式 2D／3D 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -24,7 +24,7 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 
 Hub 建立一般 PlumeCore 專案，不再要求整個專案先選 2D 或 3D。編輯器的「房間設定」可選擇房間、設定該房間使用 2D 或 3D 模式，並刪除房間。每個 3D 房間保存自己的 Mesh、組件與編輯相機；切換房間會自動切換工作區。刪除房間會永久移除該房間的 2D 物件與 3D 場景，最後一個房間不可刪除。
 
-PlumeCore3D 0.4.2 新增 Mesh Renderer、點光源、碰撞盒輪廓預覽與剛體參數組件；碰撞盒目前只供編輯器預覽，3D 物理求解、剛體模擬、完整 3D Play 與 3D 遊戲匯出尚未完成。
+PlumeCore3D 0.5.0 新增 Q／W／E／R 選取、移動、旋轉、縮放工具；可在場景內拖曳三軸操作器，開啟吸附時移動以 0.5 單位、旋轉以 15 度、縮放以 0.1 為增量。碰撞盒仍是編輯器輪廓預覽；3D 物理解算、完整 3D Play 與 3D 遊戲匯出尚未完成。
 
 ## 玩家自創地圖保存與分享
 
@@ -44,7 +44,7 @@ PlumeCore2D 12.6.11 加入遊戲執行期玩家地圖保存。UI Button 可透�
 
 首頁、2D 編輯器、Hub、使用手冊與 Builder 已接入繁體中文、英文、日文、韓文的共用翻譯層。首次使用可依 IP 國家／地區自動選擇語言（國家代碼快取 24 小時），無法判斷時再使用裝置時區與瀏覽器語言；使用者手動選擇會保存在本機並優先於自動判斷。此模式只做國家層級推測，不請求精確 GPS；IP 地理資訊請求會傳送至 ipwho.is。尚未建立翻譯條目的長篇技術文件或動態訊息會保留原始文字，語言覆蓋率可持續擴充。
 
-## PlumeCore3D（房間式實驗編輯模式 0.4.2）
+## PlumeCore3D（房間式實驗編輯模式 0.5.0）
 
 - 3D 不再是獨立 Studio 專案；在同一個 PlumeCore 專案的「房間設定」中，為每個房間選擇 2D 或 3D。各 3D 房間獨立保存 Mesh、組件資料與編輯相機。
 - 使用 Three.js r187 WebGLRenderer、PerspectiveCamera、GPU Mesh、深度緩衝、視錐剔除與陰影；Three.js 以本機 vendor 檔隨專案供應。

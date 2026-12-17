@@ -19,13 +19,13 @@ UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), 
 - Multiplayer server instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/network-server/README.md
 - Windows server setup scripts: `network-server/安裝伺服器依賴.bat` and `network-server/啟動多人伺服器.bat`.
 
-## Room-based 2D / 3D authoring (Engine 12.6.15)
+## Room-based 2D / 3D authoring (Engine 12.6.16)
 
 - Hub creates a standard PlumeCore project; projects no longer have a separate 2D/3D engine type selector.
 - Room Settings selects a room, assigns its authoring mode (2d or 3d), and can permanently delete it after an irreversible confirmation. The final remaining room cannot be deleted.
 - Each room stores its own threeDScene record, including Mesh objects, component data, and editor camera. Switching rooms saves the outgoing scene and loads the incoming room's selected editor mode.
 - Legacy project-level engineType 3d and root threeDScene are migrated to room data when rooms do not yet have explicit modes.
-- PlumeCore3D 0.4.2 includes Mesh Renderer visibility/shadow settings, point lights, editor-only Box Collider outlines, experimental Rigidbody parameter storage, OBJ geometry import, and add-light / duplicate / delete operations. Box Collider is only a visual editor helper; 3D physics solving and full 3D gameplay are not yet implemented.
+- PlumeCore3D 0.5.0 includes viewport translate/rotate/scale gizmos, Q/W/E/R shortcuts, 0.5-unit / 15-degree / 0.1-scale snapping, per-room scenes, material controls, point lights and OBJ geometry import. Box Collider is still only an editor outline; 3D physics and full 3D gameplay are not yet implemented.
 
 ## Advanced 2D physics and spatial performance (PlumeCore2D 12.6.11)
 
@@ -60,8 +60,8 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 
 - PlumeCore Web: 1.4.71.
 - PlumeCore Hub Web: 1.4.36.
-- PlumeCore Engine: 12.6.15. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
-- PlumeCore3D: 0.4.2. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
+- PlumeCore Engine: 12.6.16. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
+- PlumeCore3D: 0.5.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 
 Always distinguish available 2D features from experimental or planned 3D features. Do not describe 3D rigid-body physics, 3D collision solving, GLTF/GLB import, UV/texture binding, skeleton animation, Transform Gizmo, 3D script runtime, or a complete 3D game publishing pipeline as implemented. Current 3D editor supports basic cube/sphere/plane meshes, Wavefront OBJ geometry import (triangulated mesh only; no UV/material/rig/animation), real perspective WebGL rendering, selection, XYZ transforms, a few physical material presets, lighting/shadows, and first-person/third-person/fixed camera modes.

@@ -19,7 +19,7 @@ const document={readyState:'complete',body:{classList:{contains(){return false;}
   addEventListener(type,fn){documentHandlers.set(type,fn);}};
 const window={document,devicePixelRatio:1,location:{search:''},
   PlumeComponentSystem:{
-    definitions:{wasd:{label:'移動組件',category:'控制',defaults:{speed:200,moveLeft:'A',moveRight:'D',moveUp:'W',moveDown:'S',inputMode:'topdown'}},box_collider:{label:'盒狀碰撞體',category:'物理',defaults:{isTrigger:false,friction:.6,collisionLayer:'Default',collisionMask:['Default']}}},
+    definitions:{wasd:{label:'移動組件',category:'控制',defaults:{speed:200,moveLeft:'A',moveRight:'D',moveUp:'W',moveDown:'S',inputMode:'topdown'}},gravity:{label:'重力組件',category:'物理',defaults:{gravity:700}},jump:{label:'跳躍組件',category:'物理',defaults:{jumpForce:350,jumpKeys:'Space,W,ArrowUp'}},rigid_body:{label:'2D 剛體',category:'物理',defaults:{bodyType:'dynamic',mass:1,gravityScale:1,drag:.02,friction:.12,restitution:0,velocityX:0,velocityY:0,enabled:true}},char_collider:{label:'角色碰撞箱',category:'物理',defaults:{friction:.6}},box_collider:{label:'盒狀碰撞體',category:'物理',defaults:{isTrigger:false,friction:.6,collisionLayer:'Default',collisionMask:['Default']}}},
     getFields(type){return type==='wasd'?[['speed','移動速度','number'],['moveLeft','左移按鍵','text'],['moveRight','右移按鍵','text'],['moveUp','上移按鍵','text'],['moveDown','後退按鍵','text'],['inputMode','移動模式','select',['topdown','platform']]]:[];}
   },
   PlumeComponentRegistry:{wasd:{label:'移動組件',category:'控制'},box_collider:{label:'盒狀碰撞體',category:'物理'}},
@@ -36,7 +36,7 @@ const context={window,document,requestAnimationFrame(){return 1;},Map,Set,Math,N
 vm.createContext(context);vm.runInContext(source,context);
 const api=window.PlumeCore3D;
 assert.deepEqual(Object.keys(api.modes),['firstPerson','thirdPerson','fixed']);
-assert.equal(api.version,'0.5.0');
+assert.equal(api.version,'0.6.0');
 assert.equal(api.state.active,false,'3D mode is selected by a room, not a standalone workspace button.');
 assert.equal(api.setCameraMode('firstPerson'),true);assert.equal(api.setCameraMode('thirdPerson'),true);assert.equal(api.setCameraMode('fixed'),true);
 assert.equal(api.modes.fixed.freeLook,false);assert.equal(api.modes.fixed.follow,false);assert.equal(api.setCameraMode('free'),false);
@@ -108,7 +108,7 @@ assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(duplicate.id)
 const temporaryLight=api.addLight();assert.ok(temporaryLight.components.includes('3d_light_point'));
 assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(temporaryLight.id),null);
 api.selectObject(sphere.id);
-const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.5.0');assert.equal(saved.transformMode,'scale');assert.equal(saved.snapEnabled,true);
+const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.6.0');assert.equal(saved.transformMode,'scale');assert.equal(saved.snapEnabled,true);
 assert.ok(saved.editorCamera&&saved.editorCamera.target);
 assert.equal(saved.objects.find(o=>o.id===sphere.id).componentData['3d_light_point'].intensity,4.5);
 api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,6);
@@ -122,4 +122,19 @@ assert.equal(migrated.componentData['3d_mesh_renderer'].castShadow,false);
 assert.equal(migrated.componentData['3d_light_point'].intensity,3);
 assert.equal(migrated.componentData['3d_box_collider'].isTrigger,true);
 assert.equal(migrated.componentData['3d_rigid_body'].mass,4);
-console.log('PASS: PlumeCore3D editor camera navigation, shared 2D/3D component catalog and Inspector, transform gizmos, materials, OBJ import and serialization.');
+// Play runtime: the demo Player has working input, gravity, jump and blocking colliders.
+api.resetScene();api.setPreviewMode(true);
+const runtimePlayer=api.getObject('3d-player');
+assert.ok(runtimePlayer.components.includes('3d_wasd')&&runtimePlayer.components.includes('3d_gravity')&&runtimePlayer.components.includes('3d_jump'),'Demo Player must ship with movement components.');
+assert.ok(runtimePlayer.components.includes('3d_rigid_body')&&runtimePlayer.components.includes('3d_char_collider'),'Demo Player must have a dynamic body and character collider.');
+api.step(1/60);
+assert.ok(runtimePlayer._plume3DRuntime.grounded,'Gravity must settle the Player on the world floor.');
+const groundY=runtimePlayer.position.y;
+api.state.keys.add('space');api.step(1/60);api.state.keys.delete('space');
+assert.ok(runtimePlayer.position.y>groundY&&runtimePlayer._plume3DRuntime.velocity.y>0,'Space must launch the grounded Player.');
+for(let i=0;i<150;i++)api.step(1/60);
+assert.ok(runtimePlayer._plume3DRuntime.grounded,'The Player must land on the world floor after jumping.');
+api.state.keys.add('w');for(let i=0;i<100;i++)api.step(1/60);api.state.keys.delete('w');
+assert.ok(runtimePlayer.position.z>-1.9&&runtimePlayer.position.z<-1.5,'The Player must be blocked by the static cube collider.');
+api.setPreviewMode(false);assert.equal(runtimePlayer._plume3DRuntime,undefined,'Stopping Play must clear transient 3D body state.');
+console.log('PASS: PlumeCore3D editor camera navigation, shared component catalog, gizmos, OBJ import, runtime gravity, jumping and blocking AABB collisions.');

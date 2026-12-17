@@ -4550,6 +4550,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           while (fixedAccumulator >= FIXED_DELTA && steps < MAX_FIXED_STEPS) {
             if (gameObjects.length >= 256) window.PlumePhysics?.refreshSpatialIndex?.();
             processNodeBehaviors(FIXED_DELTA);
+            window.PlumeCore3D?.step?.(FIXED_DELTA);
             window.PlumeWorldStreaming?.update?.();
             const oldCamX = cameraX, oldCamY = cameraY, oldCamZoom = cameraZoom;
             window.PlumeWorldStreaming?.tickLowFrequency?.(FIXED_DELTA, step => processNodeBehaviors(step));

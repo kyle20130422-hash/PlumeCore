@@ -3686,10 +3686,12 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
               const downPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveDown || 'S') && Input.isAnyPressed(wasdComp.moveDown || 'S');
               const upPressed = !PlumeComponentSystem.isKeyClaimed(obj.id, wasdComp.moveUp || 'W') && Input.isAnyPressed(wasdComp.moveUp || 'W');
               const moveY = downPressed ? 1 : upPressed ? -1 : 0;
-              obj._contactMoveIntent.y = moveY * speed;
-              if (downPressed) obj.vy = speed;
-              else if (upPressed) obj.vy = -speed;
-              else obj.vy = 0;
+              // Top-down movement keeps the same speed at every angle, including diagonals.
+              const moveLength = Math.hypot(moveX, moveY);
+              const moveScale = moveLength > 1 ? 1 / moveLength : 1;
+              obj.vx = moveX * speed * moveScale;
+              obj.vy = moveY * speed * moveScale;
+              obj._contactMoveIntent = { x: obj.vx, y: obj.vy };
             }
           }
         });

@@ -114,4 +114,12 @@ assert.equal(saved.objects.find(o=>o.id===sphere.id).componentData['3d_light_poi
 api.resetScene();assert.equal(api.load(JSON.parse(JSON.stringify(saved))),true);assert.equal(api.state.objects.length,6);
 assert.equal(api.getObject(importedMesh.id).type,'mesh');assert.equal(api.getObject(importedMesh.id).meshData.positions.length,18);
 assert.equal(api.getObject(sphere.id).position.x,12);assert.equal(api.getObject(sphere.id).rotation.y,90);assert.equal(api.state.targetId,'3d-main-cube');
+const legacyScene={objects:[{id:'legacy-3d',name:'Legacy',type:'cube',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},components:['Mesh Renderer','3D 光源','3D 碰撞盒','3D 剛體（實驗）'],componentData:{meshRenderer:{castShadow:false},pointLight:{intensity:3},boxCollider:{isTrigger:true},rigidbody:{mass:4}}}]};
+assert.equal(api.load(legacyScene),true);
+const migrated=api.getObject('legacy-3d');
+assert.deepEqual(migrated.components,['3d_mesh_renderer','3d_light_point','3d_box_collider','3d_rigid_body']);
+assert.equal(migrated.componentData['3d_mesh_renderer'].castShadow,false);
+assert.equal(migrated.componentData['3d_light_point'].intensity,3);
+assert.equal(migrated.componentData['3d_box_collider'].isTrigger,true);
+assert.equal(migrated.componentData['3d_rigid_body'].mass,4);
 console.log('PASS: PlumeCore3D editor camera navigation, shared 2D/3D component catalog and Inspector, transform gizmos, materials, OBJ import and serialization.');

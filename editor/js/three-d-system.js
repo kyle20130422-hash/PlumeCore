@@ -42,6 +42,9 @@ function makeComponentDefinitions(){
  for(const type of types){
   const base=source[type]||{},extra=THREE_D_EXTRA_COMPONENTS[type]||{},id='3d_'+type,defaults={...(base.defaults||{}),...(extra.defaults||{})};
   const fields=(THREE_D_FIELD_OVERRIDES[type]||extra.fields||root.PlumeComponentSystem?.getFields?.(type)||[]).map(field=>field.slice());
+  if(type==='wasd')defaults.speed=5;
+  if(type==='gravity')defaults.gravity=9.81;
+  if(type==='jump'){defaults.jumpForce=6.5;defaults.jumpKeys='Space';}
   if(type==='rigid_body'){defaults.velocityZ??=0;defaults.angularDrag??=.05;}
   if(['wall_collider','char_collider','box_collider','trigger_area'].includes(type)){defaults.sizeX??=1;defaults.sizeY??=1;defaults.sizeZ??=1;}
   if(type==='projectile'){defaults.directionX??=0;defaults.directionY??=0;defaults.directionZ??=-1;}
@@ -69,6 +72,8 @@ function normalizeComponentData(raw){
   if(source[oldKey]&&typeof source[oldKey]==='object'){out[newKey]={...(COMPONENT_DEFS[newKey]?.defaults||{}),...(out[newKey]||{}),...source[oldKey]};delete out[oldKey];}
  }
  for(const [name,def] of Object.entries(COMPONENT_DEFS))if(out[name])out[name]={...def.defaults,...out[name]};
+ if(out['3d_gravity']?.gravity===700)out['3d_gravity'].gravity=9.81;
+ if(out['3d_jump']?.jumpForce===350)out['3d_jump'].jumpForce=6.5;
  return out;
 }
 function makeComponentEntry(item){
@@ -214,10 +219,16 @@ function deleteSelected(){
 }
 function resetScene(){
   state.objects=[];
-  const p=newObject('cube','玩家');p.id='3d-player';p.position=vec(0,.9,0);p.scale=vec(.8,1.8,.8);p.color='#43a879';state.objects.push(p);
-  const a=newObject('cube','主立方體');a.id='3d-main-cube';a.position=vec(0,.85,-3);a.scale=vec(1.7,1.7,1.7);state.objects.push(a);
-  const b=newObject('cube','測試立方體');b.id='3d-test-cube';b.position=vec(3,.5,-1.5);b.color='#d58b53';state.objects.push(b);
-  const s=newObject('sphere','小型球體');s.id='3d-small-sphere';s.position=vec(-2,.65,-2);s.scale=vec(.65,.65,.65);s.color='#75b987';state.objects.push(s);
+  const p=newObject('cube','玩家');p.id='3d-player';p.position=vec(0,.9,0);p.scale=vec(.8,1.8,.8);p.color='#43a879';
+  p.components=['3d_wasd','3d_gravity','3d_jump','3d_rigid_body','3d_char_collider'];
+  p.componentData=normalizeComponentData({'3d_wasd':{enabled:true,speed:5,moveLeft:'A',moveRight:'D',moveUp:'W',moveDown:'S',inputMode:'third_person'},'3d_gravity':{enabled:true,gravity:9.81},'3d_jump':{enabled:true,jumpForce:6.5,jumpKeys:'Space'},'3d_rigid_body':{enabled:true,bodyType:'dynamic',mass:1,gravityScale:1,drag:.02,friction:.12,restitution:0,velocityX:0,velocityY:0,velocityZ:0},'3d_char_collider':{enabled:true,isTrigger:false,friction:.6}});
+  state.objects.push(p);
+  const a=newObject('cube','主立方體');a.id='3d-main-cube';a.position=vec(0,.85,-3);a.scale=vec(1.7,1.7,1.7);
+  a.components=['3d_box_collider'];a.componentData=normalizeComponentData({'3d_box_collider':{enabled:true,isTrigger:false,friction:.6}});state.objects.push(a);
+  const b=newObject('cube','測試立方體');b.id='3d-test-cube';b.position=vec(3,.5,-1.5);b.color='#d58b53';
+  b.components=['3d_box_collider'];b.componentData=normalizeComponentData({'3d_box_collider':{enabled:true,isTrigger:false,friction:.6}});state.objects.push(b);
+  const s=newObject('sphere','小型球體');s.id='3d-small-sphere';s.position=vec(-2,.65,-2);s.scale=vec(.65,.65,.65);s.color='#75b987';
+  s.components=['3d_box_collider'];s.componentData=normalizeComponentData({'3d_box_collider':{enabled:true,isTrigger:false,friction:.6}});state.objects.push(s);
   state.nextId=1;state.targetId=p.id;state.selectedId=p.id;state.target=vec();renderUI();draw();
 }
 function camera(){
@@ -241,9 +252,10 @@ function editorCameraPose(){
     look:clone(c.target),fov:60
   };
 }
+function clearRuntimeBodies(){for(const object of state.objects)delete object._plume3DRuntime;}
 function setPreviewMode(value){
-  state.previewMode=!!value;state.keys.clear();state.flyActive=false;state.drag=null;draw();
-  return state.previewMode;
+  state.previewMode=!!value;state.keys.clear();state.flyActive=false;state.drag=null;
+  clearRuntimeBodies();draw();return state.previewMode;
 }
 function focusSelected(){
   const o=getObject(state.selectedId);if(!o)return false;
@@ -303,7 +315,7 @@ function renderComponentCards(object){
       return '<label>'+esc(label)+'<input type="'+inputType+'"'+inputAttrs(key)+' value="'+esc(value)+'"></label>';
     }).join('');
     let note=def.note||'';
-    if(['3d_rigid_body','3d_box_collider','3d_wall_collider','3d_char_collider','3d_trigger_area'].includes(name))note=note||'此為 3D 組件設定；真正的 3D 物理解算尚未接入。';
+    if(['3d_rigid_body','3d_box_collider','3d_wall_collider','3d_char_collider','3d_trigger_area'].includes(name))note=note||'Play 模式支援基本 3D 重力與 AABB 碰撞；旋轉網格以軸對齊範圍近似，Trigger 事件尚未接入。';
     cards.push('<section class="three-d-component-card"><header><b>'+esc(def.label)+'</b><button type="button" data-three-d-remove="'+esc(name)+'">移除</button></header><div class="three-d-component-controls">'+controls+'</div>'+(note?'<small class="three-d-component-note">'+esc(note)+'</small>':'')+'</section>');
   }
   container.innerHTML=cards.join('')||'<span class="comp-tip">尚未新增組件，請使用左側「新增組件」。</span>';
@@ -515,7 +527,7 @@ function up(e){
 }
 function key(e,on){
   if(!state.active||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
-  const k=String(e.key||'').toLowerCase();
+  const k=normalizeInputKey(e.code==='Space'?'space':e.key);
   if(isEditorViewport()){
     if(k==='f'&&on&&!e.repeat){focusSelected();e.preventDefault?.();return;}
     if(on&&!e.repeat&&!state.flyActive){const tools={q:'select',w:'move',e:'rotate',r:'scale'};if(tools[k]){setTransformMode(tools[k]);e.preventDefault?.();return;}}
@@ -523,37 +535,149 @@ function key(e,on){
     if(on){state.keys.add(k);e.preventDefault?.();}else state.keys.delete(k);
     return;
   }
-  if(state.mode==='fixed'||!['w','a','s','d','shift'].includes(k))return;
+  if(!state.previewMode||!runtimeInputKeySet().has(k))return;
   if(on){state.keys.add(k);e.preventDefault?.();}else state.keys.delete(k);
 }
-function tick(now){
-  if(state.active&&state.keys.size){
-    const dt=state.lastFrame?Math.min(.05,(now-state.lastFrame)/1000):.016;
-    if(isEditorViewport()&&state.flyActive){
-      const c=state.editorCamera,cp=Math.cos(c.pitch),forward=state.keys.has('w')?1:0,back=state.keys.has('s')?1:0;
-      const strafe=(state.keys.has('d')?1:0)-(state.keys.has('a')?1:0),vertical=(state.keys.has('e')?1:0)-(state.keys.has('q')?1:0);
-      const longitudinal=forward-back,fx=-Math.sin(c.yaw)*cp,fz=-Math.cos(c.yaw)*cp,fy=-Math.sin(c.pitch);
-      const rx=Math.cos(c.yaw),rz=-Math.sin(c.yaw),length=Math.hypot(longitudinal,strafe,vertical)||1;
-      const speed=Math.max(3,c.distance*.45)*(state.keys.has('shift')?2.5:1)*dt;
-      c.target.x+=(fx*longitudinal+rx*strafe)/length*speed;
-      c.target.y+=(fy*longitudinal+vertical)/length*speed;
-      c.target.z+=(fz*longitudinal+rz*strafe)/length*speed;
-      draw();
-    }else if(!isEditorViewport()&&state.mode!=='fixed'){
-      const speed=(state.keys.has('shift')?8:4)*dt,fx=Math.sin(state.yaw),fz=-Math.cos(state.yaw),t=targetPosition();
-      if(state.keys.has('w')){t.x+=fx*speed;t.z+=fz*speed;}
-      if(state.keys.has('s')){t.x-=fx*speed;t.z-=fz*speed;}
-      if(state.keys.has('a')){t.x-=fz*speed;t.z+=fx*speed;}
-      if(state.keys.has('d')){t.x+=fz*speed;t.z-=fx*speed;}
-      draw();root.markProjectDirty?.();renderHierarchy();
+const RUNTIME_COLLIDERS=['3d_char_collider','3d_box_collider','3d_wall_collider'];
+const RUNTIME_EPSILON=0.00001;
+const RUNTIME_GROUND_Y=0;
+function normalizeInputKey(value){const key=String(value??'').trim().toLowerCase();return !key||key===' '||key==='spacebar'?'space':key;}
+function configuredKeys(value){return String(value??'').split(/[,\s]+/).map(normalizeInputKey).filter(Boolean);}
+function componentRuntimeData(object,name){
+  if(!object?.components?.includes(name))return null;
+  return {...(COMPONENT_DEFS[name]?.defaults||{}),...(object.componentData?.[name]||{})};
+}
+function activeCollider(object){
+  for(const name of RUNTIME_COLLIDERS){const data=componentRuntimeData(object,name);if(data&&data.enabled!==false&&data.isTrigger!==true)return{name,data};}
+  return null;
+}
+function runtimeBounds(object,position=object?.position){
+  const collider=activeCollider(object);if(!collider||!position)return null;
+  const sx=Math.max(.01,Math.abs(Number(object.scale?.x)||1)),sy=Math.max(.01,Math.abs(Number(object.scale?.y)||1)),sz=Math.max(.01,Math.abs(Number(object.scale?.z)||1));
+  const sizeX=Math.max(.01,Number(collider.data.sizeX??1)||1),sizeY=Math.max(.01,Number(collider.data.sizeY??1)||1),sizeZ=Math.max(.01,Number(collider.data.sizeZ??1)||1);
+  const half=object.type==='plane'?{x:sx*sizeX*.5,y:.025,z:sz*sizeZ*.5}:{x:sx*sizeX*.5,y:sy*sizeY*.5,z:sz*sizeZ*.5};
+  const center={x:Number(position.x)||0,y:Number(position.y)||0,z:Number(position.z)||0};
+  return{half,min:{x:center.x-half.x,y:center.y-half.y,z:center.z-half.z},max:{x:center.x+half.x,y:center.y+half.y,z:center.z+half.z},data:collider.data};
+}
+function overlapsOnOtherAxes(a,b,axis){
+  for(const key of ['x','y','z']){if(key===axis)continue;if(a.max[key]<=b.min[key]+RUNTIME_EPSILON||a.min[key]>=b.max[key]-RUNTIME_EPSILON)return false;}
+  return true;
+}
+function runtimeBodyData(object){const body=componentRuntimeData(object,'3d_rigid_body');return body&&body.enabled!==false?body:null;}
+function runtimeControlledObject(){
+  const selected=getObject(state.targetId),selectedMovement=componentRuntimeData(selected,'3d_wasd');
+  if(selectedMovement&&selectedMovement.enabled!==false)return selected;
+  return state.objects.find(object=>{const movement=componentRuntimeData(object,'3d_wasd');return movement&&movement.enabled!==false;})||null;
+}
+function runtimeInputKeySet(){
+  const keys=new Set(['shift']),object=runtimeControlledObject(),wasd=componentRuntimeData(object,'3d_wasd'),jump=componentRuntimeData(object,'3d_jump'),inversion=componentRuntimeData(object,'3d_gravity_inversion');
+  if(wasd)for(const field of ['moveLeft','moveRight','moveUp','moveDown'])for(const key of configuredKeys(wasd[field]))keys.add(key);
+  if(jump&&jump.enabled!==false)for(const key of configuredKeys(jump.jumpKeys||'Space'))keys.add(key);
+  if(inversion&&inversion.enabled!==false)for(const key of configuredKeys(inversion.toggleKey||'G'))keys.add(key);
+  return keys;
+}
+function ensureRuntimeBody(object,body){
+  if(!object._plume3DRuntime)object._plume3DRuntime={velocity:{x:Number(body.velocityX)||0,y:Number(body.velocityY)||0,z:Number(body.velocityZ)||0},grounded:false,jumpHeld:false,inversionHeld:false};
+  return object._plume3DRuntime;
+}
+function moveRuntimeAxis(object,axis,delta,obstacles,runtime,body){
+  if(Math.abs(delta)<RUNTIME_EPSILON)return false;
+  const start=Number(object.position[axis])||0,startBounds=runtimeBounds(object);
+  if(!startBounds){object.position[axis]=start+delta;return false;}
+  let candidate=start+delta,hit=false,groundHit=false;
+  for(const otherObject of obstacles){
+    if(otherObject===object)continue;
+    const other=runtimeBounds(otherObject);if(!other)continue;
+    const probe=runtimeBounds(object,{...object.position,[axis]:candidate});
+    if(!probe||!overlapsOnOtherAxes(probe,other,axis))continue;
+    if(delta>0&&startBounds.max[axis]<=other.min[axis]+RUNTIME_EPSILON&&probe.max[axis]>other.min[axis]){
+      const allowed=other.min[axis]-startBounds.half[axis];if(allowed<candidate){candidate=allowed;hit=true;}
+    }else if(delta<0&&startBounds.min[axis]>=other.max[axis]-RUNTIME_EPSILON&&probe.min[axis]<other.max[axis]){
+      const allowed=other.max[axis]+startBounds.half[axis];if(allowed>candidate){candidate=allowed;hit=true;}
     }
   }
-  state.lastFrame=now||0;
-  root.requestAnimationFrame?.(tick);
+  const finalBounds=runtimeBounds(object,{...object.position,[axis]:candidate});
+  if(axis==='y'&&delta<0&&startBounds.min.y>=RUNTIME_GROUND_Y-RUNTIME_EPSILON&&finalBounds?.min.y<RUNTIME_GROUND_Y){
+    candidate=RUNTIME_GROUND_Y-startBounds.half.y;groundHit=true;
+  }
+  object.position[axis]=candidate;
+  if(hit||groundHit){
+    const restitution=Math.max(0,Math.min(1,Number(body.restitution)||0)),incoming=runtime.velocity[axis];
+    runtime.velocity[axis]=(axis==='y'&&delta<0&&incoming<-.5)?incoming*-restitution:0;
+    if(axis==='y'&&delta<0)runtime.grounded=true;
+    return true;
+  }
+  return false;
+}
+function step(delta=1/60){
+  if(!state.active||!state.previewMode)return false;
+  const dt=Math.max(.0001,Math.min(.05,Number(delta)||1/60)),controlled=runtimeControlledObject(),wasd=componentRuntimeData(controlled,'3d_wasd'),keys=state.keys;
+  const dynamicObjects=state.objects.filter(object=>{const body=runtimeBodyData(object);return body&&body.bodyType!=='static'&&(body.bodyType==='dynamic'||body.bodyType==='kinematic');});
+  for(const object of dynamicObjects){
+    const body=runtimeBodyData(object),runtime=ensureRuntimeBody(object,body),velocity=runtime.velocity,isControlled=object===controlled&&wasd&&wasd.enabled!==false;
+    const jump=componentRuntimeData(object,'3d_jump'),gravity=componentRuntimeData(object,'3d_gravity'),inversion=componentRuntimeData(object,'3d_gravity_inversion'),collider=activeCollider(object);
+    if(inversion&&inversion.enabled!==false){
+      const inversionKey=configuredKeys(inversion.toggleKey||'G')[0]||'g',pressed=keys.has(inversionKey);
+      if(pressed&&!runtime.inversionHeld&&object.componentData?.['3d_gravity_inversion']){
+        object.componentData['3d_gravity_inversion'].inverted=!object.componentData['3d_gravity_inversion'].inverted;
+        inversion.inverted=object.componentData['3d_gravity_inversion'].inverted;
+      }
+      runtime.inversionHeld=pressed;
+    }else runtime.inversionHeld=false;
+    if(isControlled){
+      const forward=(configuredKeys(wasd.moveUp||'W').some(key=>keys.has(key))?1:0)-(configuredKeys(wasd.moveDown||'S').some(key=>keys.has(key))?1:0);
+      const side=(configuredKeys(wasd.moveRight||'D').some(key=>keys.has(key))?1:0)-(configuredKeys(wasd.moveLeft||'A').some(key=>keys.has(key))?1:0),length=Math.hypot(forward,side)||1;
+      if(forward||side){
+        const mode=String(wasd.inputMode||'third_person');let dx,dz;
+        if(mode==='topdown'){dx=side/length;dz=-forward/length;}
+        else{const yaw=state.mode==='fixed'?0:state.yaw;dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)/length;dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*side)/length;}
+        const rawSpeed=Number(wasd.speed),speed=Math.max(0,Math.min(100,Number.isFinite(rawSpeed)?rawSpeed:5));
+        velocity.x=dx*speed;velocity.z=dz*speed;
+        if(mode==='third_person')object.rotation.y=Math.atan2(dx,-dz)*180/Math.PI;
+      }else{
+        const friction=Math.max(0,Number(collider?.data?.friction)||0),drag=Math.max(0,Number(body.drag)||0),damping=Math.exp(-(drag+friction*10)*dt);
+        velocity.x*=damping;velocity.z*=damping;
+      }
+    }
+    const jumpKeys=jump&&jump.enabled!==false?configuredKeys(jump.jumpKeys||'Space'):[];
+    const jumpDown=!!jumpKeys.length&&jumpKeys.some(key=>keys.has(key));
+    if(jump&&jump.enabled!==false&&jumpDown&&!runtime.jumpHeld&&runtime.grounded){
+      const rawJump=Number(jump.jumpForce);velocity.y=Math.max(0,Math.min(100,Number.isFinite(rawJump)?rawJump:6.5));runtime.grounded=false;
+    }
+    runtime.jumpHeld=jumpDown;
+    if(gravity&&gravity.enabled!==false&&body.bodyType!=='kinematic'){
+      const rawGravity=Number(gravity.gravity),magnitude=Math.max(0,Math.min(200,Number.isFinite(rawGravity)?rawGravity:9.81))*Math.max(0,Number(body.gravityScale)||0);
+      velocity.y+=(inversion?.inverted?1:-1)*magnitude*dt;
+    }
+    const drag=Math.max(0,Number(body.drag)||0);if(drag>0)velocity.y*=Math.exp(-drag*dt);
+    runtime.grounded=false;
+    const obstacles=state.objects.filter(other=>{
+      if(other===object||other.visible===false||!activeCollider(other))return false;
+      const otherBody=runtimeBodyData(other);return !otherBody||otherBody.bodyType!=='dynamic';
+    });
+    for(const axis of ['x','z','y'])moveRuntimeAxis(object,axis,velocity[axis]*dt,obstacles,runtime,body);
+  }
+  return true;
+}
+function tick(now){
+  if(state.active&&state.previewMode)draw();
+  else if(state.active&&state.keys.size&&isEditorViewport()&&state.flyActive){
+    const dt=state.lastFrame?Math.min(.05,(now-state.lastFrame)/1000):.016;
+    const c=state.editorCamera,cp=Math.cos(c.pitch),forward=state.keys.has('w')?1:0,back=state.keys.has('s')?1:0;
+    const strafe=(state.keys.has('d')?1:0)-(state.keys.has('a')?1:0),vertical=(state.keys.has('e')?1:0)-(state.keys.has('q')?1:0);
+    const longitudinal=forward-back,fx=-Math.sin(c.yaw)*cp,fz=-Math.cos(c.yaw)*cp,fy=-Math.sin(c.pitch);
+    const rx=Math.cos(c.yaw),rz=-Math.sin(c.yaw),length=Math.hypot(longitudinal,strafe,vertical)||1;
+    const speed=Math.max(3,c.distance*.45)*(state.keys.has('shift')?2.5:1)*dt;
+    c.target.x+=(fx*longitudinal+rx*strafe)/length*speed;
+    c.target.y+=(fy*longitudinal+vertical)/length*speed;
+    c.target.z+=(fz*longitudinal+rz*strafe)/length*speed;
+    draw();
+  }
+  state.lastFrame=now||0;root.requestAnimationFrame?.(tick);
 }
 function serialize(){
   return{
-    version:'0.5.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,transformMode:state.transformMode,snapEnabled:state.snapEnabled,
+    version:'0.6.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,transformMode:state.transformMode,snapEnabled:state.snapEnabled,
     yaw:state.yaw,pitch:state.pitch,distance:state.distance,fov:state.fov,
     target:clone(state.target),fixedCamera:clone(state.fixedCamera),fixedLook:clone(state.fixedLook),
     lighting:clone(state.lighting),editorCamera:clone(state.editorCamera),
@@ -675,7 +799,7 @@ function init(){
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.5.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,setTransformMode,setSnapEnabled,
+  version:'0.6.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,step,editorCameraPose,focusSelected,setTransformMode,setSnapEnabled,
   addCube:()=>addObject('cube'),addObject,addLight,duplicateSelected,deleteSelected,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
   setLighting,attachComponent,removeComponent,updateComponentSetting,makeComponentEntry,getComponentEntries,componentDefinitions:COMPONENT_DEFS,resetScene,clearScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed

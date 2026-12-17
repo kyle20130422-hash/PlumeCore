@@ -124,7 +124,7 @@
           <div class="prop-row"><label>材質模型</label><select id="threeDMaterial"><option value="standard">標準</option><option value="mirror">鏡面</option><option value="emissive">自發光</option><option value="glass">玻璃</option><option value="metal">金屬</option><option value="matte">霧面</option><option value="frosted">磨砂玻璃</option></select></div>
           <div class="three-d-field-grid"><label>不透明度<input id="threeDOpacity" type="range" min="0" max="1" step="0.01"></label><label>粗糙度<input id="threeDRoughness" type="range" min="0" max="1" step="0.01"></label><label>金屬度<input id="threeDMetalness" type="range" min="0" max="1" step="0.01"></label></div>
           <div class="prop-row"><label>自發光強度</label><input id="threeDEmissive" type="range" min="0" max="2" step="0.01"></div>
-          <div class="prop-row"><label>附加元件</label><select id="threeDComponentPicker"><option value="">選擇元件…</option><option>Mesh Renderer</option><option>3D 光源</option><option>3D 碰撞盒</option><option>3D 剛體（實驗）</option></select><button class="btn-tool-small" id="threeDComponentAdd" type="button">＋ 加入元件</button><div id="threeDComponentCards" class="three-d-component-cards"><span class="comp-tip">尚未新增元件</span></div></div>
+          <div class="prop-row"><label>組件</label><div class="comp-tip">使用左側「＋ 新增組件」，即可加入與 2D 相同分類的 3D 版本。</div><div id="threeDComponentCards" class="three-d-component-cards"><span class="comp-tip">尚未新增組件</span></div></div>
           <div class="prop-row"><label>JS 腳本（資料欄位）</label><textarea id="threeDScript" rows="4" placeholder="3D 執行階段接入後執行"></textarea></div>
           <div class="prop-row"><label>單行指令（資料欄位）</label><input id="threeDCommand" type="text" placeholder="3D 指令執行器接入後執行"></div>
         </div></div>
@@ -670,8 +670,8 @@
 
   <div id="addComponentModal" class="pc-modal" aria-hidden="true">
     <div class="pc-modal-window add-component-window">
-      <div class="pc-modal-header"><span>＋ 新增組件</span><button onclick="closeAddComponentModal()" aria-label="關閉">×</button></div>
-      <div class="pc-modal-subtitle">選擇要新增的場景節點或子組件。子組件會加入目前選取節點底下。</div>
+      <div class="pc-modal-header"><span id="addComponentModalTitle">＋ 新增組件</span><button onclick="closeAddComponentModal()" aria-label="關閉">×</button></div>
+      <div id="addComponentModalSubtitle" class="pc-modal-subtitle">選擇要新增的場景節點或子組件。子組件會加入目前選取節點底下。</div>
       <div id="addComponentChoices" class="add-component-scroll"></div>
       <div class="add-component-footer">
         <div><strong>已有組件檔？</strong><small>匯入由「匯出單組件」產生的 JSON，包含外觀、程式碼及子節點。</small></div>

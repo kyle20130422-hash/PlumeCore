@@ -65,9 +65,9 @@
     {type:'ui_touch_button', label:'手機觸控按鈕', category:'UI 介面', icon:'●', description:'手機按住輸出自訂按鍵，例如 Space、E、Q'}
   ];
 
-  function componentEntries() {
+  function componentEntries(includeLegacy = false) {
     const registry = global.PlumeComponentRegistry || {};
-    const items = Object.entries(registry).filter(([type]) => type !== 'audio').map(([type, def]) => ({
+    const items = Object.entries(registry).filter(([type]) => includeLegacy || type !== 'audio').map(([type, def]) => ({
       type, label: def.label || type, category: def.category || '其他', icon: type === 'key_trigger' ? '⌨' : '◇',
       description: type === 'key_trigger' ? '指定按鍵觸發父節點效果，優先於父節點原有按鍵' : `${def.category || '其他'}組件`
     }));
@@ -90,13 +90,21 @@
     const root = $('addComponentChoices');
     if (!root) return;
     root.innerHTML = '';
+    const isThreeD = !!global.PlumeCore3D?.state?.active;
+    const modalTitle = $('addComponentModalTitle'), modalSubtitle = $('addComponentModalSubtitle');
+    if (modalTitle) modalTitle.textContent = isThreeD ? '＋ 新增 3D 組件' : '＋ 新增組件';
+    if (modalSubtitle) modalSubtitle.textContent = isThreeD
+      ? '選擇要加入目前 3D 物件的組件；所有 2D 組件均提供對應的 3D 版本。'
+      : '選擇要新增的場景節點或子組件。子組件會加入目前選取節點底下。';
     const groups = new Map();
-    const all = [
-      {type:'rect', label:'矩形主物件', category:'場景節點', icon:'▰', description:'建立新的場景主節點'},
-      {type:'shape_text', label:'文字節點', category:'場景節點', icon:'T', description:'建立文字節點'},
-      {type:'shape_sprite', label:'圖片節點', category:'場景節點', icon:'▧', description:'建立圖片節點'},
-      ...componentEntries()
-    ];
+    const all = isThreeD
+      ? global.PlumeCore3D.getComponentEntries(componentEntries(true))
+      : [
+          {type:'rect', label:'矩形主物件', category:'場景節點', icon:'▰', description:'建立新的場景主節點'},
+          {type:'shape_text', label:'文字節點', category:'場景節點', icon:'T', description:'建立文字節點'},
+          {type:'shape_sprite', label:'圖片節點', category:'場景節點', icon:'▧', description:'建立圖片節點'},
+          ...componentEntries()
+        ];
     for (const item of all) {
       if (!groups.has(item.category)) groups.set(item.category, []);
       groups.get(item.category).push(item);
@@ -117,6 +125,15 @@
     }
   }
   function addChosenComponent(type, label) {
+    if (global.PlumeCore3D?.state?.active && String(type).startsWith('3d_')) {
+      const added = global.PlumeCore3D.attachComponent(type);
+      if (!added) { global.log?.('無法新增此 3D 組件，請先選取 3D 物件。','warn'); return; }
+      closeAddComponentModal();
+      global.PlumeCore3D.renderUI?.();
+      global.markProjectDirty?.();
+      global.log?.('已新增 '+(label||type)+'。設定可在右側 Inspector 編輯。','sys');
+      return;
+    }
     const current = findObject(selectedId());
     if (type === 'ui_canvas') {
       const root = global.createNewObject(null,'ui_canvas',label || 'UI 畫布',0,0,520,340,'#000000');

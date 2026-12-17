@@ -289,27 +289,21 @@ class PlumeCore3DViewport {
       );
       mesh.updateMatrixWorld(true);
       const componentData=object.componentData||{};
-      const hasMeshRenderer=(object.components||[]).includes('Mesh Renderer');
-      const meshRenderer=componentData.meshRenderer||{};
+      const components=object.components||[],meshRenderer=componentData['3d_mesh_renderer']||{},hasMeshRenderer=components.includes('3d_mesh_renderer');
       mesh.castShadow=hasMeshRenderer?meshRenderer.castShadow!==false:true;
       mesh.receiveShadow=hasMeshRenderer?meshRenderer.receiveShadow!==false:true;
-      mesh.userData.plumeVisible = object.visible !== false && !(cameraMode === 'firstPerson' && id === String(targetId)) && (!hasMeshRenderer||meshRenderer.enabled!==false);
-      mesh.visible = mesh.userData.plumeVisible;
-      const lightData=componentData.pointLight;
-      if((object.components||[]).includes('3D 光源')&&lightData?.enabled!==false){
+      mesh.userData.plumeVisible=object.visible!==false&&!(cameraMode==='firstPerson'&&id===String(targetId))&&(!hasMeshRenderer||meshRenderer.enabled!==false);
+      mesh.visible=mesh.userData.plumeVisible;
+      const lightData=componentData['3d_light_point'];
+      if(components.includes('3d_light_point')&&lightData?.enabled!==false){
         if(!entry.light){entry.light=new THREE.PointLight(0xffffff,2.5,14,2);this.scene.add(entry.light);}
-        entry.light.color.set(lightData?.color||'#fff1c2');
-        entry.light.intensity=THREE.MathUtils.clamp(Number(lightData?.intensity??2.5),0,20);
-        entry.light.distance=THREE.MathUtils.clamp(Number(lightData?.distance??14),0,500);
-        entry.light.position.copy(mesh.position);
-        entry.light.visible=object.visible!==false;
+        entry.light.color.set(lightData?.color||'#fff1c2');entry.light.intensity=THREE.MathUtils.clamp(Number(lightData?.intensity??2.5),0,20);
+        entry.light.distance=THREE.MathUtils.clamp(Number(lightData?.distance??14),0,500);entry.light.position.copy(mesh.position);entry.light.visible=object.visible!==false;
       }else if(entry.light){this.scene.remove(entry.light);entry.light.dispose?.();entry.light=null;}
-      const colliderData=componentData.boxCollider;
-      if((object.components||[]).includes('3D 碰撞盒')&&colliderData?.enabled!==false){
+      const colliderNames=['3d_box_collider','3d_wall_collider','3d_char_collider','3d_trigger_area'],colliderName=colliderNames.find(name=>components.includes(name)&&componentData[name]?.enabled!==false),colliderData=colliderName?componentData[colliderName]:null;
+      if(colliderData){
         if(!entry.colliderHelper){entry.colliderHelper=new THREE.BoxHelper(mesh,colliderData?.isTrigger?0xe2b76b:0x66c6ef);this.scene.add(entry.colliderHelper);}
-        entry.colliderHelper.material.color.set(colliderData?.isTrigger?0xe2b76b:0x66c6ef);
-        entry.colliderHelper.visible=object.visible!==false;
-        entry.colliderHelper.update();
+        entry.colliderHelper.material.color.set(colliderData?.isTrigger?0xe2b76b:0x66c6ef);entry.colliderHelper.visible=object.visible!==false;entry.colliderHelper.update();
       }else if(entry.colliderHelper){this.scene.remove(entry.colliderHelper);entry.colliderHelper.geometry.dispose();entry.colliderHelper.material.dispose();entry.colliderHelper=null;}
     }
     const showSelection = Boolean(selectedId) && !(cameraMode === 'firstPerson' && String(selectedId) === String(targetId));

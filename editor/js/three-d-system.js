@@ -6,26 +6,81 @@ const MODES=Object.freeze({
   fixed:{label:'非自由視角',freeLook:false,follow:false}
 });
 const MATERIALS=['standard','mirror','emissive','glass','metal','matte','frosted'];
-const COMPONENT_DEFS=Object.freeze({
-  'Mesh Renderer':{key:'meshRenderer',defaults:{enabled:true,castShadow:true,receiveShadow:true}},
-  '3D 光源':{key:'pointLight',defaults:{enabled:true,color:'#fff1c2',intensity:2.5,distance:14}},
-  '3D 碰撞盒':{key:'boxCollider',defaults:{enabled:true,isTrigger:false}},
-  '3D 剛體（實驗）':{key:'rigidbody',defaults:{enabled:true,mass:1,useGravity:true,isKinematic:false}}
-});
-function defaultComponentData(){return Object.fromEntries(Object.entries(COMPONENT_DEFS).map(([name,def])=>[def.key,{...def.defaults}]));}
-function normalizeComponentData(raw){
-  const out=defaultComponentData();
-  if(raw&&typeof raw==='object')for(const def of Object.values(COMPONENT_DEFS)){
-    const value=raw[def.key];if(value&&typeof value==='object')Object.assign(out[def.key],value);
-  }
-  for(const key of ['meshRenderer','pointLight','boxCollider','rigidbody'])out[key].enabled=out[key].enabled!==false;
-  out.meshRenderer.castShadow=out.meshRenderer.castShadow!==false;out.meshRenderer.receiveShadow=out.meshRenderer.receiveShadow!==false;
-  out.pointLight.color=/^#[0-9a-f]{6}$/i.test(String(out.pointLight.color))?out.pointLight.color:'#fff1c2';
-  out.pointLight.intensity=clamp(out.pointLight.intensity,0,20);out.pointLight.distance=clamp(out.pointLight.distance,0,500);
-  out.boxCollider.isTrigger=!!out.boxCollider.isTrigger;
-  out.rigidbody.mass=clamp(out.rigidbody.mass,.01,10000);out.rigidbody.useGravity=!!out.rigidbody.useGravity;out.rigidbody.isKinematic=!!out.rigidbody.isKinematic;
-  return out;
+
+const THREE_D_LABELS={
+ wasd:'3D 移動組件',gravity:'3D 重力組件',jump:'3D 跳躍組件',gravity_inversion:'3D 重力反轉組件',life:'3D 生命組件',damage:'3D 傷害組件',projectile:'3D 投射物組件',skill:'3D 技能組件',timer:'3D 計時器組件',random:'3D 隨機組件',trigger_area:'3D 觸發區域組件',status_effect:'3D 狀態效果組件',state_machine:'3D 狀態機組件',object_pool:'3D 物件池組件',audio:'3D 音源組件',rigid_body:'3D 剛體',wall_collider:'3D 碰撞箱',char_collider:'3D 角色碰撞箱',box_collider:'3D 盒狀碰撞體',room_portal:'3D 房間傳送組件',click_teleport:'3D 點擊傳送組件',ui_canvas:'3D UI 畫布',ui_panel:'3D UI 面板',ui_text:'3D UI 文字',ui_button:'3D UI 按鈕',ui_timer:'3D UI 計時器',ui_health_bar:'3D UI 血條',ui_random_number:'3D UI 隨機數字',ui_progress_bar:'3D UI 進度條',ui_checkbox:'3D UI 勾選框',ui_slider:'3D UI 滑桿',ui_virtual_joystick:'3D UI 虛擬搖桿',ui_touch_button:'3D UI 觸控按鈕',light_point:'3D 點光源',mesh_renderer:'3D 網格渲染器',bounce:'3D 邊界彈跳',camera_follow:'3D 攝影機跟隨',world_bounds:'3D 世界邊界',particle:'3D 粒子系統',appearance:'3D 外觀組件',shape_rect:'3D 子矩形',shape_text:'3D 文字',shape_sprite:'3D 圖片'
+};
+const THREE_D_EXTRA_COMPONENTS={
+ mesh_renderer:{category:'渲染',defaults:{enabled:true,castShadow:true,receiveShadow:true},fields:[['enabled','啟用渲染','checkbox'],['castShadow','投射陰影','checkbox'],['receiveShadow','接收陰影','checkbox']]},
+ light_point:{category:'光影',defaults:{enabled:true,color:'#fff1c2',intensity:2.5,distance:14},fields:[['enabled','啟用光源','checkbox'],['color','光源顏色','color'],['intensity','光照強度','number'],['distance','照射距離','number']]},
+ bounce:{category:'物理',defaults:{enabled:true,speedX:100,speedY:0,speedZ:0},fields:[['enabled','啟用','checkbox'],['speedX','X 彈跳速度','number'],['speedY','Y 彈跳速度','number'],['speedZ','Z 彈跳速度','number']]},
+ shape_rect:{category:'外觀',defaults:{enabled:true,width:1,height:1,depth:.1,color:'#47a3ff',opacity:1},fields:[['enabled','顯示','checkbox'],['width','寬度','number'],['height','高度','number'],['depth','厚度','number'],['color','顏色','color'],['opacity','不透明度','number']]},
+ shape_text:{category:'外觀',defaults:{enabled:true,text:'3D 文字',size:1,color:'#ffffff',billboard:false},fields:[['enabled','顯示','checkbox'],['text','文字內容','text'],['size','文字大小','number'],['color','文字顏色','color'],['billboard','面向攝影機','checkbox']]},
+ shape_sprite:{category:'外觀',defaults:{enabled:true,srcData:'',width:1,height:1,billboard:true,opacity:1},fields:[['enabled','顯示','checkbox'],['srcData','圖片資料','text'],['width','寬度','number'],['height','高度','number'],['billboard','面向攝影機','checkbox'],['opacity','不透明度','number']]},
+ particle:{category:'特效',defaults:{enabled:true,emissionMode:'burst',particleCount:15,particleSpeed:3,particleLifetime:1,particleSize:.08,particleColor:'#ffaa00',gravityY:-9.81,spread:25},fields:[['enabled','啟用','checkbox'],['emissionMode','發射模式','select',['burst','continuous']],['particleCount','粒子數量','number'],['particleSpeed','初始速度','number'],['particleLifetime','存活時間','number'],['particleSize','粒子大小','number'],['particleColor','粒子顏色','color'],['gravityY','Y 軸重力','number'],['spread','發射角度','number']]},
+ appearance:{category:'外觀',defaults:{enabled:true,srcType:'image',srcData:'',fit:'cover',billboard:false,opacity:1},fields:[['enabled','啟用','checkbox'],['srcType','資源類型','select',['image','video']],['srcData','資源資料','text'],['fit','填滿方式','select',['cover','contain','stretch']],['billboard','面向攝影機','checkbox'],['opacity','不透明度','number']]},
+ world_bounds:{category:'世界',defaults:{enabled:true,minX:-50,minY:-50,minZ:-50,width:100,height:100,depth:100},fields:[['enabled','啟用','checkbox'],['minX','最小 X','number'],['minY','最小 Y','number'],['minZ','最小 Z','number'],['width','寬度 X','number'],['height','高度 Y','number'],['depth','深度 Z','number']]},
+ camera_follow:{category:'世界',defaults:{enabled:true,cameraOffsetX:0,cameraOffsetY:2,cameraOffsetZ:6,smoothing:8,lookAtTarget:true},fields:[['enabled','啟用','checkbox'],['cameraOffsetX','攝影機偏移 X','number'],['cameraOffsetY','攝影機偏移 Y','number'],['cameraOffsetZ','攝影機偏移 Z','number'],['smoothing','跟隨平滑度','number'],['lookAtTarget','持續看向目標','checkbox']]}
+};
+const THREE_D_FIELD_OVERRIDES={
+ wasd:[['enabled','啟用','checkbox'],['speed','移動速度','number'],['moveLeft','左移按鍵','text'],['moveRight','右移按鍵','text'],['moveUp','前移按鍵','text'],['moveDown','後退按鍵','text'],['inputMode','移動模式','select',['third_person','first_person','topdown']]],
+ gravity:[['enabled','啟用','checkbox'],['gravity','重力加速度（向下）','number']],
+ jump:[['enabled','啟用','checkbox'],['jumpForce','跳躍力度（Y 軸）','number'],['jumpKeys','跳躍按鍵','text']],
+ gravity_inversion:[['enabled','啟用','checkbox'],['inverted','目前反轉','checkbox'],['toggleKey','切換按鍵','text'],['gravityMultiplier','倍率','number']],
+ rigid_body:[['enabled','啟用','checkbox'],['bodyType','剛體類型','select',['dynamic','static','kinematic']],['mass','質量','number'],['gravityScale','重力倍率','number'],['drag','線性阻尼','number'],['angularDrag','角阻尼','number'],['friction','摩擦力','number'],['restitution','彈性','number'],['velocityX','初始速度 X','number'],['velocityY','初始速度 Y','number'],['velocityZ','初始速度 Z','number']],
+ wall_collider:[['enabled','啟用','checkbox'],['isTrigger','僅觸發、不阻擋','checkbox'],['sizeX','碰撞寬度 X','number'],['sizeY','碰撞高度 Y','number'],['sizeZ','碰撞深度 Z','number'],['friction','表面摩擦力','number'],['collisionLayer','碰撞圖層','text']],
+ char_collider:[['enabled','啟用','checkbox'],['isTrigger','僅觸發、不阻擋','checkbox'],['sizeX','碰撞寬度 X','number'],['sizeY','碰撞高度 Y','number'],['sizeZ','碰撞深度 Z','number'],['friction','表面摩擦力','number'],['collisionLayer','碰撞圖層','text']],
+ box_collider:[['enabled','啟用','checkbox'],['isTrigger','僅觸發、不阻擋','checkbox'],['sizeX','碰撞寬度 X','number'],['sizeY','碰撞高度 Y','number'],['sizeZ','碰撞深度 Z','number'],['friction','表面摩擦力','number'],['collisionLayer','碰撞圖層','text']],
+ trigger_area:[['enabled','啟用','checkbox'],['triggerMode','觸發方式','select',['enter','exit','stay']],['sizeX','範圍 X','number'],['sizeY','範圍 Y','number'],['sizeZ','範圍 Z','number'],['eventName','事件名稱','text']],
+ projectile:[['enabled','啟用','checkbox'],['speed','飛行速度','number'],['damage','傷害','number'],['lifetime','存活時間（秒）','number'],['directionX','方向 X','number'],['directionY','方向 Y','number'],['directionZ','方向 Z','number']],
+ room_portal:[['enabled','啟用','checkbox'],['targetRoomId','目標房間','room'],['transitionType','轉換方式','select',['portal','seamless']],['destinationX','抵達 X','number'],['destinationY','抵達 Y','number'],['destinationZ','抵達 Z','number'],['preserveVelocity','保留傳送前速度','checkbox']],
+ click_teleport:[['enabled','啟用點擊傳送','checkbox'],['targetName','要傳送的玩家','object'],['destinationMode','目的地類型','select',['position','object']],['destinationObjectName','目的物件','object'],['destinationRoomId','座標目的房間','room'],['destinationX','抵達 X','number'],['destinationY','抵達 Y','number'],['destinationZ','抵達 Z','number'],['offsetX','額外 X 偏移','number'],['offsetY','額外 Y 偏移','number'],['offsetZ','額外 Z 偏移','number'],['preserveVelocity','保留傳送前速度','checkbox']],
+ audio:[['enabled','啟用','checkbox'],['volume','音量','number'],['loop','循環播放','checkbox'],['autoplay','自動播放','checkbox'],['spatialAudio','3D 空間音效','checkbox'],['minDistance','最小距離','number'],['maxDistance','最大距離','number']]
+};
+function makeComponentDefinitions(){
+ const source=global.PlumeComponentSystem?.definitions||{},registry=global.PlumeComponentRegistry||{},types=new Set([...Object.keys(source),...Object.keys(THREE_D_EXTRA_COMPONENTS)]),result={};
+ for(const type of types){
+  const base=source[type]||{},extra=THREE_D_EXTRA_COMPONENTS[type]||{},id='3d_'+type,defaults={...(base.defaults||{}),...(extra.defaults||{})};
+  const fields=(THREE_D_FIELD_OVERRIDES[type]||extra.fields||global.PlumeComponentSystem?.getFields?.(type)||[]).map(field=>field.slice());
+  if(type==='rigid_body'){defaults.velocityZ??=0;defaults.angularDrag??=.05;}
+  if(['wall_collider','char_collider','box_collider','trigger_area'].includes(type)){defaults.sizeX??=1;defaults.sizeY??=1;defaults.sizeZ??=1;}
+  if(type==='projectile'){defaults.directionX??=0;defaults.directionY??=0;defaults.directionZ??=-1;}
+  if(type==='room_portal'||type==='click_teleport'){defaults.destinationZ??=0;if(type==='click_teleport')defaults.offsetZ??=0;}
+  if(type==='audio'){defaults.spatialAudio=true;defaults.minDistance=1;defaults.maxDistance=20;}
+  if(type.startsWith('ui_')){defaults.worldSpace=true;defaults.depthZ??=0;defaults.billboard=true;fields.push(['worldSpace','世界空間 UI','checkbox'],['depthZ','深度 Z','number'],['billboard','面向攝影機','checkbox']);}
+  if(!Object.prototype.hasOwnProperty.call(defaults,'enabled'))defaults.enabled=true;
+  if(!fields.some(field=>field[0]==='enabled'))fields.unshift(['enabled','啟用','checkbox']);
+  const label=THREE_D_LABELS[type]||('3D '+(base.label||registry[type]?.label||extra.label||type));
+  result[id]={key:id,type,label,category:base.category||registry[type]?.category||extra.category||'其他',defaults,fields,note:''};
+ }
+ return Object.freeze(result);
 }
+const COMPONENT_DEFS=makeComponentDefinitions();
+const LEGACY_COMPONENT_IDS=Object.freeze({'Mesh Renderer':'3d_mesh_renderer','3D 光源':'3d_light_point','3D 碰撞盒':'3d_box_collider','3D 剛體（實驗）':'3d_rigid_body','3D 碰撞體（實驗）':'3d_box_collider'});
+function componentId(value){
+ const name=String(value||'');if(LEGACY_COMPONENT_IDS[name])return LEGACY_COMPONENT_IDS[name];
+ if(COMPONENT_DEFS[name])return name;const id=name.startsWith('3d_')?name:'3d_'+name;return COMPONENT_DEFS[id]?id:null;
+}
+function defaultComponentData(){return {};}
+function normalizeComponentData(raw){
+ const source=raw&&typeof raw==='object'?raw:{},out={};
+ for(const [key,value] of Object.entries(source))if(value&&typeof value==='object'&&!Array.isArray(value))out[key]=JSON.parse(JSON.stringify(value));
+ for(const [oldKey,newKey] of [['meshRenderer','3d_mesh_renderer'],['pointLight','3d_light_point'],['boxCollider','3d_box_collider'],['rigidbody','3d_rigid_body']]){
+  if(source[oldKey]&&typeof source[oldKey]==='object'){out[newKey]={...(COMPONENT_DEFS[newKey]?.defaults||{}),...(out[newKey]||{}),...source[oldKey]};delete out[oldKey];}
+ }
+ for(const [name,def] of Object.entries(COMPONENT_DEFS))if(out[name])out[name]={...def.defaults,...out[name]};
+ return out;
+}
+function makeComponentEntry(item){
+ const baseType=String(item?.type||''),type='3d_'+baseType,def=COMPONENT_DEFS[type];if(!def)return null;
+ return {type,baseType,label:def.label,category:def.category,icon:item.icon||'◇',description:'3D 版本：'+String(item.description||def.category+'組件')};
+}
+function getComponentEntries(items){
+ const result=(Array.isArray(items)?items:[]).map(makeComponentEntry).filter(Boolean);
+ if(!result.some(item=>item.type==='3d_mesh_renderer'))result.unshift(makeComponentEntry({type:'mesh_renderer',label:'網格渲染器',category:'渲染',icon:'◇',description:'控制網格顯示、陰影與渲染狀態'}));
+ return result;
+}
+
 const state={
   active:false,mode:'firstPerson',targetId:'3d-player',selectedId:'3d-player',
   yaw:0,pitch:-.18,distance:8,fov:70,objects:[],target:{x:0,y:0,z:0},
@@ -52,7 +107,7 @@ function newObject(type='cube',name){
     id:'3d-'+state.nextId++,name:name||({cube:'立方體',sphere:'球體',plane:'平面',mesh:'匯入模型'}[safeType]||'3D 物件'),
     type:safeType,
     position:vec(),rotation:vec(),scale:isPlane?vec(5,1,5):safeType==='sphere'?vec(1.15,1.15,1.15):vec(1,1,1),
-    color:'#4b9ed1',visible:true,material:material(),meshData:null,scriptText:'',commandText:'',components:[],componentData:defaultComponentData()
+    color:'#4b9ed1',visible:true,material:material(),meshData:null,scriptText:'',commandText:'',components:[],componentData:{}
   };
 }
 function normalizeMeshData(raw){
@@ -137,8 +192,8 @@ function addLight(){
   object.position=vec((state.objects.length%3-1)*2,2,-2);
   object.scale=vec(.22,.22,.22);object.color='#fff1c2';
   object.material=material({model:'emissive',emissive:1.4});
-  object.components=['Mesh Renderer','3D 光源'];
-  object.componentData=normalizeComponentData();
+  object.components=['3d_mesh_renderer','3d_light_point'];
+  object.componentData=normalizeComponentData({'3d_mesh_renderer':{enabled:true,castShadow:true,receiveShadow:true},'3d_light_point':{enabled:true,color:'#fff1c2',intensity:2.5,distance:14}});
   state.objects.push(object);state.selectedId=object.id;renderUI();draw();root.markProjectDirty?.();
   return object;
 }
@@ -229,32 +284,38 @@ function renderComponentCards(object){
   for(const name of object.components||[]){
     const def=COMPONENT_DEFS[name];if(!def)continue;
     const data=object.componentData?.[def.key]||def.defaults;
-    const checkbox=(key,label)=>'<label class="three-d-component-check"><input type="checkbox" data-three-d-component="'+esc(name)+'" data-three-d-key="'+key+'" '+(data[key]?'checked':'')+'>'+label+'</label>';
-    let controls='';
-    if(name==='Mesh Renderer')controls=checkbox('enabled','啟用')+checkbox('castShadow','投射陰影')+checkbox('receiveShadow','接收陰影');
-    else if(name==='3D 光源')controls=checkbox('enabled','啟用光源')+
-      '<label>光源顏色<input type="color" data-three-d-component="'+esc(name)+'" data-three-d-key="color" value="'+esc(data.color)+'"></label>'+
-      '<label>光照強度<input type="range" min="0" max="20" step=".1" data-three-d-component="'+esc(name)+'" data-three-d-key="intensity" value="'+data.intensity+'"><small>'+Number(data.intensity).toFixed(1)+'</small></label>'+
-      '<label>照射距離<input type="number" min="0" max="500" step=".5" data-three-d-component="'+esc(name)+'" data-three-d-key="distance" value="'+data.distance+'"></label>';
-    else if(name==='3D 碰撞盒')controls=checkbox('enabled','顯示碰撞盒')+checkbox('isTrigger','觸發器（不阻擋）')+'<small class="three-d-component-note">目前提供編輯器碰撞輪廓預覽；3D 物理求解尚未接入。</small>';
-    else if(name==='3D 剛體（實驗）')controls=checkbox('enabled','啟用資料設定')+
-      '<label>質量<input type="number" min=".01" max="10000" step=".1" data-three-d-component="'+esc(name)+'" data-three-d-key="mass" value="'+data.mass+'"></label>'+
-      checkbox('useGravity','受重力')+checkbox('isKinematic','運動學物件')+
-      '<small class="three-d-component-note">目前保存剛體參數；3D 物理求解尚未接入。</small>';
-    cards.push('<section class="three-d-component-card"><header><b>'+esc(name)+'</b><button type="button" data-three-d-remove="'+esc(name)+'">移除</button></header><div class="three-d-component-controls">'+controls+'</div></section>');
+    const inputAttrs=key=>' data-three-d-component="'+esc(name)+'" data-three-d-key="'+esc(key)+'"';
+    const controls=def.fields.map(field=>{
+      const [key,label,type,options]=field,value=data[key]??def.defaults[key]??'';
+      if(type==='checkbox')return '<label class="three-d-component-check"><input type="checkbox"'+inputAttrs(key)+' '+(value?'checked':'')+'>'+esc(label)+'</label>';
+      if(type==='select'||type==='room'||type==='object'){
+        let values=Array.isArray(options)?options.slice():[];
+        if(type==='room')values=typeof RoomSystem!=='undefined'?RoomSystem.getRooms().map(room=>room.id):[];
+        if(type==='object')values=state.objects.map(item=>item.name);
+        const choices=values.map(option=>{
+          const caption=type==='room'?(RoomSystem?.getRoom?.(option)?.name||option):option;
+          return '<option value="'+esc(option)+'" '+(String(option)===String(value)?'selected':'')+'>'+esc(caption)+'</option>';
+        }).join('');
+        return '<label>'+esc(label)+'<select'+inputAttrs(key)+'><option value="">未指定</option>'+choices+'</select></label>';
+      }
+      const inputType=type==='color'?'color':type==='number'?'number':type==='range'?'range':'text';
+      return '<label>'+esc(label)+'<input type="'+inputType+'"'+inputAttrs(key)+' value="'+esc(value)+'"></label>';
+    }).join('');
+    let note=def.note||'';
+    if(['3d_rigid_body','3d_box_collider','3d_wall_collider','3d_char_collider','3d_trigger_area'].includes(name))note=note||'此為 3D 組件設定；真正的 3D 物理解算尚未接入。';
+    cards.push('<section class="three-d-component-card"><header><b>'+esc(def.label)+'</b><button type="button" data-three-d-remove="'+esc(name)+'">移除</button></header><div class="three-d-component-controls">'+controls+'</div>'+(note?'<small class="three-d-component-note">'+esc(note)+'</small>':'')+'</section>');
   }
-  container.innerHTML=cards.join('')||'<span class="comp-tip">尚未新增元件</span>';
+  container.innerHTML=cards.join('')||'<span class="comp-tip">尚未新增組件，請使用左側「新增組件」。</span>';
 }
 function updateComponentSetting(name,key,value){
   const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];if(!object||!def)return false;
   object.componentData=normalizeComponentData(object.componentData);
-  const data=object.componentData[def.key];
-  if(['enabled','castShadow','receiveShadow','isTrigger','useGravity','isKinematic'].includes(key))data[key]=!!value;
-  else if(key==='color')data.color=/^#[0-9a-f]{6}$/i.test(String(value))?value:data.color;
-  else if(['intensity','distance','mass'].includes(key)){
-    const n=Number(value);if(!Number.isFinite(n))return false;
-    data[key]=clamp(n,key==='mass'?.01:0,key==='mass'?10000:key==='distance'?500:20);
-  }else return false;
+  const data=object.componentData[def.key]||(object.componentData[def.key]={...def.defaults});
+  const field=def.fields.find(item=>item[0]===key),type=field?.[2]||'text';
+  if(type==='checkbox')data[key]=!!value;
+  else if(type==='number'||type==='range'){const n=Number(value);if(!Number.isFinite(n))return false;data[key]=n;}
+  else if(type==='color'){if(!/^#[0-9a-f]{6}$/i.test(String(value)))return false;data[key]=String(value);}
+  else data[key]=String(value);
   renderComponentCards(object);draw();root.markProjectDirty?.();return true;
 }
 function renderInspector(){
@@ -371,17 +432,18 @@ function setLighting(key,value){
   state.lighting[key]=clamp(value,0,4);draw();root.markProjectDirty?.();return true;
 }
 function attachComponent(name){
-  const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];
-  if(!object||!def)return false;
+  const id=componentId(name),def=id&&COMPONENT_DEFS[id];if(!def)return false;
+  let object=getObject(state.selectedId);if(!object)object=addObject('cube','新 3D 物件');
   if(!Array.isArray(object.components))object.components=[];
-  if(!object.components.includes(name))object.components.push(name);
+  if(!object.components.includes(id))object.components.push(id);
   object.componentData=normalizeComponentData(object.componentData);
-  renderInspector();draw();root.markProjectDirty?.();return true;
+  if(!object.componentData[id])object.componentData[id]={...def.defaults};
+  renderInspector();draw();root.markProjectDirty?.();return object;
 }
 function removeComponent(name){
-  const object=getObject(state.selectedId),def=COMPONENT_DEFS[name];if(!object||!def)return false;
-  object.components=(object.components||[]).filter(item=>item!==name);
-  object.componentData=normalizeComponentData(object.componentData);
+  const id=componentId(name)||String(name||''),object=getObject(state.selectedId);
+  if(!object||!object.components?.includes(id))return false;
+  object.components=object.components.filter(item=>item!==id);
   renderInspector();draw();root.markProjectDirty?.();return true;
 }
 function down(e){
@@ -497,7 +559,7 @@ function serialize(){
     objects:state.objects.map(o=>({
       id:o.id,name:o.name,type:o.type,position:clone(o.position),rotation:clone(o.rotation),scale:clone(o.scale),
       color:o.color,visible:o.visible!==false,material:material(o.material),meshData:o.meshData?clone(o.meshData):null,
-      scriptText:o.scriptText||'',commandText:o.commandText||'',components:o.components.slice(),componentData:clone(o.componentData||defaultComponentData())
+      scriptText:o.scriptText||'',commandText:o.commandText||'',components:o.components.map(componentId).filter(Boolean),componentData:clone(normalizeComponentData(o.componentData))
     }))
   };
 }
@@ -516,8 +578,9 @@ function load(data){
     o.color=/^#[0-9a-f]{6}$/i.test(String(raw.color||''))?raw.color:'#4b9ed1';
     o.visible=raw.visible!==false;o.material=material(raw.material);
     o.scriptText=String(raw.scriptText||'');o.commandText=String(raw.commandText||'');
-    o.components=Array.isArray(raw.components)?raw.components.filter(x=>typeof x==='string').slice(0,64).map(name=>name==='3D 碰撞體（實驗）'?'3D 碰撞盒':name):[];
+    o.components=Array.isArray(raw.components)?raw.components.filter(x=>typeof x==='string').slice(0,128).map(name=>componentId(name)||name):[];
     o.componentData=normalizeComponentData(raw.componentData);
+    for(const name of o.components)if(COMPONENT_DEFS[name]&&!o.componentData[name])o.componentData[name]={...COMPONENT_DEFS[name].defaults};
     return o;
   });
   state.mode=MODES[data.mode]?data.mode:'firstPerson';
@@ -614,7 +677,7 @@ function init(){
 const api={
   version:'0.5.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,setTransformMode,setSnapEnabled,
   addCube:()=>addObject('cube'),addObject,addLight,duplicateSelected,deleteSelected,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
-  setLighting,attachComponent,removeComponent,updateComponentSetting,resetScene,clearScene,serialize,load,draw,camera,getObject,renderUI,
+  setLighting,attachComponent,removeComponent,updateComponentSetting,makeComponentEntry,getComponentEntries,componentDefinitions:COMPONENT_DEFS,resetScene,clearScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed
 };
 root.PlumeCore3D=api;

@@ -31,7 +31,7 @@ const state={
   yaw:0,pitch:-.18,distance:8,fov:70,objects:[],target:{x:0,y:0,z:0},
   fixedCamera:{x:7,y:7,z:8},fixedLook:{x:0,y:0,z:0},
   editorCamera:{target:{x:0,y:0,z:0},yaw:.65,pitch:.42,distance:14},
-  previewMode:false,flyActive:false,
+  previewMode:false,flyActive:false,transformMode:'move',snapEnabled:false,
   lighting:{ambient:.85,intensity:2.2},keys:new Set(),drag:null,nextId:1,lastFrame:0,
   rendererError:''
 };
@@ -199,7 +199,7 @@ function focusSelected(){
 function draw(){
   if(!renderer||!state.active)return false;
   const cameraState=isEditorViewport()?editorCameraPose():camera();
-  renderer.syncObjects?.(state.objects,state.selectedId,state.mode,state.targetId);
+  renderer.syncObjects?.(state.objects,state.selectedId,isEditorViewport()?'editor':state.mode,state.targetId,isEditorViewport()?state.transformMode:'select');
   renderer.updateCamera?.(cameraState);
   renderer.updateLighting?.(state.lighting);
   renderer.render?.();
@@ -284,7 +284,26 @@ function renderTargets(){
   e.innerHTML=opts.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
   e.value=state.targetId;
 }
-function renderUI(){renderHierarchy();renderInspector();renderTargets();}
+function renderTransformTools(){
+  const group=$('threeDTransformTools');if(!group)return;
+  const buttons=group.querySelectorAll?.('[data-three-d-tool]')||[];
+  for(const button of buttons){
+    const selected=button.dataset.threeDTool===state.transformMode;
+    button.classList?.toggle?.('active',selected);
+    button.setAttribute?.('aria-pressed',selected?'true':'false');
+  }
+  const snap=$('threeDSnapToggle');
+  if(snap){snap.textContent=state.snapEnabled?'吸附：開':'吸附：關';snap.classList?.toggle?.('active',state.snapEnabled);snap.setAttribute?.('aria-pressed',state.snapEnabled?'true':'false');}
+}
+function setTransformMode(mode){
+  if(!['select','move','rotate','scale'].includes(mode))return false;
+  state.transformMode=mode;renderTransformTools();draw();root.markProjectDirty?.();return true;
+}
+function setSnapEnabled(value){
+  state.snapEnabled=typeof value==='boolean'?value:!state.snapEnabled;
+  renderTransformTools();root.markProjectDirty?.();return state.snapEnabled;
+}
+function renderUI(){renderHierarchy();renderInspector();renderTargets();renderTransformTools();}
 function selectObject(id){
   if(!getObject(id))return false;
   state.selectedId=String(id);renderUI();draw();return true;
@@ -320,7 +339,7 @@ function toggleMode(force){
     if(twoD)twoD.style.display=state.previousInspectorDisplay||'none';
     if(threeD)threeD.hidden=true;
   }
-  ['threeDCameraMode','threeDCameraTarget','threeDAddCube','threeDAddSphere','threeDAddPlane','threeDAddLight','threeDDuplicateSelected','threeDDeleteSelected','threeDImportObj'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
+  ['threeDCameraMode','threeDCameraTarget','threeDTransformTools','threeDAddCube','threeDAddSphere','threeDAddPlane','threeDAddLight','threeDDuplicateSelected','threeDDeleteSelected','threeDImportObj'].forEach(id=>{const e=$(id);if(e)e.hidden=!state.active;});
   const c=canvas();if(c)c.hidden=!state.active;
   const physicsDebugButton=$('physicsDebugToggle');
   if(physicsDebugButton)physicsDebugButton.hidden=state.active;
@@ -368,6 +387,15 @@ function removeComponent(name){
 function down(e){
   if(!isEditorViewport())return;
   const button=Number(e.button??0);
+  if(button===0&&!e.altKey&&state.transformMode!=='select'){
+    const handle=renderer?.pickTransformHandle?.(e.clientX,e.clientY);
+    const object=getObject(state.selectedId);
+    const dragInfo=handle&&renderer?.getTransformDragInfo?.(handle.axis,state.transformMode);
+    if(object&&dragInfo){
+      state.drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,button,mode:'transform',transformMode:state.transformMode,axis:handle.axis,screenVector:clone(dragInfo.screenVector),axisVector:clone(dragInfo.axisVector),gizmoScale:Number(dragInfo.scale)||1,startPosition:clone(object.position),startRotation:clone(object.rotation),startScale:clone(object.scale)};
+      canvas()?.setPointerCapture?.(e.pointerId);e.preventDefault?.();return;
+    }
+  }
   let mode='select';
   if(button===2)mode='rotate';
   else if(button===1)mode='pan';
@@ -384,6 +412,22 @@ function move(e){
   state.drag.lastX=e.clientX;state.drag.lastY=e.clientY;
   if(Math.abs(e.clientX-state.drag.x)+Math.abs(e.clientY-state.drag.y)>4)state.drag.moved=true;
   if(!state.drag.moved)return;
+  if(state.drag.mode==='transform'){
+    const drag=state.drag,object=getObject(state.selectedId);if(!object)return;
+    const v=drag.screenVector||{x:0,y:0},denominator=v.x*v.x+v.y*v.y;if(denominator<1)return;
+    const progress=((e.clientX-drag.x)*v.x+(e.clientY-drag.y)*v.y)/denominator;if(!Number.isFinite(progress))return;
+    const axis=drag.axis,amount=progress*drag.gizmoScale;
+    if(drag.transformMode==='move'){
+      const next={...drag.startPosition};
+      for(const key of ['x','y','z']){const direction=Number(drag.axisVector[key])||0;if(Math.abs(direction)<0.0001)continue;let value=drag.startPosition[key]+direction*amount;if(state.snapEnabled)value=Math.round(value/.5)*.5;next[key]=value;}
+      object.position=next;
+    }else if(drag.transformMode==='rotate'){
+      let value=drag.startRotation[axis]+progress*180/Math.PI;if(state.snapEnabled)value=Math.round(value/15)*15;object.rotation={...drag.startRotation,[axis]:value};
+    }else if(drag.transformMode==='scale'){
+      let value=Math.max(.01,drag.startScale[axis]+amount);if(state.snapEnabled)value=Math.max(.01,Math.round(value/.1)*.1);object.scale={...drag.startScale,[axis]:value};
+    }
+    renderInspector();draw();root.markProjectDirty?.();return;
+  }
   const c=state.editorCamera;
   if(state.drag.mode==='rotate'){
     c.yaw-=dx*.006;
@@ -411,6 +455,7 @@ function key(e,on){
   const k=String(e.key||'').toLowerCase();
   if(isEditorViewport()){
     if(k==='f'&&on&&!e.repeat){focusSelected();e.preventDefault?.();return;}
+    if(on&&!e.repeat&&!state.flyActive){const tools={q:'select',w:'move',e:'rotate',r:'scale'};if(tools[k]){setTransformMode(tools[k]);e.preventDefault?.();return;}}
     if(!state.flyActive||!['w','a','s','d','q','e','shift'].includes(k))return;
     if(on){state.keys.add(k);e.preventDefault?.();}else state.keys.delete(k);
     return;
@@ -445,7 +490,7 @@ function tick(now){
 }
 function serialize(){
   return{
-    version:'0.4.2',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,
+    version:'0.5.0',mode:state.mode,targetId:state.targetId,selectedId:state.selectedId,transformMode:state.transformMode,snapEnabled:state.snapEnabled,
     yaw:state.yaw,pitch:state.pitch,distance:state.distance,fov:state.fov,
     target:clone(state.target),fixedCamera:clone(state.fixedCamera),fixedLook:clone(state.fixedLook),
     lighting:clone(state.lighting),editorCamera:clone(state.editorCamera),
@@ -476,6 +521,8 @@ function load(data){
     return o;
   });
   state.mode=MODES[data.mode]?data.mode:'firstPerson';
+  state.transformMode=['select','move','rotate','scale'].includes(data.transformMode)?data.transformMode:'move';
+  state.snapEnabled=!!data.snapEnabled;
   state.targetId=getObject(data.targetId)?String(data.targetId):'player';
   state.selectedId=getObject(data.selectedId)?String(data.selectedId):(state.objects[0]?.id||null);
   state.yaw=Number.isFinite(Number(data.yaw))?Number(data.yaw):0;
@@ -513,6 +560,7 @@ function init(){
   if(list)list.onclick=e=>{const item=e.target?.closest?.('[data-three-d-id]');if(item)selectObject(item.dataset.threeDId);};
   const bind=(id,fn,event='input')=>$(id)?.addEventListener(event,fn);
   bind('threeDName',e=>updateObjectField('name',e.target.value));
+  bind('threeDTransformTools',e=>{const tool=e.target?.closest?.('[data-three-d-tool]');if(tool)setTransformMode(tool.dataset.threeDTool);if(e.target?.closest?.('#threeDSnapToggle'))setSnapEnabled();},'click');
   ['X','Y','Z'].forEach(k=>{
     const axis=k.toLowerCase();
     bind('threeDPos'+k,e=>updateObjectField('position.'+axis,e.target.value));
@@ -564,7 +612,7 @@ function init(){
   root.requestAnimationFrame?.(tick);
 }
 const api={
-  version:'0.4.2',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,
+  version:'0.5.0',modes:MODES,state,setCameraMode,bindTarget,toggleMode,setPreviewMode,editorCameraPose,focusSelected,setTransformMode,setSnapEnabled,
   addCube:()=>addObject('cube'),addObject,addLight,duplicateSelected,deleteSelected,selectObject,updateObjectField,updateFixed,parseOBJ,importOBJText,
   setLighting,attachComponent,removeComponent,updateComponentSetting,resetScene,clearScene,serialize,load,draw,camera,getObject,renderUI,
   attachRenderer,rendererFailed

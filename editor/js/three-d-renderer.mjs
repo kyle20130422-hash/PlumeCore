@@ -64,6 +64,7 @@ class PlumeCore3DViewport {
     this.scratchSphere = new THREE.Sphere();
     this.selectionHelper = null;
     this.selectedId = null;
+    this.createTransformGizmo();
     this.lastWidth = 0;
     this.lastHeight = 0;
     this.createEnvironment();
@@ -73,6 +74,73 @@ class PlumeCore3DViewport {
     if (this.resizeObserver && canvas.parentElement) this.resizeObserver.observe(canvas.parentElement);
     window.addEventListener('resize', () => this.resize());
     this.resize();
+  }
+
+
+  createTransformGizmo() {
+    this.transformGizmo = new THREE.Group();
+    this.transformGizmo.visible = false;
+    this.transformGizmoModes = {};
+    this.activeTransformHandleMeshes = [];
+    this.scene.add(this.transformGizmo);
+    const axes = [
+      { name:'x',color:0xf0645c,direction:new THREE.Vector3(1,0,0) },
+      { name:'y',color:0x78cb79,direction:new THREE.Vector3(0,1,0) },
+      { name:'z',color:0x68a8f3,direction:new THREE.Vector3(0,0,1) }
+    ];
+    for (const mode of ['move','rotate','scale']) {
+      const modeGroup=new THREE.Group();modeGroup.visible=false;this.transformGizmo.add(modeGroup);this.transformGizmoModes[mode]=modeGroup;
+      for(const axis of axes){
+        const axisGroup=new THREE.Group();modeGroup.add(axisGroup);
+        if(mode==='rotate'){
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.027,8,64),new THREE.MeshBasicMaterial({color:axis.color,depthTest:false,depthWrite:false,transparent:true,opacity:.96}));
+          ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),axis.direction);ring.userData.plumeTransformAxis=axis.name;ring.renderOrder=1002;axisGroup.add(ring);
+        }else{
+          axisGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.direction);
+          const shaft=new THREE.Mesh(new THREE.CylinderGeometry(mode==='scale'?.022:.026,mode==='scale'?.022:.026,.78,10),new THREE.MeshBasicMaterial({color:axis.color,depthTest:false,depthWrite:false}));
+          shaft.position.y=.39;shaft.userData.plumeTransformAxis=axis.name;shaft.renderOrder=1002;axisGroup.add(shaft);
+          const tip=new THREE.Mesh(mode==='scale'?new THREE.BoxGeometry(.14,.14,.14):new THREE.ConeGeometry(.09,.23,12),new THREE.MeshBasicMaterial({color:axis.color,depthTest:false,depthWrite:false}));
+          tip.position.y=.88;tip.userData.plumeTransformAxis=axis.name;tip.renderOrder=1003;axisGroup.add(tip);
+        }
+      }
+    }
+  }
+
+  updateTransformGizmo(selectedId,mode='move') {
+    this.transformMode=mode||'move';const entry=selectedId?this.meshes.get(String(selectedId)):null;
+    if(!entry||this.transformMode==='select'){this.transformGizmo.visible=false;this.activeTransformHandleMeshes=[];return;}
+    this.transformGizmo.visible=true;this.transformGizmo.position.copy(entry.mesh.position);this.transformGizmo.quaternion.identity();
+    const cameraDistance=this.camera.position.distanceTo(this.transformGizmo.position),size=THREE.MathUtils.clamp(cameraDistance*.075,.55,8);
+    this.transformGizmo.scale.setScalar(size);this.activeTransformHandleMeshes=[];
+    for(const [name,group] of Object.entries(this.transformGizmoModes)){group.visible=name===this.transformMode;if(group.visible)group.traverse(child=>{if(child.isMesh)this.activeTransformHandleMeshes.push(child);});}
+    this.transformGizmo.updateMatrixWorld(true);
+  }
+
+  pickTransformHandle(clientX,clientY) {
+    if(!this.transformGizmo?.visible||!this.activeTransformHandleMeshes.length)return null;
+    const rect=this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;
+    this.pointer.x=((clientX-rect.left)/rect.width)*2-1;this.pointer.y=-((clientY-rect.top)/rect.height)*2+1;
+    this.camera.updateMatrixWorld(true);this.transformGizmo.updateMatrixWorld(true);this.raycaster.setFromCamera(this.pointer,this.camera);
+    const hits=this.raycaster.intersectObjects(this.activeTransformHandleMeshes,false),axis=hits[0]?.object?.userData?.plumeTransformAxis;
+    return axis?{axis}:null;
+  }
+
+  getTransformDragInfo(axisName,mode) {
+    if(!this.transformGizmo?.visible||!['x','y','z'].includes(axisName))return null;
+    const axes={x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,1,0),z:new THREE.Vector3(0,0,1)},axis=axes[axisName],size=this.transformGizmo.scale.x||1;
+    let worldVector=axis.clone().multiplyScalar(size);
+    if(mode==='rotate'){
+      const view=this.camera.position.clone().sub(this.transformGizmo.position).normalize();
+      let radial=new THREE.Vector3().crossVectors(axis,view);
+      if(radial.lengthSq()<1e-5)radial.crossVectors(axis,new THREE.Vector3(0,1,0));
+      if(radial.lengthSq()<1e-5)radial.crossVectors(axis,new THREE.Vector3(1,0,0));
+      radial.normalize();worldVector=new THREE.Vector3().crossVectors(axis,radial).normalize().multiplyScalar(size);
+    }
+    const rect=this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;
+    this.camera.updateMatrixWorld(true);const origin=this.transformGizmo.position.clone(),start=origin.clone().project(this.camera),end=origin.clone().add(worldVector).project(this.camera);
+    const screenVector={x:(end.x-start.x)*rect.width*.5,y:-(end.y-start.y)*rect.height*.5};
+    if(screenVector.x*screenVector.x+screenVector.y*screenVector.y<4)return null;
+    return{axisVector:{x:axis.x,y:axis.y,z:axis.z},screenVector,scale:size};
   }
 
   createEnvironment() {
@@ -176,7 +244,7 @@ class PlumeCore3DViewport {
     this.meshes.delete(id);
   }
 
-  syncObjects(objects, selectedId, cameraMode, targetId) {
+  syncObjects(objects, selectedId, cameraMode, targetId, transformMode = 'move') {
     const active = new Set(objects.map(object => String(object.id)));
     for (const id of this.meshes.keys()) if (!active.has(id)) this.removeObject(id);
     for (const object of objects) {
@@ -260,6 +328,7 @@ class PlumeCore3DViewport {
       this.selectedId = selectedId;
     }
     if (this.selectionHelper) this.selectionHelper.update();
+    this.updateTransformGizmo(selectedId, transformMode);
   }
 
   updateCamera(data) {
@@ -289,6 +358,7 @@ class PlumeCore3DViewport {
 
   render() {
     this.resize();
+    this.updateTransformGizmo(this.selectedId,this.transformMode);
     this.camera.updateMatrixWorld();
     this.projectionViewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projectionViewMatrix);
@@ -318,6 +388,8 @@ class PlumeCore3DViewport {
 
   dispose() {
     this.resizeObserver?.disconnect();
+    this.transformGizmo?.traverse(child=>{if(child.isMesh){child.geometry?.dispose?.();child.material?.dispose?.();}});
+    this.scene.remove(this.transformGizmo);
     for (const id of [...this.meshes.keys()]) this.removeObject(id);
     for (const geometry of this.geometryCache.values()) geometry.dispose();
     this.geometryCache.clear();
@@ -333,7 +405,7 @@ try {
   if (!window.PlumeCore3D) throw new Error('PlumeCore3D 管理模組尚未載入。');
   window.PlumeCore3D.attachRenderer(viewport);
   window.PlumeCore3DRendererReady = true;
-  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.4.2', renderer: 'WebGLRenderer' } }));
+  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.5.0', renderer: 'WebGLRenderer' } }));
 } catch (error) {
   window.PlumeCore3DRendererReady = false;
   window.PlumeCore3D?.rendererFailed?.(error);

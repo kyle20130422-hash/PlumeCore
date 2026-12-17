@@ -596,3 +596,11 @@ body:not(.game-mode) #viewport.three-d-workspace-active #viewport-toolbar{positi
 .three-d-component-controls input[type=range]{width:100%}
 .three-d-component-note{grid-column:1/-1;color:#b78e65;font-size:9px;line-height:1.5}
 @media(max-width:540px){.room-mode-options{grid-template-columns:1fr}.three-d-component-controls{grid-template-columns:1fr}}
+
+/* PlumeCore3D 0.5.0: direct viewport transform tools. */
+.three-d-transform-tools{display:inline-flex;align-items:center;gap:3px;padding:2px;background:#151b20;border:1px solid #3d4a52}
+.three-d-transform-tools[hidden]{display:none!important}
+.three-d-transform-tools button{min-height:25px;padding:3px 7px;background:#242c32;border:1px solid #46535c;color:#c6d3da;font-size:10px;cursor:pointer;white-space:nowrap}
+.three-d-transform-tools button:hover{background:#2d3941}
+.three-d-transform-tools button.active{background:#214b60;border-color:#59afd2;color:#e6f7ff}
+@media(max-width:760px){.three-d-transform-tools{flex-wrap:wrap}}

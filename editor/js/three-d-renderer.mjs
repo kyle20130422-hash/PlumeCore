@@ -399,7 +399,7 @@ try {
   if (!window.PlumeCore3D) throw new Error('PlumeCore3D 管理模組尚未載入。');
   window.PlumeCore3D.attachRenderer(viewport);
   window.PlumeCore3DRendererReady = true;
-  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.5.0', renderer: 'WebGLRenderer' } }));
+  window.dispatchEvent(new CustomEvent('plumecore3d:ready', { detail: { version: '0.6.0', renderer: 'WebGLRenderer' } }));
 } catch (error) {
   window.PlumeCore3DRendererReady = false;
   window.PlumeCore3D?.rendererFailed?.(error);

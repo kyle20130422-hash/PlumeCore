@@ -532,21 +532,16 @@ body.game-mode #physicsDebugToggle { display:none !important; }
 }
 
 
-/* Engine workspace Settings is a separate footer; the Console stays in its original viewport flow. */
+/* The compact footer entry opens the Settings tab inside Engine Studio. */
 #engine-settings-dock{flex:none;width:100%;height:34px;padding-left:8px;background:transparent;border:0;z-index:20;}
-#engine-settings-toggle{display:flex;align-items:center;gap:8px;width:auto;min-width:104px;height:34px;padding:0 12px;border:1px solid #555;border-bottom:0;border-radius:7px 7px 0 0;background:#202020;color:#c9d5dc;text-align:left;font:11px Consolas,'Microsoft JhengHei',monospace;cursor:pointer;box-shadow:0 -3px 12px rgba(0,0,0,.25);}
-#engine-settings-toggle:hover,#engine-settings-toggle.active{background:#26333b;color:#e9f7ff;}
-#engine-settings-panel{min-height:84px;padding:13px 18px;display:flex;align-items:center;gap:22px;background:#181818;border-top:1px solid #303030;}
-.engine-settings-copy{display:flex;flex-direction:column;gap:6px;max-width:560px;}
-.engine-settings-copy strong{font-size:12px;color:#ddd;}
-.engine-settings-copy span{font-size:10px;line-height:1.6;color:#858585;}
+#engine-settings-toggle{display:flex;align-items:center;gap:8px;width:auto;min-width:122px;height:34px;padding:0 12px;border:1px solid #555;border-bottom:0;border-radius:7px 7px 0 0;background:#202020;color:#c9d5dc;text-align:left;font:11px Consolas,'Microsoft JhengHei',monospace;cursor:pointer;box-shadow:0 -3px 12px rgba(0,0,0,.25);}
+#engine-settings-toggle:hover{background:#26333b;color:#e9f7ff;}
 #pc-language-setting-mount{display:flex;align-items:center;min-width:0;}
 #pc-language-setting-mount .pc-language-control{margin:0;padding:8px 10px;border:1px solid #3f4850;border-radius:3px;background:#202326;}
 #pc-language-setting-mount .pc-language-control label{display:inline;color:#aaa;}
 #pc-language-setting-mount .pc-language-control select{min-width:122px;background:#202326;color:#eee;border:1px solid #3f4850;}
-#engine-settings-panel[hidden]{display:none!important;}
 body.game-mode #engine-settings-dock{display:none!important;}
-@media(max-width:600px){#engine-settings-panel{align-items:flex-start;flex-direction:column;gap:10px;padding:11px 12px;}.engine-settings-copy{gap:4px;}#pc-language-setting-mount .pc-language-control{max-width:100%;}}
+@media(max-width:600px){#engine-settings-toggle{min-width:116px;}#pc-language-setting-mount .pc-language-control{max-width:100%;}}
 
 
 /* PlumeCore3D 0.4.1：編輯視角獨立控制，工具列換行時不覆蓋 16:9 工作畫面。 */

@@ -105,7 +105,7 @@ assert.equal(api.updateComponentSetting('3d_box_collider','isTrigger',true),true
 assert.equal(api.getObject(sphere.id).componentData['3d_box_collider'].isTrigger,true);
 const duplicate=api.duplicateSelected();assert.ok(duplicate&&duplicate.id!==sphere.id);
 assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(duplicate.id),null);
-const temporaryLight=api.addLight();assert.ok(temporaryLight.components.includes('3D 光源'));
+const temporaryLight=api.addLight();assert.ok(temporaryLight.components.includes('3d_light_point'));
 assert.equal(api.deleteSelected(),true);assert.equal(api.getObject(temporaryLight.id),null);
 api.selectObject(sphere.id);
 const saved=api.serialize();assert.equal(saved.objects.length,6);assert.equal(saved.version,'0.5.0');assert.equal(saved.transformMode,'scale');assert.equal(saved.snapEnabled,true);

@@ -75,10 +75,10 @@ assert.ok(core.includes('window.PlumeCoreBrowserStore.set(PROJECT_STORAGE_KEY, j
 assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_KEY)'), 'Autosave restore does not read IndexedDB.');
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
-assert.match(core, /const ENGINE_VERSION = '12.6.15'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.6.15'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.6.15'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.6.15/, 'Editor page title does not match the engine release.');
+assert.match(core, /const ENGINE_VERSION = '12.6.16'/, 'Engine runtime version metadata is stale.');
+assert.match(platform, /engineVersion: '12.6.16'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.6.16'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.6.16/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');
@@ -116,7 +116,7 @@ assert.ok(core.includes('const savedRooms = typeof RoomSystem !== \'undefined\' 
 assert.ok(core.includes('RoomSystem.load(data.rooms, data.activeRoomId, data.engineType === \'3d\' ? \'3d\' : \'2d\', data.threeDScene || null)'), 'Project loading must migrate legacy engineType and 3D scene into room data.');
 assert.ok(core.includes('const room3DData = typeof RoomSystem !== \'undefined\' ? RoomSystem.getCurrentRoom()?.threeDScene : null;'), 'Project loading must restore the active room 3D scene.');
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
-assert.ok(platform.includes("threeDEngineVersion: '0.4.2'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(platform.includes("threeDEngineVersion: '0.5.0'"), 'Browser platform metadata has the wrong 3D engine version.');
 const colorReplaceSource = read('js/color-replace.js');
 assert.ok(colorReplaceSource.includes('function processPixels'), 'Color replacement pixel processor is missing.');
 assert.ok(colorReplaceSource.includes('function sampleFromElement'), 'Color replacement source-color sampling is missing.');

@@ -409,7 +409,7 @@ function toggleMode(force){
     if(threeD)threeD.hidden=false;
     renderUI();
   }else{
-    state.keys.clear();state.drag=null;
+    state.previewMode=false;state.keys.clear();state.drag=null;clearRuntimeBodies();
     if(twoD)twoD.style.display=state.previousInspectorDisplay||'none';
     if(threeD)threeD.hidden=true;
   }

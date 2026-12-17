@@ -116,11 +116,14 @@ assert.ok(core.includes('const savedRooms = typeof RoomSystem !== \'undefined\' 
 assert.ok(core.includes('RoomSystem.load(data.rooms, data.activeRoomId, data.engineType === \'3d\' ? \'3d\' : \'2d\', data.threeDScene || null)'), 'Project loading must migrate legacy engineType and 3D scene into room data.');
 assert.ok(core.includes('const room3DData = typeof RoomSystem !== \'undefined\' ? RoomSystem.getCurrentRoom()?.threeDScene : null;'), 'Project loading must restore the active room 3D scene.');
 assert.ok(worker.includes('"editor/js/three-d-system.js"'), 'Service Worker does not cache the 3D engine module.');
-assert.ok(platform.includes("threeDEngineVersion: '0.5.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(platform.includes("threeDEngineVersion: '0.6.0'"), 'Browser platform metadata has the wrong 3D engine version.');
+assert.ok(core.includes('window.PlumeCore3D?.step?.(FIXED_DELTA)'), 'The 3D physics runtime must run on the fixed Play simulation step.');
+assert.ok(threeSystem.includes('function step(delta=1/60)'), 'The 3D runtime physics step API is missing.');
 const colorReplaceSource = read('js/color-replace.js');
 assert.ok(colorReplaceSource.includes('function processPixels'), 'Color replacement pixel processor is missing.');
 assert.ok(colorReplaceSource.includes('function sampleFromElement'), 'Color replacement source-color sampling is missing.');
 const rendererSource = read('js/three-d-renderer.mjs');
+const threeSystem = read('js/three-d-system.js');
 assert.ok(rendererSource.includes('new THREE.Frustum()') && rendererSource.includes('intersectsSphere'), '3D renderer must implement camera frustum culling.');
 const threeSource = read('vendor/three.core.js');
 assert.ok(rendererSource.includes("from '../vendor/three.module.js'"), 'WebGL renderer must use the bundled local Three.js runtime.');

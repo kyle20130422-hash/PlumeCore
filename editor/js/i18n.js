@@ -745,7 +745,7 @@
       if (target && existing.parentNode !== target) target.appendChild(existing);
       return existing;
     }
-    const editorStudio = !!document.getElementById('engine-settings-dock');
+    const editorStudio = !!document.getElementById('viewport');
     const host = target
       || document.getElementById('pc-language-setting-mount')
       || (editorStudio ? null : (

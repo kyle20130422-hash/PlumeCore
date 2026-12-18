@@ -337,10 +337,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function getProjectData() {
       const objects = gameObjects.filter(obj => !obj.__runtimeGenerated).map(obj => {
-        if (raw.battleCatsAnimation && window.PlumeBattleCatsAnimation) {
-          obj.battleCatsAnimation = window.PlumeBattleCatsAnimation.normalize(raw.battleCatsAnimation);
-          obj._pcBattleCatsAnimation = null;
-        }
         normalizeObjectDimensions(obj);
         const clean = {};
         for (const [key, value] of Object.entries(obj)) {
@@ -738,6 +734,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           renderLayer: Number.isFinite(Number(raw.renderLayer)) ? Number(raw.renderLayer) : 0,
           runtime: { onUpdate: null, error: null }
         };
+        if (raw.battleCatsAnimation && window.PlumeBattleCatsAnimation) {
+          obj.battleCatsAnimation = window.PlumeBattleCatsAnimation.normalize(raw.battleCatsAnimation);
+          obj._pcBattleCatsAnimation = null;
+        }
         normalizeObjectDimensions(obj);
         if (nodeType === 'wasd') Object.assign(obj, PlumeComponentSystem.createDefaults('wasd', { speed: typeof raw.speed === 'number' ? raw.speed : 200, moveLeft: raw.moveLeft || 'A', moveRight: raw.moveRight || 'D', moveUp: raw.moveUp || 'W', moveDown: raw.moveDown || 'S' }));
         if (nodeType === 'gravity') obj.gravity = typeof raw.gravity === 'number' ? raw.gravity : 700;

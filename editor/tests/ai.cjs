@@ -4,6 +4,7 @@ const AI = require('../js/plumecore-ai.js');
 assert.equal(AI.normalizeEndpoint('http://127.0.0.1:11434/v1/chat/completions'), 'http://127.0.0.1:11434/v1/chat/completions');
 assert.equal(AI.normalizeEndpoint('http://127.0.0.1:11434/v1'), 'http://127.0.0.1:11434/v1/chat/completions');
 assert.equal(AI.normalizeEndpoint('https://example.test'), 'https://example.test/v1/chat/completions');
+assert.equal(typeof AI.convertScriptLanguage, 'function', 'PlumeCoreAI must expose its script language conversion method');
 
 const project = {
   name: 'AI 測試專案', version: 9, activeRoomId: 'room-1',

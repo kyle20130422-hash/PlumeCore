@@ -26,13 +26,17 @@ def download(url: str, expect_png: bool = False) -> bytes:
     last_error = None
     for attempt in range(5):
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+            request = urllib.request.Request(url, headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "image/png,image/*;q=0.9,*/*;q=0.8",
+                "Referer": "https://battle-cats.fandom.com/",
+            })
             with urllib.request.urlopen(request, timeout=45) as response:
                 data = response.read()
             if not data:
                 raise RuntimeError("empty response")
             if expect_png and not data.startswith(b"\x89PNG\r\n\x1a\n"):
-                raise RuntimeError("response is not a PNG")
+                raise RuntimeError(f"response is not a PNG (first bytes: {data[:16].hex()}, preview: {data[:100].decode('utf-8', errors='replace').replace(chr(10), ' ')})")
             return data
         except Exception as error:
             last_error = error

@@ -57,9 +57,16 @@
       const source = String(obj.scriptLifecycle?.[hook] || '');
       scriptLifecycle[hook] = source ? converter.convert(source, sourceLanguage, target).code : '';
     }
-    converter.toJavaScript(scriptText, target);
-    for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) converter.toJavaScript(scriptLifecycle[hook], target);
+    validateScriptLanguageCode(scriptText, target);
+    for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) validateScriptLanguageCode(scriptLifecycle[hook], target);
     return { scriptText, scriptLifecycle };
+  }
+  function validateScriptLanguageCode(source, language) {
+    const converter = global.PlumeScriptLanguage;
+    if (!converter) throw new Error('系統轉換器尚未載入。');
+    const javascript = converter.toJavaScript(source, language);
+    if (String(source || '').trim()) new Function('self', 'dt', 'Input', 'canvas', 'log', 'gameObjects', 'Physics', javascript);
+    return javascript;
   }
   function applyScriptLanguageConversion(obj, target, converted, method) {
     const sourceLanguage = obj.scriptLanguage || 'javascript';
@@ -108,8 +115,8 @@
         const source = String(obj.scriptLifecycle?.[hook] || '');
         scriptLifecycle[hook] = source ? await ai.convertScriptLanguage(source, sourceLanguage, normalizedTarget) : '';
       }
-      converter.toJavaScript(scriptText, normalizedTarget);
-      for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) converter.toJavaScript(scriptLifecycle[hook], normalizedTarget);
+      validateScriptLanguageCode(scriptText, normalizedTarget);
+      for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) validateScriptLanguageCode(scriptLifecycle[hook], normalizedTarget);
       applyScriptLanguageConversion(obj, normalizedTarget, { scriptText, scriptLifecycle }, 'AI');
     } catch (error) {
       setScriptLanguageStatus('AI 轉換未完成：' + error.message + '。原始程式碼沒有變更。', true);

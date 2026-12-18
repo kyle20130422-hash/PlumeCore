@@ -221,7 +221,7 @@
       }
       sum+=value;
     }
-    return Math.trunc(sum/4096);
+    return Math.floor(sum/4096);
   }
 
   function updateAnimation(animation,frame,parts,rotate) {
@@ -268,7 +268,7 @@
             }
             let value=(next.change-move.change)*t+move.change;
             if (animPart.modificationType===2 && next.change-move.change<0) value=Math.ceil(value);
-            part.alter(animPart.modificationType,Math.trunc(value));
+            part.alter(animPart.modificationType,Math.floor(value));
           } else if (animPart.modificationType===0) part.alter(animPart.modificationType,move.change);
           handled=true; break;
         }
@@ -352,7 +352,7 @@
     const key=config.type+':'+config.id+':'+config.form;
     let state=obj._pcBattleCatsAnimation;
     if (!state || state.key!==key) {
-      state={key,mode:-1,startedAt:performance.now(),form:null,loading:true};
+      state={key,mode:-1,startedAt:performance.now(),form:null,loading:true,baseWidth:Number(obj.width)||64,baseHeight:Number(obj.height)||64};
       obj._pcBattleCatsAnimation=state;
       let promise=cache.get(key);
       if (!promise) {
@@ -375,10 +375,10 @@
     if (!anim) return false;
     const elapsed=Math.max(0,(now-state.startedAt)/1000);
     const frame=elapsed*30;
-    const baseScale=Math.max(0.12,Math.min(obj.width/115,obj.height/150));
+    const baseScale=Math.max(0.12,Math.min(state.baseWidth/115,state.baseHeight/150));
     const direction=Number(obj._pcFacing)||Number(config.direction)||1;
     ctx.save();
-    ctx.translate(x+obj.width/2,y+obj.height*0.44);
+    ctx.translate(x+state.baseWidth/2,y+state.baseHeight*0.44);
     ctx.scale(baseScale*(direction<0?-1:1),baseScale);
     updateAnimation(anim,frame,state.form.parts,mode===2 || mode===4 || mode===5 || mode===7 || mode===8);
     state.form.parts.slice().sort((a,b)=>a.zOrder-b.zOrder).forEach(part=>part.draw(ctx,state.form.atlas,state.form.cut.cuts,{x:1,y:1}));

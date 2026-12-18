@@ -370,6 +370,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         engineSuite: window.PlumeEngineSuite?.serialize?.() || null,
         networking: window.PlumeNetwork?.serialize?.() || null,
         worldStreaming: window.PlumeWorldStreaming?.serialize?.() || null,
+        battleCatsAssets: window.PlumeBattleCatsAnimation?.getAssetManifest?.() || null,
         threeDScene: activeRoom?.mode === '3d' ? (activeRoom.threeDScene || window.PlumeCore3D?.serialize?.() || null) : null,
         objects
       };
@@ -697,6 +698,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function loadProject(data) {
       if (!data || typeof data !== 'object') { log('專案格式錯誤', 'error'); return; }
       if (!Array.isArray(data.objects)) { log('專案格式錯誤：缺少 objects 陣列', 'error'); return; }
+      window.PlumeBattleCatsAnimation?.setAssetManifest?.(data.battleCatsAssets || null);
 
       gameObjects.forEach(obj => {
         if (obj.nodeType === 'appearance' && obj._videoEl) {

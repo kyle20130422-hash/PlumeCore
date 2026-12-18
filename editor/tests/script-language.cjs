@@ -19,6 +19,8 @@ assert.throws(()=>ScriptLanguage.toJavaScript('class Player:\n    pass','python'
 assert.throws(()=>ScriptLanguage.convert('const fn = (x) => x + 1;','javascript','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
 const core=fs.readFileSync(__dirname+'/../js/core.js','utf8');assert.match(core,/PlumeScriptLanguage\.toJavaScript/);assert.match(core,/scriptLanguageBackups|scriptLanguage/);
 const panels=fs.readFileSync(__dirname+'/../js/editor-panels.js','utf8');assert.match(panels,/convertScriptLanguageSystem/);assert.match(panels,/convertScriptLanguageAI/);assert.match(panels,/new Function\('self'/);
+const suite=fs.readFileSync(__dirname+'/../js/engine-suite.js','utf8');assert.match(suite,/function renderSettingsTab/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/convertScriptLanguageSystem/);assert.match(suite,/convertScriptLanguageAI/);assert.match(suite,/restoreScriptLanguageBackup/);assert.match(suite,/updateScriptLanguageControls/);
+const editorHtml=fs.readFileSync(__dirname+'/..\/index.html','utf8');assert.doesNotMatch(editorHtml,/<div id="scriptLanguageToolbar">/);
 assert.match(panels,/restoreScriptLanguageBackup/);
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.match(html,/scriptLanguageTarget/);assert.match(html,/script-language\.js/);assert.match(html,/scriptLanguageRestoreButton/);
 const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.79'/);

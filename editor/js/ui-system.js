@@ -703,7 +703,7 @@
         }
         if (type === 'select') {
           input = document.createElement('select');
-          (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=({emit_event:'觸發事件',toggle_visibility:'切換顯示',show:'顯示目標',hide:'隱藏目標',roll_random:'重新抽取隨機數字',start_timer:'啟動計時器',stop_timer:'停止計時器',reset_timer:'重設計時器',set_value:'設定數值',increase_value:'增加數值',decrease_value:'減少數值',run_embedded_commands:'執行內嵌指令'})[value] || value; input.appendChild(option); });
+          (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=({emit_event:'觸發事件',toggle_visibility:'切換顯示',show:'顯示目標',hide:'隱藏目標',roll_random:'重新抽取隨機數字',start_timer:'啟動計時器',stop_timer:'停止計時器',reset_timer:'重設計時器',set_value:'設定數值',increase_value:'增加數值',decrease_value:'減少數值',run_embedded_commands:'執行內嵌指令',bar:'長條血量',hearts:'心心制'})[value] || value; input.appendChild(option); });
         } else if (type === 'textarea') {
           input = document.createElement('textarea'); input.rows = key === 'embeddedCommands' ? 10 : 3;
           input.style.minHeight = '64px'; input.style.resize = 'vertical'; input.style.width = '100%';

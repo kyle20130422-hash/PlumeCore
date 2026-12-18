@@ -21,7 +21,7 @@
 
   const SCRIPT_LANGUAGE_LABELS = Object.freeze({ javascript: 'JavaScript', csharp: 'C#', cpp: 'C++', python: 'Python' });
   function getScriptEditingObject() {
-    const id = global.__plumeScriptEditingId ?? selectedId();
+    const id = global.__plumeScriptEditingId ?? selectedObjId;
     return typeof findObject === 'function' ? findObject(id) : null;
   }
   function setScriptLanguageStatus(message, isError = false) {
@@ -117,7 +117,7 @@
     }
   }
   function openScriptEditor() {
-    const obj = typeof findObject === 'function' ? findObject(selectedId()) : null;
+    const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
     if (!obj) return;
     global.__plumeScriptEditingId = obj.id;
     const modal = document.getElementById('scriptModal');

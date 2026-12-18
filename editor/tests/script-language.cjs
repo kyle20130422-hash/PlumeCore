@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const ScriptLanguage = require('../js/script-language.js');
+assert.deepEqual(ScriptLanguage.LANGUAGES.map(x => x.id), ['javascript','csharp','cpp','python']);
+assert.equal(ScriptLanguage.normalizeLanguage('C#'), 'csharp');
+assert.equal(ScriptLanguage.normalizeLanguage('C++'), 'cpp');
+const js=['let speed = 5;','function update() {','  if (self.x > 0) {','    self.x += speed;','  }','}'].join('\n');
+const py=ScriptLanguage.convert(js,'javascript','python').code;
+assert.match(py,/^def update\(\):/m);assert.match(py,/^    if self\.x > 0:/m);
+const pyBack=ScriptLanguage.toJavaScript(py,'python');assert.match(pyBack,/function update\(\) \{/);assert.match(pyBack,/self\.x \+= speed/);
+const cs=ScriptLanguage.convert(js,'javascript','csharp').code;assert.match(cs,/^var speed = 5;/m);assert.match(cs,/^dynamic update\(\) \{/m);assert.match(ScriptLanguage.toJavaScript(cs,'csharp'),/function update\(\) \{/);
+const cpp=ScriptLanguage.convert(js,'javascript','cpp').code;assert.match(cpp,/^auto speed = 5;/m);assert.match(cpp,/^auto update\(\) \{/m);assert.match(ScriptLanguage.toJavaScript(cpp,'cpp'),/function update\(\) \{/);
+const pyInput=['speed = 5','def update():','    if self.x > 0:','        self.x += speed','    else:','        self.x = 0'].join('\n');const normPy=ScriptLanguage.toJavaScript(pyInput,'python');assert.match(normPy,/\} else \{/);assert.match(normPy,/self\.x = 0/);
+const csInput=['using System;','int speed = 5;','void update() {','  if (self.x > 0) {','    self.x += speed;','  }','}'].join('\n');const normCs=ScriptLanguage.toJavaScript(csInput,'csharp');assert.match(normCs,/let speed = 5/);assert.match(normCs,/function update\(\) \{/);assert.match(normCs,/self\.x \+= speed/);
+assert.throws(()=>ScriptLanguage.toJavaScript('class Player:\n    pass','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
+assert.throws(()=>ScriptLanguage.convert('const fn = (x) => x + 1;','javascript','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
+console.log('PlumeCore script-language conversion tests passed.');

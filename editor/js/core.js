@@ -1463,9 +1463,15 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       obj.runtime.onUpdate = null;
       obj.runtime.lifecycle = {};
       obj.runtime.started = false;
-      obj.scriptLanguage = window.PlumeScriptLanguage
-        ? window.PlumeScriptLanguage.normalizeLanguage(obj.scriptLanguage || 'javascript')
-        : String(obj.scriptLanguage || 'javascript');
+      try {
+        obj.scriptLanguage = window.PlumeScriptLanguage
+          ? window.PlumeScriptLanguage.normalizeLanguage(obj.scriptLanguage || 'javascript')
+          : String(obj.scriptLanguage || 'javascript');
+      } catch (error) {
+        obj.runtime.error = error.message;
+        log('[' + obj.name + '] 不支援的程式語言：' + error.message, 'error');
+        return;
+      }
       obj.scriptLifecycle = obj.scriptLifecycle && typeof obj.scriptLifecycle === 'object' ? obj.scriptLifecycle : {};
       for (const hook of SCRIPT_HOOKS) obj.scriptLifecycle[hook] = String(obj.scriptLifecycle[hook] || '');
       const toRuntimeJavaScript = source => {

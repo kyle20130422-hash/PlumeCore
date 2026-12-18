@@ -110,7 +110,7 @@
     }
     alter(type,value) {
       switch(type) {
-        case 0: this.parent=(value>=0&&value<this.all.length&&value!==this.index)?this.all[Math.floor(value)]:this.all[0]; break;
+        case 0: this.parent=value<0?null:(value<this.all.length?this.all[Math.floor(value)]:this.all[0]); break;
         case 1: this.id=Math.floor(value); break;
         case 2: this.img=Math.floor(value); break;
         case 3: this.zOrder=Math.floor(value*this.all.length+this.index); break;

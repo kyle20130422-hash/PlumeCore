@@ -7,6 +7,7 @@
   'use strict';
   const DATA_ROOT = 'https://raw.githubusercontent.com/battlecatsinfo/img/master';
   const cache = new Map();
+  let assetManifest = null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const int = value => {
     const n = parseInt(String(value == null ? '' : value).trim(), 10);
@@ -322,18 +323,27 @@
     });
   }
   async function loadForm(config) {
-    const folder=config.type==='enemy'?'e':'u';
-    const descriptor=await fetchJson(DATA_ROOT+'/'+folder+'/'+config.id+'/a');
-    let data, imageUrl;
-    if (config.type==='enemy') {
-      data=descriptor;
-      imageUrl=DATA_ROOT+'/e/'+config.id+'/c.png';
+    const formIndex=config.type==='enemy'?0:(config.form||0);
+    const embeddedKey=config.type+':'+config.id+':'+formIndex;
+    const embedded=assetManifest && assetManifest[embeddedKey];
+    let data, atlas;
+    if (embedded && Array.isArray(embedded.descriptor) && typeof embedded.atlasData==='string' && embedded.atlasData.startsWith('data:image/')) {
+      data=embedded.descriptor;
+      atlas=await loadImage(embedded.atlasData);
     } else {
-      data=descriptor[config.form||0];
-      imageUrl=DATA_ROOT+'/u/'+config.id+'/c'+(config.form||0)+'.png';
+      const folder=config.type==='enemy'?'e':'u';
+      const descriptor=await fetchJson(DATA_ROOT+'/'+folder+'/'+config.id+'/a');
+      let imageUrl;
+      if (config.type==='enemy') {
+        data=descriptor;
+        imageUrl=DATA_ROOT+'/e/'+config.id+'/c.png';
+      } else {
+        data=descriptor[config.form||0];
+        imageUrl=DATA_ROOT+'/u/'+config.id+'/c'+(config.form||0)+'.png';
+      }
+      atlas=await loadImage(imageUrl);
     }
     if (!Array.isArray(data) || data.length<3) throw new Error('找不到此角色的動畫資料：'+config.type+'/'+config.id+'/'+(config.form||0));
-    const atlas=await loadImage(imageUrl);
     return parseCharacter(data,atlas);
   }
   function normalizeConfig(raw) {
@@ -409,6 +419,11 @@
   root.PlumeBattleCatsAnimation={
     normalize:normalizeConfig,
     draw,
+    setAssetManifest(manifest) {
+      assetManifest = manifest && typeof manifest==='object' && !Array.isArray(manifest) ? manifest : null;
+      cache.clear();
+    },
+    getAssetManifest() { return assetManifest; },
     clear(obj) { if (obj) delete obj._pcBattleCatsAnimation; },
     source:DATA_ROOT
   };

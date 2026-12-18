@@ -1,6 +1,6 @@
-PlumeCore 12.6.18 · Web 1.4.79 · PlumeCore3D 0.6.0
-PlumeCore Web 1.4.79／Engine 12.6.18：節點程式碼編輯器新增 JavaScript、C#、C++、Python 語言標示與轉換。系統轉換器離線處理共通語法子集，提供行列錯誤、轉換後 JavaScript 語法驗證及最近 5 份原始碼備份／還原；PlumeCoreAI 可使用開發者設定的 Ollama 本機模型或 API 輔助轉換。此版本為實驗性子集，不支援任意完整語言程式或各語言原生執行階段。
-PlumeCore Web 1.4.79／Engine 12.6.18：UI 血量元件新增長條／心心制切換。心心制沿用目標 Player 的 Life.currentHP／maxHP，預設 10 顆心心，可設定心數、大小與間距；支援自訂滿血與失血狀態圖片（PNG、JPG、WebP、GIF，每張上限 2 MB），未上傳時使用內建愛心圖形。既有 UI 血量元件保持長條預設，舊專案不需遷移。首頁新增創作者 YouTube 頻道連結。3D 工作區保留 0.6.0 現有功能並暫停開發。
+PlumeCore 12.6.18 · Web 1.4.80 · PlumeCore3D 0.6.0
+PlumeCore Web 1.4.80／Engine 12.6.18：節點程式碼編輯器新增 JavaScript、C#、C++、Python 語言標示與轉換。系統轉換器離線處理共通語法子集，提供行列錯誤、轉換後 JavaScript 語法驗證及最近 5 份原始碼備份／還原；PlumeCoreAI 可使用開發者設定的 Ollama 本機模型或 API 輔助轉換。此版本為實驗性子集，不支援任意完整語言程式或各語言原生執行階段。
+PlumeCore Web 1.4.80／Engine 12.6.18：UI 血量元件新增長條／心心制切換。心心制沿用目標 Player 的 Life.currentHP／maxHP，預設 10 顆心心，可設定心數、大小與間距；支援自訂滿血與失血狀態圖片（PNG、JPG、WebP、GIF，每張上限 2 MB），未上傳時使用內建愛心圖形。既有 UI 血量元件保持長條預設，舊專案不需遷移。首頁新增創作者 YouTube 頻道連結。3D 工作區保留 0.6.0 現有功能並暫停開發。
 
 PlumeCore Web 1.4.77／PlumeCore3D 0.6.0：Play 模式新增組件驅動的 WASD 移動、重力、落地跳躍與靜態碰撞箱／世界地面的 AABB 阻擋碰撞；旋轉網格仍採軸對齊近似，Trigger 事件與完整 3D 剛體解算尚未完成。底部獨立「工作室設定」按鈕仍維持移除；語言設定留在「引擎工作室 → 設定」頁，Hub 保留獨立設定頁並共用語言偏好。
 PlumeCore3D 0.5.0：新增場景內三軸移動、旋轉、縮放操作把手；Q／W／E／R 工具快捷鍵；吸附可用於 0.5 單位移動、15 度旋轉與 0.1 縮放。保留右側數值欄位及每房間獨立場景。完整 3D 物理、模型貼圖／UV、骨架動畫與完整 3D 執行階段仍未完成。

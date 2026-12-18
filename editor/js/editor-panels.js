@@ -38,6 +38,8 @@
     const target = document.getElementById('scriptLanguageTarget');
     if (current) current.textContent = SCRIPT_LANGUAGE_LABELS[language] || language;
     if (target) target.value = language;
+    const restore = document.getElementById('scriptLanguageRestoreButton');
+    if (restore) restore.disabled = !Array.isArray(obj.scriptLanguageBackups) || obj.scriptLanguageBackups.length === 0;
     setScriptLanguageStatus('系統轉換可離線使用，目前僅支援共通語法子集；AI 會使用 PlumeCoreAI 設定的本機模型或 API。原始碼會先備份。');
   }
   function createScriptLanguageBackup(obj, language) {
@@ -122,6 +124,25 @@
       setScriptLanguageStatus('AI 轉換未完成：' + error.message + '。原始程式碼沒有變更。', true);
       global.log?.('PlumeCoreAI 程式語言轉換失敗：' + error.message, 'error');
     }
+  }
+  function restoreScriptLanguageBackup() {
+    const obj = getScriptEditingObject();
+    const backups = Array.isArray(obj?.scriptLanguageBackups) ? obj.scriptLanguageBackups : [];
+    if (!obj || !backups.length) { setScriptLanguageStatus('目前沒有可還原的程式碼備份。', true); return; }
+    const backup = backups.pop();
+    obj.scriptLanguageBackups = backups;
+    createScriptLanguageBackup(obj, obj.scriptLanguage || 'javascript');
+    obj.scriptText = String(backup.scriptText || '');
+    obj.scriptLifecycle = { ...(backup.scriptLifecycle || {}) };
+    obj.scriptLanguage = global.PlumeScriptLanguage.normalizeLanguage(backup.language || 'javascript');
+    const editor = document.getElementById('scriptEditor');
+    if (editor) editor.value = obj.scriptText;
+    global.compileScript?.(obj);
+    global.markProjectDirty?.();
+    global.refreshHierarchy?.();
+    updateScriptLanguageControls(obj);
+    setScriptLanguageStatus('已還原 ' + (SCRIPT_LANGUAGE_LABELS[obj.scriptLanguage] || obj.scriptLanguage) + ' 原始碼；目前版本已另存為備份，可再次還原。');
+    global.log?.('已還原「' + obj.name + '」的程式碼備份。', 'sys');
   }
   function openScriptEditor() {
     const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
@@ -298,6 +319,7 @@
   global.openScriptEditor = openScriptEditor;
   global.convertScriptLanguageSystem = convertScriptLanguageSystem;
   global.convertScriptLanguageAI = convertScriptLanguageAI;
+  global.restoreScriptLanguageBackup = restoreScriptLanguageBackup;
   global.closeScriptEditor = closeScriptEditor;
   global.updateCommandText = updateCommandText;
   global.handleCommandAutocomplete = handleCommandAutocomplete;

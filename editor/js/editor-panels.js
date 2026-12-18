@@ -31,19 +31,34 @@
     status.classList.toggle('error', !!isError);
   }
   function updateScriptLanguageControls(obj = getScriptEditingObject()) {
-    if (!obj) return;
+    const current = document.getElementById('scriptLanguageCurrent');
+    const nodeName = document.getElementById('scriptLanguageNodeName');
+    const target = document.getElementById('scriptLanguageTarget');
+    const restore = document.getElementById('scriptLanguageRestoreButton');
+    const systemButton = document.getElementById('scriptLanguageSystemButton');
+    const aiButton = document.getElementById('scriptLanguageAIButton');
+    if (!obj) {
+      if (current) current.textContent = '—';
+      if (nodeName) nodeName.textContent = '尚未選取節點';
+      if (target) target.disabled = true;
+      if (restore) restore.disabled = true;
+      if (systemButton) systemButton.disabled = true;
+      if (aiButton) aiButton.disabled = true;
+      setScriptLanguageStatus('請先選取場景中的節點，才能轉換該節點的程式語言。');
+      return;
+    }
     const language = global.PlumeScriptLanguage?.normalizeLanguage?.(obj.scriptLanguage || 'javascript') || 'javascript';
     obj.scriptLanguage = language;
-    const current = document.getElementById('scriptLanguageCurrent');
-    const target = document.getElementById('scriptLanguageTarget');
     if (current) current.textContent = SCRIPT_LANGUAGE_LABELS[language] || language;
-    if (target) target.value = language;
-    const restore = document.getElementById('scriptLanguageRestoreButton');
+    if (nodeName) nodeName.textContent = String(obj.name || '未命名節點');
+    if (target) { target.disabled = false; target.value = language; }
     if (restore) restore.disabled = !Array.isArray(obj.scriptLanguageBackups) || obj.scriptLanguageBackups.length === 0;
-    setScriptLanguageStatus('系統轉換可離線使用，目前僅支援共通語法子集；AI 會使用 PlumeCoreAI 設定的本機模型或 API。原始碼會先備份。');
+    if (systemButton) systemButton.disabled = false;
+    if (aiButton) aiButton.disabled = false;
+    setScriptLanguageStatus('轉換前會自動備份目前程式碼；每個節點最多保留最近五份備份。系統轉換可離線使用。');
   }
   function setScriptLanguageBusy(busy) {
-    for (const id of ['scriptLanguageTarget', 'scriptLanguageSystemButton', 'scriptLanguageAIButton', 'scriptLanguageRestoreButton', 'scriptModalClose']) {
+    for (const id of ['scriptLanguageTarget', 'scriptLanguageSystemButton', 'scriptLanguageAIButton', 'scriptLanguageRestoreButton', 'scriptEditor']) {
       const control = document.getElementById(id);
       if (control) control.disabled = !!busy;
     }
@@ -128,7 +143,7 @@
         const source = String(obj.scriptLifecycle?.[hook] || '');
         scriptLifecycle[hook] = source ? await ai.convertScriptLanguage(source, sourceLanguage, normalizedTarget) : '';
       }
-      if (global.__plumeScriptEditingId !== obj.id) throw new Error('目前編輯的節點已切換，為避免覆蓋其他節點，這次轉換未套用。');
+      if (getScriptEditingObject()?.id !== obj.id) throw new Error('目前選取的節點已切換，為避免覆蓋其他節點，這次轉換未套用。');
       validateScriptLanguageCode(scriptText, normalizedTarget);
       for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) validateScriptLanguageCode(scriptLifecycle[hook], normalizedTarget);
       applyScriptLanguageConversion(obj, normalizedTarget, { scriptText, scriptLifecycle }, 'AI');
@@ -334,6 +349,7 @@
   global.convertScriptLanguageSystem = convertScriptLanguageSystem;
   global.convertScriptLanguageAI = convertScriptLanguageAI;
   global.restoreScriptLanguageBackup = restoreScriptLanguageBackup;
+  global.updateScriptLanguageControls = updateScriptLanguageControls;
   global.closeScriptEditor = closeScriptEditor;
   global.updateCommandText = updateCommandText;
   global.handleCommandAutocomplete = handleCommandAutocomplete;

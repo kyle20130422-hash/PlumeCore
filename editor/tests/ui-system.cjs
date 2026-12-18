@@ -34,6 +34,12 @@ assert.equal(UI.getDefaults('ui_touch_button').key, 'Space', 'touch button must 
 assert.equal(UI.getDefaults('ui_touch_button').mobileOnly, false, 'touch button must be visible on desktop preview by default');
 assert.ok(UI.getEditorFields('ui_virtual_joystick').some(([key]) => key === 'deadZone'), 'joystick Inspector must expose its dead zone');
 assert.equal(UI.getDefaults('ui_button').actionValue, 1, 'button action value default must exist');
+const heartDefaults = UI.getDefaults('ui_health_bar');
+assert.equal(heartDefaults.displayMode, 'bar', 'existing health bars must keep their bar appearance by default');
+assert.equal(heartDefaults.heartCount, 10, 'heart mode must default to ten heart units');
+assert.ok(UI.getEditorFields('ui_health_bar').some(([key]) => key === 'displayMode'), 'health Inspector must expose bar or heart display mode');
+assert.ok(UI.getEditorFields('ui_health_bar').some(([key, , type]) => key === 'heartFullImage' && type === 'image'), 'health Inspector must expose a full-heart image upload');
+assert.ok(UI.getEditorFields('ui_health_bar').some(([key, , type]) => key === 'heartEmptyImage' && type === 'image'), 'health Inspector must expose an empty-heart image upload');
 assert.equal(UI.getDefaults('ui_button').embeddedCommands, '[]', 'UI buttons should default to an empty embedded command list');
 assert.ok(UI.getEditorFields('ui_button').some(([key]) => key === 'embeddedCommands'), 'button Inspector must expose the embedded command JSON field');
 assert.ok(UI.getEditorFields('ui_button').find(([key]) => key === 'action')[3].includes('run_embedded_commands'), 'button action list must expose embedded commands');
@@ -135,4 +141,12 @@ assert.equal(wideDoor.visible, false, 'letterboxed UI click should map back to t
 // Health-bar rendering resolves the target object and its attached life component.
 UI.render(ctx, canvas, objects, { editMode: false });
 assert.ok(calls.some(call => call[0] === 'fillRect' || call[0] === 'fillText'), 'health bar must render through the runtime UI pass');
+
+// Heart mode uses the same Life component values and falls back to vector hearts when no images are uploaded.
+const heartBar = { ...healthBar, id: 'heart-hud', displayMode: 'hearts', heartCount: 10, heartSize: 22, heartGap: 2, heartFullImage: '', heartEmptyImage: '' };
+const heartCallsStart = calls.length;
+UI.render(ctx, canvas, [root, player, life, heartBar], { editMode: false });
+const heartCalls = calls.slice(heartCallsStart);
+assert.ok(heartCalls.some(call => call[0] === 'bezierCurveTo'), 'heart mode must draw the built-in heart silhouette without uploaded images');
+assert.ok(heartCalls.some(call => call[0] === 'clip'), 'partially filled hearts must be clipped to the current health fraction');
 console.log('PASS: UI Canvas、桌面互動、等比例縮放、計時器、血條、隨機數字、勾選框、滑桿、虛擬搖桿與多指觸控按鈕。');

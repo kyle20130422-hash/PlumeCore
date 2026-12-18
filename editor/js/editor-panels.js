@@ -38,7 +38,7 @@
     const target = document.getElementById('scriptLanguageTarget');
     if (current) current.textContent = SCRIPT_LANGUAGE_LABELS[language] || language;
     if (target) target.value = language;
-    setScriptLanguageStatus('系統轉換可離線使用；AI 輔助會使用 PlumeCoreAI 目前設定的本機模型或 API。');
+    setScriptLanguageStatus('系統轉換可離線使用，目前僅支援共通語法子集；AI 會使用 PlumeCoreAI 設定的本機模型或 API。原始碼會先備份。');
   }
   function createScriptLanguageBackup(obj, language) {
     const hasContent = !!String(obj.scriptText || '').trim() || Object.values(obj.scriptLifecycle || {}).some(value => String(value || '').trim());

@@ -1463,23 +1463,29 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       obj.runtime.onUpdate = null;
       obj.runtime.lifecycle = {};
       obj.runtime.started = false;
+      obj.scriptLanguage = window.PlumeScriptLanguage
+        ? window.PlumeScriptLanguage.normalizeLanguage(obj.scriptLanguage || 'javascript')
+        : String(obj.scriptLanguage || 'javascript');
       obj.scriptLifecycle = obj.scriptLifecycle && typeof obj.scriptLifecycle === 'object' ? obj.scriptLifecycle : {};
       for (const hook of SCRIPT_HOOKS) obj.scriptLifecycle[hook] = String(obj.scriptLifecycle[hook] || '');
+      const toRuntimeJavaScript = source => {
+        if (obj.scriptLanguage === 'javascript') return String(source || '');
+        if (!window.PlumeScriptLanguage) throw new Error('程式語言轉換模組尚未載入，無法執行非 JavaScript 腳本。');
+        return window.PlumeScriptLanguage.toJavaScript(source, obj.scriptLanguage);
+      };
       try {
-        if (obj.scriptText && obj.scriptText.trim()) {
-          obj.runtime.onUpdate = new Function(...SCRIPT_ARGUMENTS, obj.scriptText);
-        }
+        if (obj.scriptText && obj.scriptText.trim()) obj.runtime.onUpdate = new Function(...SCRIPT_ARGUMENTS, toRuntimeJavaScript(obj.scriptText));
       } catch (error) {
         obj.runtime.error = error.message;
-        log(`[${obj.name}] 腳本編譯錯誤: ${error.message}`, 'error');
+        log('[' + obj.name + '] 腳本轉換／編譯錯誤: ' + error.message, 'error');
       }
       for (const hook of SCRIPT_HOOKS) {
         const source = obj.scriptLifecycle[hook];
         if (!source.trim()) continue;
-        try { obj.runtime.lifecycle[hook] = new Function(...SCRIPT_ARGUMENTS, source); }
+        try { obj.runtime.lifecycle[hook] = new Function(...SCRIPT_ARGUMENTS, toRuntimeJavaScript(source)); }
         catch (error) {
           obj.runtime.error = obj.runtime.error || error.message;
-          log(`[${obj.name}] ${hook} 腳本編譯錯誤: ${error.message}`, 'error');
+          log('[' + obj.name + '] ' + hook + ' 腳本轉換／編譯錯誤: ' + error.message, 'error');
         }
       }
     }

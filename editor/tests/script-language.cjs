@@ -10,6 +10,7 @@ assert.match(py,/^def update\(\):/m);assert.match(py,/^    if self\.x > 0:/m);
 const pyBack=ScriptLanguage.toJavaScript(py,'python');assert.match(pyBack,/function update\(\) \{/);assert.match(pyBack,/self\.x \+= speed/);
 const cs=ScriptLanguage.convert(js,'javascript','csharp').code;assert.match(cs,/^var speed = 5;/m);assert.match(cs,/^dynamic update\(\) \{/m);assert.match(ScriptLanguage.toJavaScript(cs,'csharp'),/function update\(\) \{/);
 const cpp=ScriptLanguage.convert(js,'javascript','cpp').code;assert.match(cpp,/^auto speed = 5;/m);assert.match(cpp,/^auto update\(\) \{/m);assert.match(ScriptLanguage.toJavaScript(cpp,'cpp'),/function update\(\) \{/);
+for (const [language, code] of [['javascript', js], ['python', py], ['csharp', cs], ['cpp', cpp]]) new Function('self','dt','Input','canvas','log','gameObjects','Physics',ScriptLanguage.toJavaScript(code,language));
 const pyInput=['speed = 5','def update():','    if self.x > 0:','        self.x += speed','    else:','        self.x = 0'].join('\n');const normPy=ScriptLanguage.toJavaScript(pyInput,'python');assert.match(normPy,/\} else \{/);assert.match(normPy,/self\.x = 0/);
 const commentPy=ScriptLanguage.fromJavaScript('// move the player\nself.x += 1;', 'python');assert.match(commentPy,/^# move the player/m);
 const csInput=['using System;','int speed = 5;','void update() {','  if (self.x > 0) {','    self.x += speed;','  }','}'].join('\n');const normCs=ScriptLanguage.toJavaScript(csInput,'csharp');assert.match(normCs,/let speed = 5/);assert.match(normCs,/function update\(\) \{/);assert.match(normCs,/self\.x \+= speed/);
@@ -18,4 +19,7 @@ assert.throws(()=>ScriptLanguage.toJavaScript('class Player:\n    pass','python'
 assert.throws(()=>ScriptLanguage.convert('const fn = (x) => x + 1;','javascript','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
 const core=fs.readFileSync(__dirname+'/../js/core.js','utf8');assert.match(core,/PlumeScriptLanguage\.toJavaScript/);assert.match(core,/scriptLanguageBackups|scriptLanguage/);
 const panels=fs.readFileSync(__dirname+'/../js/editor-panels.js','utf8');assert.match(panels,/convertScriptLanguageSystem/);assert.match(panels,/convertScriptLanguageAI/);assert.match(panels,/new Function\('self'/);
+assert.match(panels,/restoreScriptLanguageBackup/);
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.match(html,/scriptLanguageTarget/);assert.match(html,/script-language\.js/);assert.match(html,/scriptLanguageRestoreButton/);
+const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.79'/);
 console.log('PlumeCore script-language conversion tests passed.');

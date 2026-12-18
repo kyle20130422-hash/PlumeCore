@@ -15,9 +15,9 @@ ASSET_ROOT = ROOT / "assets"
 UNIT_IDS = [0, 1, 2, 3, 4, 6, 8, 25, 24, 48, 46, 32, 71, 44, 448]
 ENEMY_IDS = [24, 49, 50, 406, 211, 714]
 BACKGROUND_URLS = {
-    "Bg000.png": "https://static.wikia.nocookie.net/battle-cats/images/1/14/Bg000.png/revision/latest/scale-to-width-down/770?cb=20160217191222",
-    "Bg001.png": "https://static.wikia.nocookie.net/battle-cats/images/c/cc/Bg001.png/revision/latest/scale-to-width-down/770?cb=20160217191329",
-    "Bg006.png": "https://static.wikia.nocookie.net/battle-cats/images/c/ca/Bg006.png/revision/latest/scale-to-width-down/770?cb=20160217191746",
+    "Bg000": "https://static.wikia.nocookie.net/battle-cats/images/1/14/Bg000.png/revision/latest/scale-to-width-down/770?cb=20160217191222",
+    "Bg001": "https://static.wikia.nocookie.net/battle-cats/images/c/cc/Bg001.png/revision/latest/scale-to-width-down/770?cb=20160217191329",
+    "Bg006": "https://static.wikia.nocookie.net/battle-cats/images/c/ca/Bg006.png/revision/latest/scale-to-width-down/770?cb=20160217191746",
 }
 RAW = "https://raw.githubusercontent.com/battlecatsinfo/img/master"
 USER_AGENT = "Mozilla/5.0 (compatible; PlumeCoreBattleCatsAssetBuilder/1.0)"
@@ -47,8 +47,23 @@ def save_json(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-def data_url(data: bytes, mime: str = "image/png") -> str:
-    return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
+def image_mime(data: bytes) -> str:
+    if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        return "image/png"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"\\xff\\xd8\\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    raise RuntimeError(f"unsupported image format: {data[:16].hex()}")
+
+def image_extension(data: bytes) -> str:
+    return {"image/png":"png","image/webp":"webp","image/jpeg":"jpg","image/gif":"gif"}[image_mime(data)]
+
+def data_url(data: bytes, mime: str | None = None) -> str:
+    actual_mime = mime or image_mime(data)
+    return f"data:{actual_mime};base64," + base64.b64encode(data).decode("ascii")
 
 def common_object(object_id, name, node_type, x=0, y=0, width=40, height=40, **extra):
     result = {
@@ -107,16 +122,18 @@ def main() -> None:
 
     # Original Battle Cats stage background PNGs are included locally.
     background_data = {}
-    for filename, url in BACKGROUND_URLS.items():
-        image_bytes = download(url, expect_png=True)
+    for base_name, url in BACKGROUND_URLS.items():
+        image_bytes = download(url)
+        extension = image_extension(image_bytes)
+        filename = f"{base_name}.{extension}"
         (ASSET_ROOT / "backgrounds" / filename).write_bytes(image_bytes)
-        background_data[filename] = data_url(image_bytes)
+        background_data[base_name] = data_url(image_bytes)
 
     objects = []
     # Stage background. It is a world sprite; UI elements below are screen-space.
     objects.append(common_object(
         "stage-background", "貓戰原作背景 BG000", "shape_sprite",
-        0, 0, 2200, 340, srcData=background_data["Bg000.png"],
+        0, 0, 2200, 340, srcData=background_data["Bg000"],
         renderLayer=-1000, isGlobal=False
     ))
     objects.append(common_object(
@@ -241,7 +258,7 @@ def main() -> None:
 - 噴噴大冒險.json：可直接從 PlumeCore「開啟專案（JSON）」載入。
 - assets/battlecats/units：15 個貓咪角色、各自最多三個型態的動畫資料與 PNG 圖集。
 - assets/battlecats/enemies：噴噴老師及五種進化／特殊型態的動畫資料與 PNG 圖集。
-- assets/backgrounds：貓戰原作 BG000、BG001、BG006 背景 PNG。
+- assets/backgrounds：貓戰原作 BG000、BG001、BG006 背景圖（依來源 CDN 格式保存 PNG／WebP）。
 - JSON 同時內嵌目前角色動畫所需的圖集，載入時不必依賴 ZIP 資料夾路徑或即時網路。
 
 載入方式：
@@ -267,7 +284,7 @@ def main() -> None:
         "unitIds": UNIT_IDS,
         "unitForms": all_unit_forms,
         "enemyIds": ENEMY_IDS,
-        "backgrounds": list(BACKGROUND_URLS.keys()),
+        "backgrounds": [p.name for p in (ASSET_ROOT / "backgrounds").glob("*")],
         "embeddedInProject": sorted(embedded_assets.keys())
     })
 

@@ -4068,7 +4068,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           const lineHeight = fontSize * 1.25;
           lines.forEach((line, index) => ctx.fillText(line, sx, sy + index * lineHeight));
         } else if (obj.nodeType === 'shape_sprite') {
-          if (!obj._imgEl && obj.srcData) { obj._imgEl = new Image(); if (/^https?:\\/\\//i.test(obj.srcData)) obj._imgEl.crossOrigin = 'anonymous'; obj._imgEl.src = obj.srcData; }
+          if (!obj._imgEl && obj.srcData) { obj._imgEl = new Image(); if (/^https?:\/\//i.test(obj.srcData)) obj._imgEl.crossOrigin = 'anonymous'; obj._imgEl.src = obj.srcData; }
           if (obj._imgEl && obj._imgEl.complete && obj._imgEl.naturalWidth > 0) {
             ctx.drawImage(obj._imgEl,sx,sy,obj.width,obj.height);
           } else if (!isGameMode) {

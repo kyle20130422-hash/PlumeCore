@@ -75,7 +75,7 @@
       const moves = [];
       for (let j=0;j<moveCount;j++) {
         const fields = String(r.next() || '').trim().split(',').map(int);
-        moves.push({frame:fields[0]||0,change:fields[1]||0,easeType:fields[2]||0,easePower:fields[3]||0});
+        moves.push({frame:fields[0]||0,change:modificationType===2 && fields[1]<0?0:(fields[1]||0),easeType:fields[2]||0,easePower:fields[3]||0});
       }
       let offset = 0;
       if (moves.length && (moves[0].frame < 0 || loop !== 1)) offset -= moves[0].frame;
@@ -110,7 +110,7 @@
     }
     alter(type,value) {
       switch(type) {
-        case 0: this.parent=value<0?null:(value<this.all.length?this.all[Math.floor(value)]:this.all[0]); break;
+        case 0: this.parent=(value>=0&&value<this.all.length&&value!==this.index)?this.all[Math.floor(value)]:this.all[0]; break;
         case 1: this.id=Math.floor(value); break;
         case 2: this.img=Math.floor(value); break;
         case 3: this.zOrder=Math.floor(value*this.all.length+this.index); break;
@@ -182,8 +182,16 @@
     draw(ctx,atlas,cuts,base) {
       const opacity=this.opacityValue();
       if (this.img<0 || this.id<0 || opacity<0.10001 || !cuts[this.img]) return;
-      const cut=cuts[this.img];
+      let cut=cuts[this.img];
       if (!cut || cut[2]<=0 || cut[3]<=0) return;
+      if (this.extType===1 && cuts.length>6) {
+        const randomIndex=3+((this.index+Math.floor(this.img))%4);
+        cut=cuts[randomIndex] || cut;
+      }
+      const sourceX=Math.max(0,Math.min(cut[0],atlas.naturalWidth-1));
+      const sourceY=Math.max(0,Math.min(cut[1],atlas.naturalHeight-1));
+      const sourceW=Math.max(1,Math.min(cut[2],atlas.naturalWidth-sourceX));
+      const sourceH=Math.max(1,Math.min(cut[3],atlas.naturalHeight-sourceY));
       const original=ctx.globalCompositeOperation;
       const alpha=ctx.globalAlpha;
       ctx.save();
@@ -193,10 +201,21 @@
       this.transform(ctx,base);
       const size=this.getSize();
       const pivot=mul(mul(this.pivot,size),base);
-      const width=cut[2]*size.x*base.x;
-      const height=cut[3]*size.y*base.y;
+      const width=sourceW*size.x*base.x;
+      const height=sourceH*size.y*base.y;
+      const extendX=this.extType===1 ? 0 : Math.max(0,this.extendX/this.model.ints[0]);
+      const extendY=this.extType===1 ? 0 : Math.max(0,this.extendY/this.model.ints[0]);
+      const totalX=extendX>0?extendX:1;
+      const totalY=extendY>0?extendY:1;
       try {
-        ctx.drawImage(atlas,cut[0],cut[1],cut[2],cut[3],-pivot.x,-pivot.y,width,height);
+        for(let row=0;row<Math.ceil(totalY);row++) {
+          const fy=Math.min(1,totalY-row);
+          for(let col=0;col<Math.ceil(totalX);col++) {
+            const fx=Math.min(1,totalX-col);
+            ctx.drawImage(atlas,sourceX,sourceY,sourceW*fx,sourceH*fy,
+              -pivot.x+col*width,-pivot.y+row*height,width*fx,height*fy);
+          }
+        }
       } catch (_) {}
       ctx.restore();
       ctx.globalCompositeOperation=original;

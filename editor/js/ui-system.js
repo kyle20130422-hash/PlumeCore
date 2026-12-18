@@ -14,6 +14,7 @@
   let sliderPointer = null;
   let suppressSliderClick = null;
   const activeControlPointers = new Map();
+  const heartImageCache = new Map();
 
   const clamp = (value, min, max, fallback) => {
     const n = Number(value);
@@ -53,7 +54,7 @@
       ui_text: { x: 20, y: 20, width: 240, height: 60, text: '文字標籤', fontSize: 18, color: '#ffffff', wrapText: true, align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
       ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, embeddedCommands: '[]', zIndex: 20 },
       ui_timer: { x: 20, y: 105, width: 160, height: 30, label: '時間', mode: 'countdown', duration: 60, running: true, startOnPlay: true, fontSize: 18, color: '#ffffff', anchor: 'top-left', zIndex: 10 },
-      ui_health_bar: { x: 20, y: 145, width: 190, height: 22, label: 'HP', targetName: 'Player', value: 100, maxValue: 100, showText: true, fillColor: '#39c46a', backgroundColor: '#3b444b', borderColor: '#aab5bd', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
+      ui_health_bar: { x: 20, y: 145, width: 190, height: 22, label: 'HP', targetName: 'Player', value: 100, maxValue: 100, displayMode: 'bar', heartCount: 10, heartSize: 22, heartGap: 3, heartFullImage: '', heartEmptyImage: '', heartFullColor: '#ef476f', heartEmptyColor: '#303945', heartOutlineColor: '#8995a5', showText: true, fillColor: '#39c46a', backgroundColor: '#3b444b', borderColor: '#aab5bd', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
       ui_random_number: { x: 20, y: 180, width: 150, height: 30, label: '隨機', min: 1, max: 100, value: 0, rollOnStart: true, autoRoll: false, rollInterval: 1, fontSize: 18, color: '#ffd36a', anchor: 'top-left', zIndex: 10 },
       ui_progress_bar: { x: 20, y: 220, width: 190, height: 18, label: '', value: 35, maxValue: 100, showText: true, fillColor: '#42a5f5', backgroundColor: '#303942', borderColor: '#8b9aa5', borderWidth: 1, radius: 3, anchor: 'top-left', zIndex: 10 },
       ui_checkbox: { x: 20, y: 255, width: 190, height: 28, label: '勾選項目', checked: false, boxSize: 18, fontSize: 15, color: '#ffffff', accentColor: '#39a7e8', anchor: 'top-left', zIndex: 20, eventName: 'UICheckboxChanged' },
@@ -118,6 +119,86 @@
       if (life) return { value: clamp(life.currentHP, 0, 1e9, 0), max: Math.max(1, Number(life.maxHP) || 1) };
     }
     return { value: clamp(obj.value, 0, 1e9, 0), max: Math.max(1, Number(obj.maxValue) || 100) };
+  }
+
+  function getHeartImage(source) {
+    const key = String(source || '');
+    if (!key || typeof global.Image !== 'function') return null;
+    let entry = heartImageCache.get(key);
+    if (!entry) {
+      const image = new global.Image();
+      entry = { image, ready: false, failed: false };
+      image.onload = () => { entry.ready = true; global.renderScene?.(); };
+      image.onerror = () => { entry.failed = true; };
+      image.src = key;
+      heartImageCache.set(key, entry);
+    }
+    return entry.ready && !entry.failed ? entry.image : null;
+  }
+
+  function drawHeartShape(ctx, x, y, size, color, outline) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(0.5, 0.9);
+    ctx.bezierCurveTo(0.42, 0.82, 0.06, 0.59, 0.06, 0.29);
+    ctx.bezierCurveTo(0.06, 0.04, 0.38, 0.01, 0.5, 0.22);
+    ctx.bezierCurveTo(0.62, 0.01, 0.94, 0.04, 0.94, 0.29);
+    ctx.bezierCurveTo(0.94, 0.59, 0.58, 0.82, 0.5, 0.9);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (outline) { ctx.lineWidth = 0.045; ctx.strokeStyle = outline; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawHeartImage(ctx, source, x, y, size) {
+    const image = getHeartImage(source);
+    if (!image) return false;
+    const iw = Number(image.naturalWidth || image.width) || 1;
+    const ih = Number(image.naturalHeight || image.height) || 1;
+    const scale = Math.min(size / iw, size / ih);
+    const width = iw * scale, height = ih * scale;
+    try { ctx.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height); return true; }
+    catch (_) { return false; }
+  }
+
+  function drawHearts(ctx, obj, rect, stat) {
+    const x = rect.x, y = rect.y, w = rect.width, h = rect.height;
+    const count = clamp(Math.round(Number(obj.heartCount) || 10), 1, 30, 10);
+    const gap = clamp(obj.heartGap, 0, 24, 3);
+    const preferred = clamp(obj.heartSize, 4, 100, 22);
+    let layout = { rows: 1, columns: count, size: 0 };
+    for (let rows = 1; rows <= count; rows++) {
+      const columns = Math.ceil(count / rows);
+      const size = Math.min(preferred, (w - gap * (columns - 1)) / columns, (h - gap * (rows - 1)) / rows);
+      if (size > layout.size) layout = { rows, columns, size };
+    }
+    const size = Math.max(1, layout.size);
+    const gridWidth = layout.columns * size + Math.max(0, layout.columns - 1) * gap;
+    const gridHeight = layout.rows * size + Math.max(0, layout.rows - 1) * gap;
+    const startX = x + (w - gridWidth) / 2;
+    const startY = y + (h - gridHeight) / 2;
+    const hpPerHeart = Math.max(0.000001, stat.max / count);
+    for (let i = 0; i < count; i++) {
+      const col = i % layout.columns, row = Math.floor(i / layout.columns);
+      const hx = startX + col * (size + gap), hy = startY + row * (size + gap);
+      const fraction = clamp(stat.value / hpPerHeart - i, 0, 1, 0);
+      if (!drawHeartImage(ctx, obj.heartEmptyImage, hx, hy, size)) {
+        drawHeartShape(ctx, hx, hy, size, obj.heartEmptyColor || '#303945', obj.heartOutlineColor || '#8995a5');
+      }
+      if (fraction > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(hx, hy, size * fraction, size);
+        ctx.clip();
+        if (!drawHeartImage(ctx, obj.heartFullImage, hx, hy, size)) {
+          drawHeartShape(ctx, hx, hy, size, obj.heartFullColor || '#ef476f', obj.heartOutlineColor || '#ff9aaa');
+        }
+        ctx.restore();
+      }
+    }
   }
 
   function formatTime(seconds, mode) {
@@ -218,12 +299,16 @@
       ctx.fillStyle = obj.color || '#fff'; ctx.font = `${clamp(obj.fontSize, 7, 100, 18)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + h / 2, w);
     } else if (obj.nodeType === 'ui_health_bar' || obj.nodeType === 'ui_progress_bar') {
       const stat = obj.nodeType === 'ui_health_bar' ? healthValue(obj, objects) : { value: clamp(obj.value, 0, 1e9, 0), max: Math.max(1, Number(obj.maxValue) || 100) };
-      const ratio = clamp(stat.value / stat.max, 0, 1, 0);
-      roundRect(ctx, x, y, w, h, obj.radius); ctx.fillStyle = obj.backgroundColor || '#303942'; ctx.fill();
-      const inset = Math.max(1, Number(obj.borderWidth) || 1); const innerW = Math.max(0, (w - inset * 2) * ratio);
-      if (innerW > 0) { roundRect(ctx, x + inset, y + inset, innerW, Math.max(1, h - inset * 2), Math.max(0, Number(obj.radius) - 1)); ctx.fillStyle = obj.fillColor || '#39c46a'; ctx.fill(); }
-      if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#8b9aa5'; ctx.stroke(); }
-      if (obj.showText) { ctx.fillStyle = obj.textColor || '#fff'; ctx.font = `${Math.min(13, h * 0.65)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const prefix = obj.label ? `${obj.label} ` : ''; ctx.fillText(`${prefix}${Math.ceil(stat.value)}/${Math.ceil(stat.max)}`, x + w / 2, y + h / 2, w - 6); }
+      if (obj.nodeType === 'ui_health_bar' && obj.displayMode === 'hearts') {
+        drawHearts(ctx, obj, rect, stat);
+      } else {
+        const ratio = clamp(stat.value / stat.max, 0, 1, 0);
+        roundRect(ctx, x, y, w, h, obj.radius); ctx.fillStyle = obj.backgroundColor || '#303942'; ctx.fill();
+        const inset = Math.max(1, Number(obj.borderWidth) || 1); const innerW = Math.max(0, (w - inset * 2) * ratio);
+        if (innerW > 0) { roundRect(ctx, x + inset, y + inset, innerW, Math.max(1, h - inset * 2), Math.max(0, Number(obj.radius) - 1)); ctx.fillStyle = obj.fillColor || '#39c46a'; ctx.fill(); }
+        if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#8b9aa5'; ctx.stroke(); }
+        if (obj.showText) { ctx.fillStyle = obj.textColor || '#fff'; ctx.font = Math.min(13, h * 0.65) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const prefix = obj.label ? obj.label + ' ' : ''; ctx.fillText(prefix + Math.ceil(stat.value) + '/' + Math.ceil(stat.max), x + w / 2, y + h / 2, w - 6); }
+      }
     } else if (obj.nodeType === 'ui_random_number') {
       const value = obj._randomValue ?? obj.value ?? 0;
       ctx.fillStyle = obj.color || '#ffd36a'; ctx.font = `${clamp(obj.fontSize, 7, 100, 18)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(`${obj.label ? obj.label + ' ' : ''}${value}`, x, y + h / 2, w);
@@ -540,7 +625,7 @@
       ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','textarea'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['wrapText','自動換行','checkbox'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value','run_embedded_commands']],['embeddedCommands','內嵌指令（JSON 陣列）','textarea'],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_timer: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['mode','模式','select',['countdown','stopwatch']],['duration','秒數','number'],['running','執行中','checkbox'],['startOnPlay','開始遊戲時啟動','checkbox'],['eventName','結束事件','text'],['timeFormat','時間格式','select',['clock','seconds']],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
-      ui_health_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['targetName','目標物件名稱','text'],['value','手動數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','血條顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
+      ui_health_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['targetName','目標物件名稱','text'],['value','手動數值','number'],['maxValue','最大值','number'],['displayMode','顯示方式','select',['bar','hearts']],['heartCount','心心數量','number'],['heartSize','心心大小','number'],['heartGap','心心間距','number'],['heartFullImage','滿血心心圖片','image'],['heartEmptyImage','失去血量心心圖片','image'],['showText','顯示數值','checkbox'],['fillColor','血條顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
       ui_random_number: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['min','最小值','number'],['max','最大值','number'],['rollOnStart','開始時抽取','checkbox'],['autoRoll','自動重抽','checkbox'],['rollInterval','重抽間隔','number'],['fontSize','字體大小','number'],['color','顏色','color'],['visible','顯示','checkbox']],
       ui_progress_bar: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','標籤','text'],['value','目前數值','number'],['maxValue','最大值','number'],['showText','顯示數值','checkbox'],['fillColor','填充色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['visible','顯示','checkbox']],
       ui_checkbox: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['label','文字','text'],['checked','預設勾選','checkbox'],['boxSize','勾選框大小','number'],['fontSize','字體大小','number'],['color','文字顏色','color'],['accentColor','勾選顏色','color'],['eventName','事件名稱','text'],['visible','顯示','checkbox']],
@@ -553,6 +638,9 @@
 
   function fieldNumberRules(key) {
     if (['opacity','deadZone'].includes(key)) return { min:0, max:1, step:0.01 };
+    if (key === 'heartCount') return { min:1, max:30, step:1 };
+    if (key === 'heartSize') return { min:4, max:100, step:1 };
+    if (key === 'heartGap') return { min:0, max:24, step:1 };
     if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) return { min:1, max:10000, step:1 };
     if (['borderWidth','radius'].includes(key)) return { min:0, max:500, step:0.5 };
     if (['zIndex'].includes(key)) return { step:1 };
@@ -577,6 +665,42 @@
         const row = document.createElement('label'); row.className = `ui-inspector-field${type==='checkbox'?' checkbox':''}`;
         const caption = document.createElement('span'); caption.textContent = label;
         let input;
+        if (type === 'image') {
+          const wrap = document.createElement('div');
+          wrap.className = 'ui-image-field';
+          const preview = document.createElement('img');
+          preview.alt = label;
+          preview.hidden = !obj[key];
+          preview.style.cssText = 'display:block;max-width:112px;max-height:64px;object-fit:contain;margin:4px 0;border-radius:4px;';
+          if (obj[key]) preview.src = obj[key];
+          input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'image/png,image/jpeg,image/webp,image/gif';
+          input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) { global.alert?.('圖片格式請使用 PNG、JPG、WebP 或 GIF。'); input.value = ''; return; }
+            if (file.size > 2 * 1024 * 1024) { global.alert?.('每張心心圖片上限為 2 MB。'); input.value = ''; return; }
+            const Reader = global.FileReader;
+            if (typeof Reader !== 'function') { global.alert?.('目前瀏覽器無法讀取圖片檔。'); return; }
+            const reader = new Reader();
+            reader.onload = () => {
+              const data = String(reader.result || '');
+              if (!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(data)) { global.alert?.('圖片資料格式無效。'); return; }
+              obj[key] = data;
+              preview.src = data; preview.hidden = false;
+              global.markProjectDirty?.(); global.renderScene?.();
+            };
+            reader.onerror = () => global.alert?.('圖片讀取失敗，請重新選擇。');
+            reader.readAsDataURL(file);
+          });
+          const clear = document.createElement('button');
+          clear.type = 'button'; clear.textContent = '清除圖片';
+          clear.addEventListener('click', () => { obj[key] = ''; preview.removeAttribute('src'); preview.hidden = true; input.value = ''; global.markProjectDirty?.(); global.renderScene?.(); });
+          wrap.append(preview, input, clear);
+          row.append(caption, wrap); grid.appendChild(row);
+          continue;
+        }
         if (type === 'select') {
           input = document.createElement('select');
           (options || []).forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=({emit_event:'觸發事件',toggle_visibility:'切換顯示',show:'顯示目標',hide:'隱藏目標',roll_random:'重新抽取隨機數字',start_timer:'啟動計時器',stop_timer:'停止計時器',reset_timer:'重設計時器',set_value:'設定數值',increase_value:'增加數值',decrease_value:'減少數值',run_embedded_commands:'執行內嵌指令'})[value] || value; input.appendChild(option); });
@@ -598,6 +722,9 @@
             if (input.value.trim() === '') return;
             value = Number(input.value); if (!Number.isFinite(value)) return;
             if (key === 'opacity' || key === 'deadZone') value = clamp(value,0,1,1);
+            if (key === 'heartCount') value = clamp(Math.round(value),1,30,10);
+            if (key === 'heartSize') value = clamp(value,4,100,22);
+            if (key === 'heartGap') value = clamp(value,0,24,3);
             if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) value = Math.max(1,value);
             if (['borderWidth','radius'].includes(key)) value = Math.max(0,value);
           } else value = input.value;

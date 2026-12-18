@@ -1,0 +1,30 @@
+name: Build Battle Cats adventure project package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-battlecats-adventure-package.yml"
+      - "scripts/build-battlecats-adventure-package.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PlumeCore
+        uses: actions/checkout@v4
+
+      - name: Build offline-capable project and image bundle
+        run: python3 scripts/build-battlecats-adventure-package.py
+
+      - name: Upload downloadable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: plume-battlecats-adventure-project
+          path: dist/噴噴大冒險_素材與左上角UI_專案.zip
+          if-no-files-found: error
+          retention-days: 14

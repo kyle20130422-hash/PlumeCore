@@ -19,14 +19,112 @@
   ];
   let suggestionIndexes = { command: 0, low: 0 };
 
+  const SCRIPT_LANGUAGE_LABELS = Object.freeze({ javascript: 'JavaScript', csharp: 'C#', cpp: 'C++', python: 'Python' });
+  function getScriptEditingObject() {
+    const id = global.__plumeScriptEditingId ?? selectedId();
+    return typeof findObject === 'function' ? findObject(id) : null;
+  }
+  function setScriptLanguageStatus(message, isError = false) {
+    const status = document.getElementById('scriptLanguageStatus');
+    if (!status) return;
+    status.textContent = String(message || '');
+    status.classList.toggle('error', !!isError);
+  }
+  function updateScriptLanguageControls(obj = getScriptEditingObject()) {
+    if (!obj) return;
+    const language = global.PlumeScriptLanguage?.normalizeLanguage?.(obj.scriptLanguage || 'javascript') || 'javascript';
+    obj.scriptLanguage = language;
+    const current = document.getElementById('scriptLanguageCurrent');
+    const target = document.getElementById('scriptLanguageTarget');
+    if (current) current.textContent = SCRIPT_LANGUAGE_LABELS[language] || language;
+    if (target) target.value = language;
+    setScriptLanguageStatus('系統轉換可離線使用；AI 輔助會使用 PlumeCoreAI 目前設定的本機模型或 API。');
+  }
+  function createScriptLanguageBackup(obj, language) {
+    const hasContent = !!String(obj.scriptText || '').trim() || Object.values(obj.scriptLifecycle || {}).some(value => String(value || '').trim());
+    if (!hasContent) return;
+    const backups = Array.isArray(obj.scriptLanguageBackups) ? obj.scriptLanguageBackups : [];
+    backups.push({ language, scriptText: String(obj.scriptText || ''), scriptLifecycle: { ...(obj.scriptLifecycle || {}) }, savedAt: new Date().toISOString() });
+    obj.scriptLanguageBackups = backups.slice(-20);
+  }
+  function collectScriptLanguageConversion(obj, target) {
+    const converter = global.PlumeScriptLanguage;
+    if (!converter) throw new Error('系統轉換器尚未載入，請重新整理 PlumeCore。');
+    const sourceLanguage = converter.normalizeLanguage(obj.scriptLanguage || 'javascript');
+    const scriptText = converter.convert(obj.scriptText || '', sourceLanguage, target).code;
+    const scriptLifecycle = {};
+    for (const hook of ['onStart', 'onFixedUpdate', 'onStop']) {
+      const source = String(obj.scriptLifecycle?.[hook] || '');
+      scriptLifecycle[hook] = source ? converter.convert(source, sourceLanguage, target).code : '';
+    }
+    converter.toJavaScript(scriptText, target);
+    for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) converter.toJavaScript(scriptLifecycle[hook], target);
+    return { scriptText, scriptLifecycle };
+  }
+  function applyScriptLanguageConversion(obj, target, converted, method) {
+    const sourceLanguage = obj.scriptLanguage || 'javascript';
+    createScriptLanguageBackup(obj, sourceLanguage);
+    obj.scriptText = converted.scriptText;
+    obj.scriptLifecycle = converted.scriptLifecycle;
+    obj.scriptLanguage = target;
+    const editor = document.getElementById('scriptEditor');
+    if (editor) editor.value = obj.scriptText;
+    global.compileScript?.(obj);
+    global.markProjectDirty?.();
+    global.refreshHierarchy?.();
+    updateScriptLanguageControls(obj);
+    setScriptLanguageStatus(method + '轉換完成：' + SCRIPT_LANGUAGE_LABELS[sourceLanguage] + ' → ' + SCRIPT_LANGUAGE_LABELS[target] + '。原始碼已備份；執行時會轉成 PlumeCore JavaScript 執行格式。');
+    global.log?.('已將「' + obj.name + '」的腳本從 ' + SCRIPT_LANGUAGE_LABELS[sourceLanguage] + ' 轉換為 ' + SCRIPT_LANGUAGE_LABELS[target] + '，並保留原始碼備份。', 'sys');
+  }
+  function convertScriptLanguageSystem() {
+    const obj = getScriptEditingObject();
+    const target = document.getElementById('scriptLanguageTarget')?.value;
+    if (!obj || !target) return;
+    try {
+      const normalizedTarget = global.PlumeScriptLanguage.normalizeLanguage(target);
+      if (normalizedTarget === (obj.scriptLanguage || 'javascript')) { setScriptLanguageStatus('目前程式已是選取的語言，無須轉換。'); return; }
+      const converted = collectScriptLanguageConversion(obj, normalizedTarget);
+      applyScriptLanguageConversion(obj, normalizedTarget, converted, '系統');
+    } catch (error) {
+      setScriptLanguageStatus('系統轉換未完成：' + error.message + '。可改用 PlumeCoreAI 協助，或先保留原始程式碼。', true);
+      global.log?.('系統程式語言轉換未完成：' + error.message, 'error');
+    }
+  }
+  async function convertScriptLanguageAI() {
+    const obj = getScriptEditingObject();
+    const target = document.getElementById('scriptLanguageTarget')?.value;
+    const converter = global.PlumeScriptLanguage;
+    const ai = global.PlumeCoreAI;
+    if (!obj || !target) return;
+    if (!converter || typeof ai?.convertScriptLanguage !== 'function') { setScriptLanguageStatus('PlumeCoreAI 轉換介面尚未載入，請重新整理 PlumeCore。', true); return; }
+    const sourceLanguage = converter.normalizeLanguage(obj.scriptLanguage || 'javascript');
+    const normalizedTarget = converter.normalizeLanguage(target);
+    if (normalizedTarget === sourceLanguage) { setScriptLanguageStatus('目前程式已是選取的語言，無須轉換。'); return; }
+    setScriptLanguageStatus('PlumeCoreAI 正在分析目前節點程式碼…');
+    try {
+      const scriptText = String(obj.scriptText || '').trim() ? await ai.convertScriptLanguage(obj.scriptText, sourceLanguage, normalizedTarget) : '';
+      const scriptLifecycle = {};
+      for (const hook of ['onStart', 'onFixedUpdate', 'onStop']) {
+        const source = String(obj.scriptLifecycle?.[hook] || '');
+        scriptLifecycle[hook] = source ? await ai.convertScriptLanguage(source, sourceLanguage, normalizedTarget) : '';
+      }
+      converter.toJavaScript(scriptText, normalizedTarget);
+      for (const hook of Object.keys(scriptLifecycle)) if (scriptLifecycle[hook]) converter.toJavaScript(scriptLifecycle[hook], normalizedTarget);
+      applyScriptLanguageConversion(obj, normalizedTarget, { scriptText, scriptLifecycle }, 'AI');
+    } catch (error) {
+      setScriptLanguageStatus('AI 轉換未完成：' + error.message + '。原始程式碼沒有變更。', true);
+      global.log?.('PlumeCoreAI 程式語言轉換失敗：' + error.message, 'error');
+    }
+  }
   function openScriptEditor() {
-    const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
+    const obj = typeof findObject === 'function' ? findObject(selectedId()) : null;
     if (!obj) return;
     global.__plumeScriptEditingId = obj.id;
     const modal = document.getElementById('scriptModal');
     const editor = document.getElementById('scriptEditor');
     editor.value = obj.scriptText || '';
-    document.getElementById('scriptModalTitle').textContent = `節點程式碼 — ${obj.name}`;
+    document.getElementById('scriptModalTitle').textContent = '節點程式碼 — ' + obj.name;
+    updateScriptLanguageControls(obj);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     setTimeout(() => editor.focus(), 20);
@@ -191,6 +289,8 @@
   function handleCommandAutocomplete(event) { handleSuggestionKey(event, 'command'); }
   function handleLowCodeAutocomplete(event) { handleSuggestionKey(event, 'low'); }
   global.openScriptEditor = openScriptEditor;
+  global.convertScriptLanguageSystem = convertScriptLanguageSystem;
+  global.convertScriptLanguageAI = convertScriptLanguageAI;
   global.closeScriptEditor = closeScriptEditor;
   global.updateCommandText = updateCommandText;
   global.handleCommandAutocomplete = handleCommandAutocomplete;

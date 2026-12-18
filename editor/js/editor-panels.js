@@ -47,7 +47,7 @@
       const control = document.getElementById(id);
       if (control) control.disabled = !!busy;
     }
-    if (!busy) updateScriptLanguageControls();
+    if (!busy) { const obj = getScriptEditingObject(); const restore = document.getElementById('scriptLanguageRestoreButton'); if (restore) restore.disabled = !Array.isArray(obj?.scriptLanguageBackups) || obj.scriptLanguageBackups.length === 0; }
   }
   function createScriptLanguageBackup(obj, language) {
     const hasContent = !!String(obj.scriptText || '').trim() || Object.values(obj.scriptLifecycle || {}).some(value => String(value || '').trim());

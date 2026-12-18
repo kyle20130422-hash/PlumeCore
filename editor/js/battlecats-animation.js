@@ -182,16 +182,8 @@
     draw(ctx,atlas,cuts,base) {
       const opacity=this.opacityValue();
       if (this.img<0 || this.id<0 || opacity<0.10001 || !cuts[this.img]) return;
-      let cut=cuts[this.img];
+      const cut=cuts[this.img];
       if (!cut || cut[2]<=0 || cut[3]<=0) return;
-      if (this.extType===1 && cuts.length>6) {
-        const randomIndex=3+((this.index+Math.floor(this.img))%4);
-        cut=cuts[randomIndex] || cut;
-      }
-      const sourceX=Math.max(0,Math.min(cut[0],atlas.naturalWidth-1));
-      const sourceY=Math.max(0,Math.min(cut[1],atlas.naturalHeight-1));
-      const sourceW=Math.max(1,Math.min(cut[2],atlas.naturalWidth-sourceX));
-      const sourceH=Math.max(1,Math.min(cut[3],atlas.naturalHeight-sourceY));
       const original=ctx.globalCompositeOperation;
       const alpha=ctx.globalAlpha;
       ctx.save();
@@ -201,17 +193,26 @@
       this.transform(ctx,base);
       const size=this.getSize();
       const pivot=mul(mul(this.pivot,size),base);
-      const width=sourceW*size.x*base.x;
-      const height=sourceH*size.y*base.y;
-      const extendX=this.extType===1 ? 0 : Math.max(0,this.extendX/this.model.ints[0]);
-      const extendY=this.extType===1 ? 0 : Math.max(0,this.extendY/this.model.ints[0]);
-      const totalX=extendX>0?extendX:1;
-      const totalY=extendY>0?extendY:1;
+      const width=cut[2]*size.x*base.x;
+      const height=cut[3]*size.y*base.y;
+      const rawExtendX=Math.max(0,this.extendX/this.model.ints[0]);
+      const rawExtendY=Math.max(0,this.extendY/this.model.ints[0]);
+      const totalX=this.extType===1 ? Math.max(1,rawExtendX) : (rawExtendX>0?rawExtendX:1);
+      const totalY=this.extType===1 ? 1 : (rawExtendY>0?rawExtendY:1);
       try {
         for(let row=0;row<Math.ceil(totalY);row++) {
           const fy=Math.min(1,totalY-row);
           for(let col=0;col<Math.ceil(totalX);col++) {
             const fx=Math.min(1,totalX-col);
+            let sourceCut=cut;
+            if (this.extType===1) {
+              const variantIndex=col<Math.floor(totalX) ? 3+((this.index+col)%3) : 3;
+              sourceCut=cuts[variantIndex] || cut;
+            }
+            const sourceX=Math.max(0,Math.min(sourceCut[0],atlas.naturalWidth-1));
+            const sourceY=Math.max(0,Math.min(sourceCut[1],atlas.naturalHeight-1));
+            const sourceW=Math.max(1,Math.min(sourceCut[2],atlas.naturalWidth-sourceX));
+            const sourceH=Math.max(1,Math.min(sourceCut[3],atlas.naturalHeight-sourceY));
             ctx.drawImage(atlas,sourceX,sourceY,sourceW*fx,sourceH*fy,
               -pivot.x+col*width,-pivot.y+row*height,width*fx,height*fy);
           }
@@ -395,7 +396,7 @@
     const elapsed=Math.max(0,(now-state.startedAt)/1000);
     const frame=elapsed*30;
     const baseScale=Math.max(0.12,Math.min(state.baseWidth/115,state.baseHeight/150));
-    const direction=Number(obj._pcFacing)||Number(config.direction)||1;
+    const direction=Number(obj._pcFacing)||Number(obj._pcBunGame?.facing)||Number(obj._pcEnemyAnim?.facing)||Number(config.direction)||1;
     ctx.save();
     ctx.translate(x+state.baseWidth/2,y+state.baseHeight*0.44);
     ctx.scale(baseScale*(direction<0?-1:1),baseScale);

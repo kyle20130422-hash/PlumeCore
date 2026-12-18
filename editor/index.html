@@ -562,20 +562,6 @@
         <span id="scriptModalTitle">節點程式碼</span>
         <button id="scriptModalClose" onclick="closeScriptEditor()" title="關閉編輯器">×</button>
       </div>
-      <div id="scriptLanguageToolbar">
-        <span class="script-language-current">目前語言：<strong id="scriptLanguageCurrent">JavaScript</strong></span>
-        <label for="scriptLanguageTarget">轉換成</label>
-        <select id="scriptLanguageTarget">
-          <option value="javascript">JavaScript</option>
-          <option value="csharp">C#</option>
-          <option value="cpp">C++</option>
-          <option value="python">Python</option>
-        </select>
-        <button type="button" id="scriptLanguageSystemButton" onclick="convertScriptLanguageSystem()">系統轉換</button>
-        <button type="button" id="scriptLanguageAIButton" class="ai-convert" onclick="convertScriptLanguageAI()">AI 輔助轉換</button>
-        <button type="button" id="scriptLanguageRestoreButton" onclick="restoreScriptLanguageBackup()" disabled>還原上次</button>
-        <span id="scriptLanguageStatus" role="status" aria-live="polite">系統轉換可離線使用。</span>
-      </div>
       <textarea id="scriptEditor" spellcheck="false" oninput="updateScript()" placeholder="// 可用變數：self, dt, Input, canvas, log, gameObjects"></textarea>
     </div>
   </div>

@@ -571,8 +571,8 @@
           <option value="cpp">C++</option>
           <option value="python">Python</option>
         </select>
-        <button type="button" onclick="convertScriptLanguageSystem()">系統轉換</button>
-        <button type="button" class="ai-convert" onclick="convertScriptLanguageAI()">AI 輔助轉換</button>
+        <button type="button" id="scriptLanguageSystemButton" onclick="convertScriptLanguageSystem()">系統轉換</button>
+        <button type="button" id="scriptLanguageAIButton" class="ai-convert" onclick="convertScriptLanguageAI()">AI 輔助轉換</button>
         <button type="button" id="scriptLanguageRestoreButton" onclick="restoreScriptLanguageBackup()" disabled>還原上次</button>
         <span id="scriptLanguageStatus" role="status" aria-live="polite">系統轉換可離線使用。</span>
       </div>

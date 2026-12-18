@@ -1192,11 +1192,12 @@
     const messages = [
       {
         role: 'system',
-        content: '你是 PlumeCore 程式語言轉換器。只輸出目標語言程式碼，不要 Markdown 圍欄、解說或摘要。保留程式邏輯、變數與函式名稱、執行順序；不要新增外部依賴、類別、非必要架構或不存在的 PlumeCore API。腳本會在 PlumeCore 節點環境執行，可用名稱為 self、dt、Input、canvas、log、gameObjects、Physics。若無法保留行為，請明確回報無法轉換，不要猜測。'
+        content: '你是 PlumeCore 程式語言轉換器。只輸出目標語言程式碼，不要 Markdown 圍欄、解說或摘要。保留程式邏輯、變數與函式名稱、執行順序；不要新增外部依賴、類別、非必要架構或不存在的 PlumeCore API。腳本會在 PlumeCore 節點環境執行，可用名稱為 self、dt、Input、canvas、log、gameObjects、Physics。若無法保留行為，請以 PLUMECORE_CONVERSION_ERROR: 開頭明確回報，不要猜測。'
       },
       { role: 'user', content: '請將以下節點腳本從 ' + from + ' 轉換為 ' + to + '。只輸出程式碼。\n\n來源程式碼：\n' + sourceText }
     ];
     const answer = String(await requestCompletion(messages, true, config) || '').trim();
+    if (/^PLUMECORE_CONVERSION_ERROR:/i.test(answer)) throw new Error(answer.replace(/^PLUMECORE_CONVERSION_ERROR:\s*/i, ''));
     const fence = String.fromCharCode(96).repeat(3);
     const firstFence = answer.indexOf(fence);
     let code = answer;

@@ -337,6 +337,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
 
     function getProjectData() {
       const objects = gameObjects.filter(obj => !obj.__runtimeGenerated).map(obj => {
+        if (raw.battleCatsAnimation && window.PlumeBattleCatsAnimation) {
+          obj.battleCatsAnimation = window.PlumeBattleCatsAnimation.normalize(raw.battleCatsAnimation);
+          obj._pcBattleCatsAnimation = null;
+        }
         normalizeObjectDimensions(obj);
         const clean = {};
         for (const [key, value] of Object.entries(obj)) {
@@ -4043,7 +4047,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         if (obj.nodeType === 'rect' || obj.nodeType === 'shape_rect') {
           let drewAppearance = false;
           const app = getActiveAppearance(obj);
-          if (app && app.srcData) {
+          if (obj.battleCatsAnimation && window.PlumeBattleCatsAnimation) {
+            drewAppearance = window.PlumeBattleCatsAnimation.draw(ctx,obj,sx,sy,app?.appKey || '') || false;
+          }
+          if (!drewAppearance && app && app.srcData) {
             const media = getAppearanceMedia(app);
             if (media) {
               try {

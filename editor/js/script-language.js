@@ -80,7 +80,7 @@
     if(/^else\s*\{$/.test(t))return{text:'else',open:true,close:0};
     if((m=t.match(/^while\s*\((.*)\)\s*\{$/)))return{text:target==='python'?`while ${m[1]}`:`while (${m[1]})`,open:true,close:0};
     if((m=t.match(/^for\s*\(\s*(?:let|const|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.*?);\s*\1\s*<\s*(.*?);\s*\1\+\+\s*\)\s*\{$/))){if(target==='python')return{text:`for ${m[1]} in range(${m[2]}, ${m[3]})`,open:true,close:0};const ty=target==='csharp'?'var':'auto';return{text:`for (${ty} ${m[1]} = ${m[2]}; ${m[1]} < ${m[3]}; ${m[1]}++)`,open:true,close:0};}
-    if(target==='python' && t.startsWith('//'))return{text:'#'+t.slice(2).replace(/^ /,''),open:false,close:0};
+    if(target==='python' && t.startsWith('//'))return{text:'#'+t.slice(2),open:false,close:0};
     if(target==='python'){t=t.replace(/^(?:let|const|var)\s+/,'').replace(/\+\+/g,' += 1').replace(/--/g,' -= 1');t=replaceOutsideStrings(t,/&&|\|\||\btrue\b|\bfalse\b|\bnull\b|!/g,x=>({'&&':'and','||':'or',true:'True',false:'False',null:'None','!':'not '}[x]||x));return{text:t.replace(/;\s*$/,''),open:false,close:0};}
     if(target==='csharp')t=t.replace(/^(?:let|const|var)\s+/,'var ');else if(target==='cpp')t=t.replace(/^(?:let|const|var)\s+/,'auto ');if(!/[;{}]$/.test(t))t+=';';return{text:t,open:false,close:0};
   }

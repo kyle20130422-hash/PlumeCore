@@ -113,3 +113,5 @@ if (okay.length < 16) {
   console.error("Animation export incomplete:",okay.length,"of",chars.length*states.length,"state clips.");
 }
 if (okay.length === 0) throw new Error("No Battle Cats animation clips could be rendered.");
+
+// Workflow source marker: built from the PlumeCore Battle Cats asset pipeline.

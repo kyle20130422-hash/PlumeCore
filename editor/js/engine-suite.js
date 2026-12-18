@@ -1373,18 +1373,40 @@
     else if (state.ui.tab === 'world') root.innerHTML = renderWorldStreamingTab();
     else if (state.ui.tab === 'externalEditor') root.innerHTML = renderExternalEditorTab();
     else if (state.ui.tab === 'settings') root.innerHTML = renderSettingsTab();
-    if (state.ui.tab === 'settings') global.PlumeI18n?.mountSelector?.(root.querySelector('#pc-language-setting-mount'));
+    if (state.ui.tab === 'settings') {
+      global.PlumeI18n?.mountSelector?.(root.querySelector('#pc-language-setting-mount'));
+      global.updateScriptLanguageControls?.();
+    }
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
   }
 
   function renderSettingsTab() {
+    const selected = selectedObject();
+    const language = global.PlumeScriptLanguage?.normalizeLanguage?.(selected?.scriptLanguage || 'javascript') || 'javascript';
+    const languageOptions = [['javascript','JavaScript'],['csharp','C#'],['cpp','C++'],['python','Python']].map(([value,label]) => '<option value="' + value + '"' + (language === value ? ' selected' : '') + '>' + label + '</option>').join('');
+    const selectedName = selected ? escapeHtml(selected.name || '未命名節點') : '尚未選取節點';
     return '<h2>引擎工作室設定</h2>' +
-      '<p>調整 PlumeCore 工作室的介面語言。Hub 與工作室共用同一份語言偏好。</p>' +
-      '<div class="pc-field-grid"><div><label>語言</label><div id="pc-language-setting-mount" aria-label="語言選擇"></div></div></div>' +
-      '<div class="pc-note">語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。</div>';
+      '<p>調整工作室的介面語言，以及目前選取節點所使用的程式語言。</p>' +
+      '<div class="pc-field-grid"><div><label>介面語言</label><div id="pc-language-setting-mount" aria-label="介面語言選擇"></div></div></div>' +
+      '<div class="pc-note">介面語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。</div>' +
+      '<section id="pc-script-language-settings">' +
+        '<h3>節點程式語言</h3>' +
+        '<p>先在場景中選取要修改的節點，再選擇目標語言。系統轉換可離線使用；AI 輔助使用 PlumeCoreAI 目前設定的本機模型或 API。</p>' +
+        '<div class="pc-field-grid pc-script-language-grid">' +
+          '<div><label>目前選取節點</label><div class="pc-script-language-value" id="scriptLanguageNodeName">' + selectedName + '</div></div>' +
+          '<div><label>目前程式語言</label><div class="pc-script-language-value" id="scriptLanguageCurrent">' + (selected ? language : '—') + '</div></div>' +
+          '<label for="scriptLanguageTarget">轉換目標<select id="scriptLanguageTarget" ' + (!selected ? 'disabled' : '') + '>' + languageOptions + '</select></label>' +
+        '</div>' +
+        '<div class="pc-suite-row">' +
+          '<button class="pc-action primary" type="button" id="scriptLanguageSystemButton" onclick="convertScriptLanguageSystem()" ' + (!selected ? 'disabled' : '') + '>系統轉換（離線）</button>' +
+          '<button class="pc-action" type="button" id="scriptLanguageAIButton" onclick="convertScriptLanguageAI()" ' + (!selected ? 'disabled' : '') + '>AI 輔助轉換</button>' +
+          '<button class="pc-action" type="button" id="scriptLanguageRestoreButton" onclick="restoreScriptLanguageBackup()" disabled>還原上次</button>' +
+        '</div>' +
+        '<div class="pc-note" id="scriptLanguageStatus" role="status" aria-live="polite">' + (selected ? '轉換前會自動備份目前程式碼；每個節點最多保留最近五份備份。' : '請先選取場景中的節點，才能轉換該節點的程式語言。') + '</div>' +
+      '</section>' +
+      '<div class="pc-note">語言轉換目前支援 JavaScript、C#、C++、Python 的共通語法子集；尚未支援的語法會顯示錯誤，不會直接覆蓋原始碼。</div>';
   }
-
   function renderExternalEditorTab() {
     const bridge = global.PlumeExternalEditor;
     const settings = bridge?.getSettings?.() || { editor: 'vscode', workspacePath: '', relativeFile: '' };

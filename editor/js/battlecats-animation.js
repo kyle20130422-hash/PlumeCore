@@ -211,7 +211,8 @@
       if (!n) continue;
       const loop=animPart.loop, smax=animPart.last, first=animPart.first, loopLength=smax-first;
       const prot=rotate || loop===-1;
-      let f=prot ? ((frame+animPart.offset)%(loop===-1?smax:animation.max+1)) : frame+animPart.offset;
+      const modulus=loop===-1?smax:animation.max+1;
+      let f=prot ? (modulus===0?0:(frame+animPart.offset)%modulus) : frame+animPart.offset;
       if (loop>0 && loopLength!==0) {
         if (f>first+loop*loopLength) {
           parts[animPart.modelID]?.alter(animPart.modificationType,moves[n-1].change);
@@ -299,10 +300,11 @@
     if (raw.variants && typeof raw.variants==='object') {
       for (const [name,value] of Object.entries(raw.variants)) {
         if (!value || typeof value!=='object') continue;
-        variants[name]={type:value.type==='enemy'?'enemy':'unit',id:Math.max(0,Math.floor(Number(value.id)||0)),form:Math.max(0,Math.floor(Number(value.form)||0))};
+        variants[name]={type:value.type==='enemy'?'enemy':'unit',id:Math.max(0,Math.floor(Number(value.id)||0)),form:Math.max(0,Math.floor(Number(value.form)||0)),direction:Number(value.direction)<0?-1:1};
       }
     }
-    return {type,id,form,variants};
+    const direction=Number(raw.direction)<0?-1:1;
+    return {type,id,form,direction,variants};
   }
   function configForObject(obj) {
     const base=obj.battleCatsAnimation;
@@ -343,7 +345,12 @@
     const elapsed=Math.max(0,(performance.now()-state.startedAt)/1000);
     const frame=elapsed*30;
     const baseScale=Math.max(0.12,Math.min(obj.width/115,obj.height/150));
-    const direction=Number(obj._pcFacing)||1;
+    const previousMode=state.mode;
+    if (mode===1 && (previousMode===2 || previousMode===3) && state.form.animations[previousMode]) {
+      const previousDuration=state.form.animations[previousMode].max/30;
+      if ((performance.now()-state.startedAt)/1000 < previousDuration) mode=previousMode;
+    }
+    const direction=Number(obj._pcFacing)||Number(config.direction)||1;
     ctx.save();
     ctx.translate(x+obj.width/2,y+obj.height*0.44);
     ctx.scale(baseScale*(direction<0?-1:1),baseScale);

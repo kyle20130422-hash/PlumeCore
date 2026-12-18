@@ -8,3 +8,7 @@ The adapter requests character animation descriptors and atlases at runtime from
 - Cat units: `https://raw.githubusercontent.com/battlecatsinfo/img/master/u/<id>/a` and `c<form>.png`
 
 It maps PlumeCore appearance states to the original four Battle Cats animation modes: walk, idle, attack, and knockback. These artwork/data assets are not copied into this repository. Battle Cats, its character designs, and original game assets remain the property of PONOS Corporation. This integration is a fan project and is not affiliated with or endorsed by PONOS.
+
+## Original stage backgrounds
+
+The sample project uses three original Battle Cats stage-background files (BG000, BG001, BG006), loaded by URL as image sprites. The source index lists these files as Battle Cats background artwork: [source list](https://elijah-james.github.io/dddddddddddd/htdocs/Sources.html). The backgrounds are hosted by the Battle Cats community wiki image CDN, not embedded or rehosted by this project.

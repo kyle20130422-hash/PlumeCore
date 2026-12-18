@@ -172,14 +172,13 @@ def main() -> None:
     # Screen-space UI: the UI Canvas and every child use the top-left anchor.
     objects.append(common_object(
         "ui-root", "遊戲 UI 畫布", "ui_canvas",
-        0, 0, 520, 340, width=520, height=340,
+        0, 0, 520, 340,
         designWidth=520, designHeight=340, inputEnabled=True,
         visible=True, isGlobal=True, renderLayer=10000
     ))
     objects.append(common_object(
         "ui-status-panel", "左上角狀態面板", "ui_panel",
         14, 14, 240, 94, parentId="ui-root",
-        x=14, y=14, width=240, height=94,
         backgroundColor="#111a24", borderColor="#8ca6b5",
         borderWidth=2, radius=8, opacity=0.9,
         anchor="top-left", zIndex=0, isGlobal=True, renderLayer=10001
@@ -187,7 +186,6 @@ def main() -> None:
     objects.append(common_object(
         "ui-title", "遊戲標題", "ui_text",
         12, 8, 216, 22, parentId="ui-status-panel",
-        x=12, y=8, width=216, height=22,
         text="噴噴大冒險", fontSize=17, color="#ffffff",
         wrapText=False, align="left", anchor="top-left",
         opacity=1, zIndex=10, isGlobal=True, renderLayer=10002
@@ -195,7 +193,6 @@ def main() -> None:
     objects.append(common_object(
         "ui-player-name", "角色名稱", "ui_text",
         12, 32, 216, 20, parentId="ui-status-panel",
-        x=12, y=32, width=216, height=20,
         text="玩家：噴噴老師", fontSize=13, color="#e4edf3",
         wrapText=False, align="left", anchor="top-left",
         opacity=1, zIndex=11, isGlobal=True, renderLayer=10002
@@ -203,7 +200,6 @@ def main() -> None:
     objects.append(common_object(
         "ui-hp", "玩家血條", "ui_health_bar",
         12, 58, 216, 19, parentId="ui-status-panel",
-        x=12, y=58, width=216, height=19,
         label="HP", targetName="玩家：噴噴老師",
         value=1000, maxValue=1000, showText=True,
         fillColor="#d94c45", backgroundColor="#3a444b",
@@ -213,7 +209,6 @@ def main() -> None:
     objects.append(common_object(
         "ui-money", "金錢顯示", "ui_text",
         12, 78, 216, 18, parentId="ui-status-panel",
-        x=12, y=78, width=216, height=18,
         text="金錢：0", fontSize=13, color="#ffd36a",
         wrapText=False, align="left", anchor="top-left",
         opacity=1, zIndex=13, isGlobal=True, renderLayer=10002

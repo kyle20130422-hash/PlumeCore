@@ -439,7 +439,7 @@
         </div>
 
         <div class="prop-group" style="flex:none; display:flex;">
-          <label style="color:#81c784; font-weight:bold;">⚡ 節點 JavaScript</label>
+          <label style="color:#81c784; font-weight:bold;">⚡ 節點程式碼</label>
           <button id="scriptOpenBtn" onclick="openScriptEditor()">📜 開啟節點程式碼編輯器</button>
           <button id="detailOpenBtn" onclick="openDetailEditor()">✥ 細部編輯</button>
           <div class="hint">細部編輯可用方塊、圓形、三角形組合此物件外觀。</div>
@@ -573,6 +573,7 @@
         </select>
         <button type="button" onclick="convertScriptLanguageSystem()">系統轉換</button>
         <button type="button" class="ai-convert" onclick="convertScriptLanguageAI()">AI 輔助轉換</button>
+        <button type="button" id="scriptLanguageRestoreButton" onclick="restoreScriptLanguageBackup()" disabled>還原上次</button>
         <span id="scriptLanguageStatus" role="status" aria-live="polite">系統轉換可離線使用。</span>
       </div>
       <textarea id="scriptEditor" spellcheck="false" oninput="updateScript()" placeholder="// 可用變數：self, dt, Input, canvas, log, gameObjects"></textarea>

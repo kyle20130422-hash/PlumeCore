@@ -22,6 +22,6 @@ const panels=fs.readFileSync(__dirname+'/../js/editor-panels.js','utf8');assert.
 const suite=fs.readFileSync(__dirname+'/../js/engine-suite.js','utf8');assert.match(suite,/function renderSettingsTab/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/convertScriptLanguageSystem/);assert.match(suite,/convertScriptLanguageAI/);assert.match(suite,/restoreScriptLanguageBackup/);assert.match(suite,/updateScriptLanguageControls/);
 const editorHtml=fs.readFileSync(__dirname+'/..\/index.html','utf8');assert.doesNotMatch(editorHtml,/<div id="scriptLanguageToolbar">/);
 assert.match(panels,/restoreScriptLanguageBackup/);
-const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.match(html,/scriptLanguageTarget/);assert.match(html,/script-language\.js/);assert.match(html,/scriptLanguageRestoreButton/);
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.doesNotMatch(html,/scriptLanguageToolbar/);assert.match(html,/script-language\.js/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/scriptLanguageRestoreButton/);
 const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.79'/);
 console.log('PlumeCore script-language conversion tests passed.');

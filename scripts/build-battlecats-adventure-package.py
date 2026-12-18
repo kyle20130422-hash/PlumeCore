@@ -15,9 +15,9 @@ ASSET_ROOT = ROOT / "assets"
 UNIT_IDS = [0, 1, 2, 3, 4, 6, 8, 25, 24, 48, 46, 32, 71, 44, 448]
 ENEMY_IDS = [24, 49, 50, 406, 211, 714]
 BACKGROUND_URLS = {
-    "Bg000.png": "https://static.wikia.nocookie.net/battle-cats/images/1/14/Bg000.png/revision/latest?cb=20160217191222",
-    "Bg001.png": "https://static.wikia.nocookie.net/battle-cats/images/c/cc/Bg001.png/revision/latest?cb=20160217191329",
-    "Bg006.png": "https://static.wikia.nocookie.net/battle-cats/images/c/ca/Bg006.png/revision/latest?cb=20160217191746",
+    "Bg000.png": "https://static.wikia.nocookie.net/battle-cats/images/1/14/Bg000.png/revision/latest/scale-to-width-down/770?cb=20160217191222",
+    "Bg001.png": "https://static.wikia.nocookie.net/battle-cats/images/c/cc/Bg001.png/revision/latest/scale-to-width-down/770?cb=20160217191329",
+    "Bg006.png": "https://static.wikia.nocookie.net/battle-cats/images/c/ca/Bg006.png/revision/latest/scale-to-width-down/770?cb=20160217191746",
 }
 RAW = "https://raw.githubusercontent.com/battlecatsinfo/img/master"
 USER_AGENT = "Mozilla/5.0 (compatible; PlumeCoreBattleCatsAssetBuilder/1.0)"

@@ -62,6 +62,12 @@ pressed = false;
 sandbox.window.PlumeComponentSystem.prepareKeyClaims();
 if (sandbox.window.PlumeComponentSystem.isKeyClaimed('hero','K')) throw new Error('放開按鍵後仍保留按鍵所有權。');
 
+// 心心血量要在一般組件新增與舊專案讀取時有穩定預設，既有 bar 專案仍維持原貌。
+const healthDefaults = sandbox.window.PlumeComponentSystem.createDefaults('ui_health_bar');
+if (healthDefaults.displayMode !== 'bar' || healthDefaults.heartCount !== 10 || healthDefaults.heartFullImage !== '' || healthDefaults.heartEmptyImage !== '') throw new Error('UI Health defaults must preserve legacy bar mode and initialize configurable heart assets.');
+const importedHeartHealth = sandbox.window.PlumeComponentSystem.createDefaults('ui_health_bar', { displayMode: 'hearts', heartCount: 7, heartFullImage: 'data:image/png;base64,full', heartEmptyImage: 'data:image/png;base64,empty' });
+if (importedHeartHealth.displayMode !== 'hearts' || importedHeartHealth.heartCount !== 7 || !importedHeartHealth.heartFullImage || !importedHeartHealth.heartEmptyImage) throw new Error('Imported heart health settings and image data must survive component normalization.');
+
 // 檢查三套執行路徑都已接入按鍵優先權，匯入也會重新編譯節點腳本。
 const core = fs.readFileSync(path.join(__dirname,'..','js','core.js'),'utf8');
 const commands = fs.readFileSync(path.join(__dirname,'..','js','command-system.js'),'utf8');

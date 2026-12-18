@@ -203,6 +203,27 @@
     }
   }
 
+  function easePolynomial(moves,index,frame) {
+    let low=index,high=index;
+    for (let j=index-1;j>=0;j--) {
+      if (moves[j].easeType===3) low=j;
+      else break;
+    }
+    for (let j=index+1;j<moves.length;j++) {
+      high=j;
+      if (moves[j].easeType!==3) break;
+    }
+    let sum=0;
+    for (let j=low;j<=high;j++) {
+      let value=moves[j].change*4096;
+      for (let k=low;k<=high;k++) {
+        if (j!==k) value*=(frame-moves[k].frame)/(moves[j].frame-moves[k].frame);
+      }
+      sum+=value;
+    }
+    return Math.trunc(sum/4096);
+  }
+
   function updateAnimation(animation,frame,parts,rotate) {
     if (rotate) frame=frame%(animation.max+1);
     if (frame===0) parts.forEach(part=>part.setValue());
@@ -236,6 +257,10 @@
             else if (move.easeType===2) {
               if (move.easePower>=0) t=1-Math.sqrt(1-Math.pow(t,move.easePower));
               else t=Math.sqrt(1-Math.pow(1-t,-move.easePower));
+            } else if (move.easeType===3) {
+              part.alter(animPart.modificationType,easePolynomial(moves,i,realFrame));
+              handled=true;
+              break;
             } else if (move.easeType===4) {
               if (move.easePower>0) t=1-Math.cos(t*Math.PI/2);
               else if (move.easePower<0) t=Math.sin(t*Math.PI/2);
@@ -323,7 +348,7 @@
   function draw(ctx,obj,x,y,stateKey) {
     const config=configForObject(obj);
     if (!config) return false;
-    const mode=modeForKey(stateKey);
+    let mode=modeForKey(stateKey);
     const key=config.type+':'+config.id+':'+config.form;
     let state=obj._pcBattleCatsAnimation;
     if (!state || state.key!==key) {
@@ -339,17 +364,18 @@
       return false;
     }
     if (!state.form) return false;
-    if (state.mode!==mode) { state.mode=mode; state.startedAt=performance.now(); }
-    const anim=state.form.animations[mode] || state.form.animations[1] || state.form.animations[0];
-    if (!anim) return false;
-    const elapsed=Math.max(0,(performance.now()-state.startedAt)/1000);
-    const frame=elapsed*30;
-    const baseScale=Math.max(0.12,Math.min(obj.width/115,obj.height/150));
+    const now=performance.now();
     const previousMode=state.mode;
     if (mode===1 && (previousMode===2 || previousMode===3) && state.form.animations[previousMode]) {
       const previousDuration=state.form.animations[previousMode].max/30;
-      if ((performance.now()-state.startedAt)/1000 < previousDuration) mode=previousMode;
+      if ((now-state.startedAt)/1000 < previousDuration) mode=previousMode;
     }
+    if (state.mode!==mode) { state.mode=mode; state.startedAt=now; }
+    const anim=state.form.animations[mode] || state.form.animations[1] || state.form.animations[0];
+    if (!anim) return false;
+    const elapsed=Math.max(0,(now-state.startedAt)/1000);
+    const frame=elapsed*30;
+    const baseScale=Math.max(0.12,Math.min(obj.width/115,obj.height/150));
     const direction=Number(obj._pcFacing)||Number(config.direction)||1;
     ctx.save();
     ctx.translate(x+obj.width/2,y+obj.height*0.44);

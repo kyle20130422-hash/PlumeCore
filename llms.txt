@@ -1,12 +1,15 @@
 # PlumeCore
 
-> PlumeCore is a game-creation platform with one editor where each room independently selects a 2D or experimental 3D WebGL authoring mode, plus AI-assisted workflows, project management, and publishing tools.
+> PlumeCore is a 2D-focused game-creation platform with scene editing, reusable components, physics, rooms, UI, AI-assisted workflows, project management, and publishing tools. The existing experimental 3D WebGL workspace remains available but its development is paused.
+
+UI health display supports the original bar mode and a hearts mode with uploaded full/empty heart imagery, falling back to built-in heart artwork. Existing projects retain bar mode by default.
 
 UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), and Korean (ko). Common navigation and editor/Hub controls are localized; long-form guide and technical text without translation entries remains in its source language. Automatic mode infers a country from IP geolocation (cached locally for 24 hours), then falls back to device timezone and browser language. Manual language choice is stored locally and takes precedence.
 
 ## Canonical public pages
 
 - Homepage: https://kyle20130422-hash.github.io/PlumeCore/
+- Creator YouTube: https://www.youtube.com/@%E8%BF%B7%E5%B9%BB%E3%81%AE%E7%BD%90%E7%BD%90
 - Full user guide: https://kyle20130422-hash.github.io/PlumeCore/guide/
 - PlumeCore Hub: https://kyle20130422-hash.github.io/PlumeCore/hub/
 - PlumeCore editor (room-based 2D/3D): https://kyle20130422-hash.github.io/PlumeCore/editor/

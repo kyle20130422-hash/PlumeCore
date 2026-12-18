@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.6.16",
+  "version": "12.6.17",
   "window": {
-    "title": "PlumeCore v12.6.16｜房間式 2D／3D 編輯器",
+    "title": "PlumeCore v12.6.17｜2D 遊戲編輯器（3D 工作區暫停更新）",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

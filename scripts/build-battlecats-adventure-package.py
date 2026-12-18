@@ -238,7 +238,7 @@ def main() -> None:
     project = {
         "name": "噴噴大冒險｜原作素材版",
         "engineType": "2d",
-        "version": "12.6.16",
+        "version": "12.6.18",
         "activeRoomId": "room-1",
         "rooms": [],
         "battleCatsAssets": embedded_assets,

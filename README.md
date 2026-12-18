@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.16／3D 0.6.0 支援房間獨立保存 3D 場景、場景內三軸移動／旋轉／縮放操作器、吸附、材質、點光源與 OBJ 網格匯入。
+PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.18／3D 0.6.0 支援房間獨立保存 3D 場景、場景內三軸移動／旋轉／縮放操作器、吸附、材質、點光源與 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -8,7 +8,7 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore 12.6.16 房間式 2D／3D 編輯器。
+- `editor/index.html`：PlumeCore 12.6.18 房間式 2D／3D 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -19,6 +19,10 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 - Hub Web 1.4.36：首頁已改為完整產品入口，不再以 2D 單一定位介紹 PlumeCore；公開首頁加入 2D／3D 成熟度區分、功能索引與快速開始流程。
 - 新增 `guide/` 作為可搜尋的完整使用手冊，新增 `llms.txt` 作為 AI 可讀文字索引；Sitemap 收錄首頁、使用手冊與 Builder 指南。
 - Hub／互動編輯器維持 noindex，避免工作區頁面與產品說明頁競爭搜尋結果。GitHub Pages 專案站位於 github.io 子路徑，請透過 Search Console 提交 Sitemap；網域根目錄 robots.txt 不由本專案資料夾控制。
+
+## 多語言節點腳本（12.6.18）
+
+節點程式碼編輯器可選 JavaScript、C#、C++ 與 Python。系統轉換器離線處理基本共通語法子集（變數、函式、條件、迴圈及部分輸出），不支援的語法會回報行列位置；轉換結果需能轉回 PlumeCore JavaScript 執行格式並通過語法檢查才會套用。PlumeCoreAI 可使用開發者已設定的 Ollama 本機模型或 API 輔助轉換。每個節點保留最近五份原始程式碼備份並可還原。這是實驗性子集轉換，不等於完整 C#／C++／Python 編譯器或原生執行階段。
 
 ## 房間式 2D／3D 工作流程
 

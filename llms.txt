@@ -24,14 +24,14 @@ UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), 
 - Multiplayer server instructions: https://github.com/kyle20130422-hash/PlumeCore/blob/main/network-server/README.md
 - Windows server setup scripts: `network-server/安裝伺服器依賴.bat` and `network-server/啟動多人伺服器.bat`.
 
-## Multi-language node scripts (Engine 12.6.19)
+## Multi-language node scripts (Engine 12.6.18)
 
 - Node script editor labels scripts as JavaScript, C#, C++ or Python. The offline converter handles a restricted common syntax subset: variable declarations, functions, if/else, while, basic incrementing for-loops, and selected output forms.
 - Unsupported syntax returns a line/column error rather than silently removing code. Converted code is translated back to the engine's JavaScript runtime and syntax-checked before application.
 - PlumeCoreAI can assist through the developer's configured local Ollama model or API provider. AI conversion sends only the selected script (and separate lifecycle hook scripts) rather than the entire project.
 - The node stores its script language and up to five prior source backups; the editor has a restore action. This is not a full C#/C++/Python compiler or native runtime, and arbitrary language features are not guaranteed to preserve semantics.
 
-## Room-based 2D / 3D authoring (Engine 12.6.19)
+## Room-based 2D / 3D authoring (Engine 12.6.18)
 
 - Hub creates a standard PlumeCore project; projects no longer have a separate 2D/3D engine type selector.
 - Room Settings selects a room, assigns its authoring mode (2d or 3d), and can permanently delete it after an irreversible confirmation. The final remaining room cannot be deleted.
@@ -72,7 +72,7 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 
 - PlumeCore Web: 1.4.81.
 - PlumeCore Hub Web: 1.4.36.
-- PlumeCore Engine: 12.6.18. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
+- PlumeCore Engine: 12.6.19. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
 - PlumeCore3D: 0.6.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 

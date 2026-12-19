@@ -418,7 +418,7 @@
       const gameCanvas = liveCanvas;
       const gameMeta = JSON.stringify({
         name: projectName,
-        engineVersion: '12.6.19', threeDEngineVersion: '0.6.0',
+        engineVersion: '12.6.20', threeDEngineVersion: '0.6.0',
         target: windowsPackage ? 'windows' : 'web',
         viewport: {
           mode: windowsPackage ? 'expand' : 'fit',
@@ -507,7 +507,7 @@ ${embeddedScripts}
       const renderHeight = 1080;
       const projectLiteral = JSON.stringify(project).replace(/</g, '\\u003c');
       const gameMeta = JSON.stringify({
-        name: projectName, engineVersion: '12.6.19', threeDEngineVersion: '0.6.0', target: 'web',
+        name: projectName, engineVersion: '12.6.20', threeDEngineVersion: '0.6.0', target: 'web',
         viewport: { mode: 'expand', aspectRatio: '16:9', width: renderWidth, height: renderHeight, renderWidth, renderHeight, logicalWidth, logicalHeight, baseLogicalWidth: logicalWidth, baseLogicalHeight: logicalHeight }
       }).replace(/</g, '\\u003c');
       const projectBootstrap = 'window.__PC_BROWSER_GAME_DATA__=' + projectLiteral + ';\nwindow.__PC_BROWSER_GAME_META__=' + gameMeta + ';\n';

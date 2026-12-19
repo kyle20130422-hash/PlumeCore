@@ -1260,6 +1260,10 @@
       '#plume-engine-suite .pc-palette button.active{border-color:#fff;outline:2px solid #47c8d7}',
       '#plume-engine-suite .pc-note{padding:9px;border:1px solid #354953;background:#121e25;color:#89a0ab;font-size:9px;line-height:1.7}',
       '#plume-engine-suite #scriptLanguageStatus.error{color:#ff8a80;border-color:#74434a;background:#24191c}',
+      '#plume-engine-suite .pc-script-preview{margin:12px 0;border:1px solid #344953;background:#101920;color:#a9c1cb}',
+      '#plume-engine-suite .pc-script-preview summary{padding:9px;cursor:pointer;color:#c4dce5;font-size:10px}',
+      '#plume-engine-suite .pc-script-preview pre{max-height:360px;overflow:auto;margin:0;padding:12px;border-top:1px solid #344953;color:#b8d1dc;font:10px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}',
+
       '#plume-engine-suite #pc-script-language-settings button:disabled{opacity:.45;cursor:not-allowed}',
       '#plume-engine-suite #pc-script-language-settings select:disabled{opacity:.45;cursor:not-allowed}',
       '#plume-engine-suite .pc-network-status{margin:12px 0;padding:10px;border:1px solid #3d5964;background:#12212a;color:#b9dce7;font-size:10px;line-height:1.7;overflow-wrap:anywhere}',
@@ -1378,37 +1382,43 @@
     else if (state.ui.tab === 'settings') root.innerHTML = renderSettingsTab();
     if (state.ui.tab === 'settings') {
       global.PlumeI18n?.mountSelector?.(root.querySelector('#pc-language-setting-mount'));
-      global.updateScriptLanguageControls?.();
+      global.updateProjectScriptLanguageControls?.();
     }
     normalizeSettingsToUI();
     if (state.ui.tab === 'tilemap') drawTilemapEditor();
   }
 
   function renderSettingsTab() {
-    const selected = selectedObject();
-    const language = global.PlumeScriptLanguage?.normalizeLanguage?.(selected?.scriptLanguage || 'javascript') || 'javascript';
-    const languageOptions = [['javascript','JavaScript'],['csharp','C#'],['cpp','C++'],['python','Python']].map(([value,label]) => '<option value="' + value + '"' + (language === value ? ' selected' : '') + '>' + label + '</option>').join('');
-    const selectedName = selected ? escapeHtml(selected.name || '未命名節點') : '尚未選取節點';
+    const meta = global.PlumeProjectMeta || {};
+    const language = global.PlumeScriptLanguage?.normalizeLanguage?.(meta.scriptLanguage || 'javascript') || 'javascript';
+    const info = global.getProjectScriptLanguageInfo?.() || { language, mixed: false, codedNodes: 0, totalNodes: 0 };
+    const languageOptions = [['javascript','JavaScript'],['csharp','C#'],['cpp','C++'],['python','Python']]
+      .map(([value,label]) => '<option value="' + value + '"' + (language === value ? ' selected' : '') + '>' + label + '</option>').join('');
+    const currentLabel = info.mixed
+      ? '混合語言（舊專案）'
+      : ({ javascript: 'JavaScript', csharp: 'C#', cpp: 'C++', python: 'Python' }[info.language || language] || language);
     return '<h2>引擎工作室設定</h2>' +
-      '<p>調整工作室的介面語言，以及目前選取節點所使用的程式語言。</p>' +
+      '<p>調整工作室的介面語言與整個專案使用的程式語言。</p>' +
       '<div class="pc-field-grid"><div><label>介面語言</label><div id="pc-language-setting-mount" aria-label="介面語言選擇"></div></div></div>' +
       '<div class="pc-note">介面語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。</div>' +
       '<section id="pc-script-language-settings">' +
-        '<h3>節點程式語言</h3>' +
-        '<p>先在場景中選取要修改的節點，再選擇目標語言。系統轉換可離線使用；AI 輔助使用 PlumeCoreAI 目前設定的本機模型或 API。</p>' +
+        '<h3>專案程式語言</h3>' +
+        '<p>這是專案層級設定。變更時會一次轉換所有房間、全域物件與所有節點的主程式及生命週期腳本；之後新增的節點也會使用此語言。</p>' +
         '<div class="pc-field-grid pc-script-language-grid">' +
-          '<div><label>目前選取節點</label><div class="pc-script-language-value" id="scriptLanguageNodeName">' + selectedName + '</div></div>' +
-          '<div><label>目前程式語言</label><div class="pc-script-language-value" id="scriptLanguageCurrent">' + (selected ? language : '—') + '</div></div>' +
-          '<label for="scriptLanguageTarget">轉換目標<select id="scriptLanguageTarget" ' + (!selected ? 'disabled' : '') + '>' + languageOptions + '</select></label>' +
+          '<div><label>目前專案語言</label><div class="pc-script-language-value" id="scriptLanguageCurrent">' + currentLabel + '</div></div>' +
+          '<div><label>程式碼節點數</label><div class="pc-script-language-value" id="scriptLanguageNodeName">' + info.codedNodes + ' / ' + info.totalNodes + '</div></div>' +
+          '<label for="scriptLanguageTarget">目標程式語言<select id="scriptLanguageTarget" onchange="clearProjectScriptLanguagePreview()">' + languageOptions + '</select></label>' +
         '</div>' +
         '<div class="pc-suite-row">' +
-          '<button class="pc-action primary" type="button" id="scriptLanguageSystemButton" onclick="convertScriptLanguageSystem()" ' + (!selected ? 'disabled' : '') + '>系統轉換（離線）</button>' +
-          '<button class="pc-action" type="button" id="scriptLanguageAIButton" onclick="convertScriptLanguageAI()" ' + (!selected ? 'disabled' : '') + '>AI 輔助轉換</button>' +
-          '<button class="pc-action" type="button" id="scriptLanguageRestoreButton" onclick="restoreScriptLanguageBackup()" disabled>還原上次</button>' +
+          '<button class="pc-action" type="button" id="scriptLanguagePreviewButton" onclick="previewProjectScriptLanguageConversion()">系統轉換預檢</button>' +
+          '<button class="pc-action" type="button" id="scriptLanguageAIButton" onclick="convertProjectScriptLanguageAI()">AI 整批轉換預覽</button>' +
+          '<button class="pc-action primary" type="button" id="scriptLanguageSystemButton" onclick="applyProjectScriptLanguagePreview()" disabled>套用整批轉換</button>' +
+          '<button class="pc-action" type="button" id="scriptLanguageRestoreButton" onclick="restoreProjectScriptLanguageBackup()" disabled>還原上次整批轉換</button>' +
         '</div>' +
-        '<div class="pc-note" id="scriptLanguageStatus" role="status" aria-live="polite">' + (selected ? '轉換前會自動備份目前程式碼；每個節點最多保留最近五份備份。' : '請先選取場景中的節點，才能轉換該節點的程式語言。') + '</div>' +
+        '<div class="pc-note" id="scriptLanguageStatus" role="status" aria-live="polite">先執行預檢或 AI 預覽；所有程式碼驗證通過後才可套用。</div>' +
+        '<details class="pc-script-preview"><summary>檢視轉換後的程式碼預覽</summary><pre id="scriptLanguagePreviewDetails">尚未產生轉換預覽。</pre></details>' +
       '</section>' +
-      '<div class="pc-note">語言轉換目前支援 JavaScript、C#、C++、Python 的共通語法子集；尚未支援的語法會顯示錯誤，不會直接覆蓋原始碼。</div>';
+      '<div class="pc-note">系統轉換支援 JavaScript、C#、C++、Python 的 PlumeCore 共通語法子集，不是完整原生編譯器。轉換只改變程式碼語法，並以相同的 PlumeCore JavaScript 執行環境運作；不轉換 PlumeCore 指令、全域底層代碼或組件欄位。任何節點／生命週期腳本不支援或語法檢查失敗，整批都不會套用。每次整批轉換會建立專案級備份，最多保留五份。</div>';
   }
   function renderExternalEditorTab() {
     const bridge = global.PlumeExternalEditor;

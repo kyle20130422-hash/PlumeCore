@@ -25,6 +25,8 @@ const context = { window, CustomEvent, Math, Number, Object, String, Array, Set,
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(__dirname + '/../js/ui-system.js', 'utf8'), context, { filename: 'ui-system.js' });
 const UI = window.PlumeUISystem;
+const componentRegistrySource = fs.readFileSync(__dirname + '/../js/component-system.js', 'utf8');
+assert.match(componentRegistrySource, /ui_scroll_view: \{ label: 'UI 捲動區域'/, 'generic component registry must include the scroll view');
 assert.ok(UI.types.includes('ui_button') && UI.types.includes('ui_timer') && UI.types.includes('ui_health_bar') && UI.types.includes('ui_random_number'), 'required UI types must be registered');
 assert.ok(UI.types.includes('ui_checkbox') && UI.types.includes('ui_slider'), 'checkbox and slider UI types must be registered');
 assert.ok(UI.types.includes('ui_virtual_joystick') && UI.types.includes('ui_touch_button'), 'mobile joystick and touch button UI types must be registered');

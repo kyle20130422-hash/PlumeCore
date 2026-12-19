@@ -15,7 +15,7 @@
     'camera_follow','world_bounds','particle','appearance','light_point',
     'gravity_inversion','life','damage','projectile','skill','timer','random',
     'trigger_area','status_effect','state_machine','object_pool','room_portal','click_teleport','audio',
-    'ui_canvas','ui_panel','ui_text','ui_button','ui_timer','ui_health_bar',
+    'ui_canvas','ui_panel','ui_scroll_view','ui_text','ui_button','ui_timer','ui_health_bar',
     'ui_random_number','ui_progress_bar','ui_checkbox','ui_slider',
     'ui_virtual_joystick','ui_touch_button','key_trigger'
   ]);

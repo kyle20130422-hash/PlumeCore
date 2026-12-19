@@ -1,9 +1,9 @@
 {
   "name": "plumecore",
   "main": "index.html",
-  "version": "12.6.18",
+  "version": "12.6.19",
   "window": {
-    "title": "PlumeCore v12.6.18｜2D 遊戲編輯器（3D 工作區暫停更新）",
+    "title": "PlumeCore v12.6.19｜2D 遊戲編輯器（3D 工作區暫停更新）",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

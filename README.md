@@ -1,6 +1,6 @@
 # PlumeCore — 2D 與 3D 遊戲製作平台
 
-PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.18／3D 0.6.0 支援房間獨立保存 3D 場景、場景內三軸移動／旋轉／縮放操作器、吸附、材質、點光源與 OBJ 網格匯入。
+PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工具。每個專案可建立多個房間，並在房間設定中分別選擇 2D 或實驗性 3D WebGL 編輯模式。PlumeCore 12.6.20／3D 0.6.0 支援房間獨立保存 3D 場景、場景內三軸移動／旋轉／縮放操作器、吸附、材質、點光源與 OBJ 網格匯入。
 
 ## 公開入口與文件
 - `index.html`：PlumeCore 產品首頁，介紹 2D／3D 工作區與整體功能。
@@ -8,7 +8,7 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 - `guide/index.html`：完整使用手冊，含功能目錄、逐步操作、組件清單、AI 權限與技術限制。
 - `llms.txt`：供 AI 助手讀取的結構化產品參考與功能成熟度說明。
 - `hub/index.html`：PlumeCore Hub Web，專案管理、引擎入口、JSON 存放區、匯出中心與雲端同步。
-- `editor/index.html`：PlumeCore 12.6.18 房間式 2D／3D 編輯器。
+- `editor/index.html`：PlumeCore 12.6.20 房間式 2D／3D 編輯器。
 - `builder/index.html`：Windows Builder 下載與使用說明。
 - `editor/ENGINE_README.md`：2D 引擎材質、渲染與 Engine Suite 技術說明。
 - `builder/README.md`：Windows Builder 安裝、建置與安全限制。
@@ -20,10 +20,15 @@ PlumeCore 整合瀏覽器遊戲編輯器、AI 協作、專案管理與發佈工�
 - 新增 `guide/` 作為可搜尋的完整使用手冊，新增 `llms.txt` 作為 AI 可讀文字索引；Sitemap 收錄首頁、使用手冊與 Builder 指南。
 - Hub／互動編輯器維持 noindex，避免工作區頁面與產品說明頁競爭搜尋結果。GitHub Pages 專案站位於 github.io 子路徑，請透過 Search Console 提交 Sitemap；網域根目錄 robots.txt 不由本專案資料夾控制。
 
-## 多語言節點腳本（12.6.18）
+## 專案全域程式語言（12.6.20）
 
-節點程式碼編輯器可選 JavaScript、C#、C++ 與 Python。系統轉換器離線處理基本共通語法子集（變數、函式、條件、迴圈及部分輸出），不支援的語法會回報行列位置；轉換結果需能轉回 PlumeCore JavaScript 執行格式並通過語法檢查才會套用。PlumeCoreAI 可使用開發者已設定的 Ollama 本機模型或 API 輔助轉換。每個節點保留最近五份原始程式碼備份並可還原。這是實驗性子集轉換，不等於完整 C#／C++／Python 編譯器或原生執行階段。
+Engine Studio → 設定中的程式語言現在是**專案級設定**。JavaScript、C#、C++ 或 Python 的選擇會套用至全部房間、全域物件與所有節點；新節點也會繼承專案語言。變更時同時轉換主程式與 `onStart`、`onFixedUpdate`、`onStop` 生命週期腳本。PlumeCore 命令語言、全域底層代碼及組件欄位不會被轉換。
 
+系統轉換先執行整專案預檢，任何節點或生命週期腳本出現不支援語法／語法檢查錯誤，都會取消整批轉換。AI 轉換會先生成原始碼與轉換後程式碼的預覽，通過 PlumeCore JavaScript 語法驗證後，仍需使用者按下「套用整批轉換」。套用過程建立專案級腳本快照；編譯失敗會回復整批腳本，最多保留五份快照並可還原。
+
+這些語言是 PlumeCore 可攜語法子集的輸入形式，不是完整 C#／C++／Python 編譯器或原生執行階段。所有腳本最終仍轉成 PlumeCore JavaScript 執行環境。語法轉換不保證任意程式的語意完全等價，請以預覽、Play 測試與版本備份驗證遊戲行為。
+
+專案 JSON 保存專案語言、節點程式語言、生命週期腳本、備份及 `plumecore-portable-v1` Profile／API 版本；舊專案沒有全域語言欄位時會保留節點原本語言，混合語言專案可先檢查再統一。新範本可使用 `templates/template-manifest.schema.json` 描述最低引擎版本、腳本語言、可攜 Profile、API 版本與依賴；完整範本匯入會讀取其腳本語言中繼資料。未來局部節點匯入時只轉換匯入內容的流程尚未接入範本網站。
 ## 房間式 2D／3D 工作流程
 
 Hub 建立一般 PlumeCore 專案，不再要求整個專案先選 2D 或 3D。編輯器的「房間設定」可選擇房間、設定該房間使用 2D 或 3D 模式，並刪除房間。每個 3D 房間保存自己的 Mesh、組件與編輯相機；切換房間會自動切換工作區。刪除房間會永久移除該房間的 2D 物件與 3D 場景，最後一個房間不可刪除。

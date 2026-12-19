@@ -213,7 +213,7 @@
     const languageList = Array.from(languages);
     return {
       language: languageList.length === 1 ? languageList[0] : (meta.scriptLanguage || 'javascript'),
-      mixed: languageList.length > 1,
+      mixed: languageList.length > 1 || !!meta.scriptLanguageMixed,
       languages: languageList,
       codedNodes: coded.length,
       totalNodes: objects.length
@@ -246,7 +246,7 @@
     const ai = document.getElementById('scriptLanguageAIButton');
     if (current) {
       current.textContent = info.mixed
-        ? '混合：' + info.languages.map(projectScriptLanguageLabel).join('、')
+        ? (info.languages.length ? '混合：' + info.languages.map(projectScriptLanguageLabel).join('、') : '混合語言（舊專案）')
         : projectScriptLanguageLabel(info.language || meta.scriptLanguage || 'javascript');
     }
     if (nodeCount) nodeCount.textContent = info.codedNodes + ' / ' + info.totalNodes;
@@ -339,6 +339,9 @@
         entries.push({
           id: obj.id,
           name: String(obj.name || '未命名節點'),
+          sourceLanguage,
+          beforeScriptText: sourceFields.scriptText,
+          beforeScriptLifecycle: Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => [hook, sourceFields[hook]])),
           scriptText: convertedFields.scriptText || '',
           scriptLifecycle: Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => [hook, convertedFields[hook] || '']))
         });
@@ -396,10 +399,15 @@
     }
     const rows = [];
     for (const entry of preview.entries || []) {
-      rows.push('【' + entry.name + '】');
-      if (entry.scriptText) rows.push('主程式：\n' + entry.scriptText);
-      for (const hook of PROJECT_SCRIPT_HOOKS) {
-        if (entry.scriptLifecycle?.[hook]) rows.push(hook + '：\n' + entry.scriptLifecycle[hook]);
+      rows.push('【' + entry.name + '】 ' + projectScriptLanguageLabel(entry.sourceLanguage || 'javascript') + ' → ' + projectScriptLanguageLabel(preview.target));
+      const pairs = [['主程式', entry.beforeScriptText || '', entry.scriptText || ''],
+        ...PROJECT_SCRIPT_HOOKS.map(hook => [hook, entry.beforeScriptLifecycle?.[hook] || '', entry.scriptLifecycle?.[hook] || ''])];
+      for (const [label, before, after] of pairs) {
+        if (!String(before).trim() && !String(after).trim()) continue;
+        rows.push('--- ' + label + ' / 原始碼 ---');
+        rows.push(before || '（空白）');
+        rows.push('--- ' + label + ' / 轉換後 ---');
+        rows.push(after || '（空白）');
       }
       rows.push('');
     }
@@ -494,7 +502,12 @@
         const scriptText = await convertField(obj.scriptText);
         const scriptLifecycle = {};
         for (const hook of PROJECT_SCRIPT_HOOKS) scriptLifecycle[hook] = await convertField(obj.scriptLifecycle?.[hook]);
-        entries.push({ id: obj.id, name: String(obj.name || '未命名節點'), scriptText, scriptLifecycle });
+        entries.push({
+          id: obj.id, name: String(obj.name || '未命名節點'), sourceLanguage,
+          beforeScriptText: String(obj.scriptText || ''),
+          beforeScriptLifecycle: Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => [hook, String(obj.scriptLifecycle?.[hook] || '')])),
+          scriptText, scriptLifecycle
+        });
         if (String(obj.scriptText || '').trim() || PROJECT_SCRIPT_HOOKS.some(hook => String(obj.scriptLifecycle?.[hook] || '').trim())) sourceCounts.codedNodes++;
         setProjectScriptLanguageStatus('AI 正在產生整批轉換預覽：已處理 ' + (index + 1) + ' / ' + objects.length + ' 個節點；目前尚未修改專案。');
       }

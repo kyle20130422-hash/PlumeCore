@@ -618,8 +618,7 @@
       if (!record.interactive || !record.inputEnabled ||
           !['ui_virtual_joystick', 'ui_touch_button'].includes(record.nodeType)) return false;
       const point = toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
-      return point.x >= record.rect.x && point.x <= record.rect.x + record.rect.width &&
-        point.y >= record.rect.y && point.y <= record.rect.y + record.rect.height;
+      return pointInRecord(point, record);
     }) || null;
   }
 

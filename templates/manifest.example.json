@@ -4,7 +4,7 @@
   "name": "範例模板",
   "description": "PlumeCore 專案範本。",
   "engine": {
-    "id": "Plumecore",
+    "id": "PlumeCore",
     "minVersion": "12.6.20",
     "apiVersion": 1
   },

@@ -1,0 +1,23 @@
+{
+  "format": "PlumeCoreTemplate",
+  "formatVersion": 1,
+  "name": "範例模板",
+  "description": "PlumeCore 專案範本。",
+  "engine": {
+    "id": "Plumecore",
+    "minVersion": "12.6.20",
+    "apiVersion": 1
+  },
+  "scripting": {
+    "language": "javascript",
+    "profile": "plumecore-portable-v1",
+    "profileVersion": 1,
+    "apiVersion": 1
+  },
+  "projectFile": "project.json",
+  "dependencies": [],
+  "tags": [
+    "2D",
+    "範例"
+  ]
+}

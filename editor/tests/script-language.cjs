@@ -17,11 +17,58 @@ const csInput=['using System;','int speed = 5;','void update() {','  if (self.x 
 const cppOutput=ScriptLanguage.toJavaScript('#include <iostream>\nstd::cout << \'HP: \' << self.hp << std::endl;', 'cpp');assert.match(cppOutput,/log\('HP: ' \+ self\.hp\)/);
 assert.throws(()=>ScriptLanguage.toJavaScript('class Player:\n    pass','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
 assert.throws(()=>ScriptLanguage.convert('const fn = (x) => x + 1;','javascript','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
-const core=fs.readFileSync(__dirname+'/../js/core.js','utf8');assert.match(core,/PlumeScriptLanguage\.toJavaScript/);assert.match(core,/scriptLanguageBackups|scriptLanguage/);
-const panels=fs.readFileSync(__dirname+'/../js/editor-panels.js','utf8');assert.match(panels,/convertScriptLanguageSystem/);assert.match(panels,/convertScriptLanguageAI/);assert.match(panels,/new Function\('self'/);
-const suite=fs.readFileSync(__dirname+'/../js/engine-suite.js','utf8');assert.match(suite,/function renderSettingsTab/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/convertScriptLanguageSystem/);assert.match(suite,/convertScriptLanguageAI/);assert.match(suite,/restoreScriptLanguageBackup/);assert.match(suite,/updateScriptLanguageControls/);
-const editorHtml=fs.readFileSync(__dirname+'/..\/index.html','utf8');assert.doesNotMatch(editorHtml,/<div id="scriptLanguageToolbar">/);
-assert.match(panels,/restoreScriptLanguageBackup/);
-const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.doesNotMatch(html,/scriptLanguageToolbar/);assert.match(html,/script-language\.js/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/scriptLanguageRestoreButton/);
-const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.81'/);
+assert.deepEqual(ScriptLanguage.createProjectProfile('C#'), {
+  language:'csharp', profileId:'plumecore-portable-v1', profileVersion:1, apiVersion:1, minEngineVersion:'12.6.20'
+});
+assert.deepEqual(ScriptLanguage.createTemplateScripting('python'), {
+  language:'python', profile:'plumecore-portable-v1', profileVersion:1, apiVersion:1
+});
+assert.equal(ScriptLanguage.normalizeProjectProfile({ language:'cpp' },'javascript').language,'cpp');
+
+const core=fs.readFileSync(__dirname+'/../js/core.js','utf8');
+assert.match(core,/PlumeScriptLanguage\.toJavaScript/);
+assert.match(core,/scriptLanguageProfile/);
+assert.match(core,/scriptLanguage:\s*normalizeImportedScriptLanguage/);
+assert.match(core,/scriptLifecycle:\s*\{/);
+assert.match(core,/loaded\.forEach\(obj => compileScript\(obj\)\)/);
+assert.match(core,/scriptLanguageBackups/);
+
+const panels=fs.readFileSync(__dirname+'/../js/editor-panels.js','utf8');
+assert.match(panels,/projectScriptLanguageObjects/);
+assert.match(panels,/PROJECT_SCRIPT_HOOKS/);
+assert.match(panels,/collectProjectScriptLanguageConversion/);
+assert.match(panels,/previewProjectScriptLanguageConversion/);
+assert.match(panels,/convertProjectScriptLanguageAI/);
+assert.match(panels,/applyProjectScriptLanguagePreview/);
+assert.match(panels,/restoreProjectScriptLanguageBackup/);
+assert.match(panels,/projectScriptLanguageSignature/);
+assert.match(panels,/new Function\('self'/);
+assert.doesNotMatch(panels,/__unusedProjectScriptLanguageField/);
+
+const suite=fs.readFileSync(__dirname+'/../js/engine-suite.js','utf8');
+assert.match(suite,/function renderSettingsTab/);
+assert.match(suite,/scriptLanguageTarget/);
+assert.match(suite,/previewProjectScriptLanguageConversion/);
+assert.match(suite,/convertProjectScriptLanguageAI/);
+assert.match(suite,/applyProjectScriptLanguagePreview/);
+assert.match(suite,/restoreProjectScriptLanguageBackup/);
+assert.match(suite,/updateProjectScriptLanguageControls/);
+assert.doesNotMatch(suite,/目前選取節點/);
+
+const schema=JSON.parse(fs.readFileSync(__dirname+'/../../templates/template-manifest.schema.json','utf8'));
+assert.equal(schema.properties.format.const,'PlumeCoreTemplate');
+assert.deepEqual(schema.properties.scripting.properties.language.enum,['javascript','csharp','cpp','python']);
+assert.equal(schema.properties.scripting.properties.profile.const,'plumecore-portable-v1');
+const templateExample=JSON.parse(fs.readFileSync(__dirname+'/../../templates/manifest.example.json','utf8'));
+assert.equal(templateExample.scripting.language,'javascript');
+
+const editorHtml=fs.readFileSync(__dirname+'/..\/index.html','utf8');
+assert.doesNotMatch(editorHtml,/<div id="scriptLanguageToolbar">/);
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+assert.doesNotMatch(html,/scriptLanguageToolbar/);
+assert.match(html,/script-language\.js/);
+assert.match(suite,/scriptLanguageRestoreButton/);
+const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');
+assert.match(serviceWorker,/editor\/js\/script-language\.js/);
+assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.82'/);
 console.log('PlumeCore script-language conversion tests passed.');

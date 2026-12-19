@@ -382,7 +382,7 @@ PlumeSave.keys()</pre>
 <p>JavaScript、C#、C++、Python 是同一套 PlumeCore 腳本 API 的不同語法前端，不代表完整的 C#／C++／Python 原生編譯器或執行環境。所有程式最後仍轉換為 PlumeCore JavaScript 執行格式；支援的語法子集以外的語法可能無法轉換，也不保證任意程式碼的語意完全等價。請檢查預覽並執行 Play 測試。</p>
 <p>程式語言轉換不會改動 PlumeCore 命令語言、全域底層代碼、組件欄位或遊戲資產。專案 JSON 會保存專案語言、各節點語言、生命週期腳本、專案級備份，以及 <code>plumecore-portable-v1</code> 腳本 Profile 和 API 版本。載入舊專案時會沿用節點已保存的語言；舊版混合語言專案可在設定中統一。</p>
 <h3>範本相容性</h3>
-<p>範本 Manifest 以 <code>templates/template-manifest.schema.json</code> 描述最低引擎版本、引擎 API、腳本語言、腳本 Profile 與依賴；完整範本匯入可從 Manifest 取得原始腳本語言。將部分節點匯入既有專案並只轉換該批節點的工作流程，會在範本網站／局部匯入功能推出時再接入。</p></section>\n\n<section class="doc" id="plumecore-ai">
+<p>範本 Manifest 以 <code>templates/template-manifest.schema.json</code> 描述最低引擎版本、引擎 API、腳本語言、腳本 Profile 與依賴。專案載入器可接受內嵌的 <code>templateManifest.scripting.language</code>；獨立 Manifest／ZIP 範本封裝匯入與範本網站尚未接入。將部分節點匯入既有專案並只轉換該批節點的工作流程，也會在局部匯入功能推出時再實作。</p></section>\n\n<section class="doc" id="plumecore-ai">
 <h2>12. PlumeCoreAI：設定、權限與工具</h2>
 <p>PlumeCoreAI 是編輯器內的 AI 協作助手。可設定雲端模型或本機 Ollama，並在使用者授權後透過工具讀取目前場景與操作編輯器。</p>
 <h3>支援的連線類型</h3>

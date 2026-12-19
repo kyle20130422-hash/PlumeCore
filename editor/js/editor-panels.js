@@ -239,6 +239,7 @@
     const meta = global.PlumeProjectMeta || {};
     const info = getProjectScriptLanguageInfo();
     const current = document.getElementById('scriptLanguageCurrent');
+    const nodeCount = document.getElementById('scriptLanguageNodeName');
     const target = document.getElementById('scriptLanguageTarget');
     const apply = document.getElementById('scriptLanguageSystemButton');
     const restore = document.getElementById('scriptLanguageRestoreButton');
@@ -248,6 +249,7 @@
         ? '混合：' + info.languages.map(projectScriptLanguageLabel).join('、')
         : projectScriptLanguageLabel(info.language || meta.scriptLanguage || 'javascript');
     }
+    if (nodeCount) nodeCount.textContent = info.codedNodes + ' / ' + info.totalNodes;
     if (target && !target.value) target.value = meta.scriptLanguage || 'javascript';
     if (apply && !lastProjectScriptLanguagePreview) apply.disabled = true;
     if (restore) restore.disabled = !Array.isArray(meta.scriptLanguageBackups) || meta.scriptLanguageBackups.length === 0;

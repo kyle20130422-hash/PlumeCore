@@ -883,7 +883,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         lowLevelCode: data.lowLevelCode || '',
         scriptLanguage: defaultScriptLanguage,
         scriptLanguageMixed: !!data.scriptLanguageMixed || !!importedScriptLanguageMixed,
-        scriptLanguageProfile: window.PlumeScriptLanguage?.normalizeProjectProfile?.(data.scriptLanguageProfile, defaultScriptLanguage) || { language: defaultScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
+        scriptLanguageProfile: window.PlumeScriptLanguage?.normalizeProjectProfile?.({ ...(data.scriptLanguageProfile || {}), language: defaultScriptLanguage }, defaultScriptLanguage) || { language: defaultScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
         scriptLanguageBackups: Array.isArray(data.scriptLanguageBackups) ? data.scriptLanguageBackups.slice(-5) : []
       };
       if (typeof PlumeComponentSystem !== 'undefined') {

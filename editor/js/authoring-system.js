@@ -14,7 +14,7 @@
     wall_collider:'碰撞箱', char_collider:'角色碰撞箱', particle:'粒子系統', appearance:'外觀組件',
     world_bounds:'世界邊界', camera_follow:'攝影機跟隨', key_trigger:'按鍵組件', light_point:'2D 點光源',
     rigid_body:'2D 剛體', box_collider:'盒狀碰撞體', tilemap:'Tilemap 地圖',
-    ui_canvas:'UI 畫布',ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血量',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'
+    ui_canvas:'UI 畫布',ui_panel:'UI 面板',ui_scroll_view:'UI 捲動區域',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血量',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'
   };
 
   let detailTargetId = null;
@@ -53,6 +53,7 @@
     {type:'light_point', label:'2D 點光源', category:'光影', icon:'☀', description:'建立可調整顏色、範圍與強度的柔光光源'},
     {type:'ui_canvas', label:'UI 畫布', category:'UI 介面', icon:'▤', description:'建立獨立於攝影機與世界座標的遊戲介面畫布'},
     {type:'ui_panel', label:'UI 面板', category:'UI 介面', icon:'▱', description:'建立 HUD 面板與容器'},
+    {type:'ui_scroll_view', label:'UI 捲動區域', category:'UI 介面', icon:'↕', description:'內容超出可視範圍時自動顯示水平／垂直捲軸'},
     {type:'ui_text', label:'UI 文字', category:'UI 介面', icon:'T', description:'建立遊戲介面文字標籤'},
     {type:'ui_button', label:'UI 按鈕', category:'UI 介面', icon:'▣', description:'建立可點擊並觸發事件／動作的按鈕'},
     {type:'ui_timer', label:'UI 計時器', category:'UI 介面', icon:'◷', description:'建立倒數或正向計時器'},
@@ -144,9 +145,9 @@
       let parent = current;
       if (!parent || !global.PlumeUISystem?.isUIObject(parent)) {
         parent = getObjects().find(item => item.nodeType === 'ui_canvas');
-      } else if (!['ui_canvas','ui_panel'].includes(parent.nodeType)) {
+      } else if (!['ui_canvas','ui_panel','ui_scroll_view'].includes(parent.nodeType)) {
         parent = findObject(parent.parentId);
-        if (parent && parent.nodeType !== 'ui_panel' && parent.nodeType !== 'ui_canvas') parent = null;
+        if (parent && parent.nodeType !== 'ui_panel' && parent.nodeType !== 'ui_scroll_view' && parent.nodeType !== 'ui_canvas') parent = null;
       }
       if (!parent) {
         parent = global.createNewObject(null,'ui_canvas','UI 畫布',0,0,520,340,'#000000');

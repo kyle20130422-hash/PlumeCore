@@ -1252,8 +1252,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     });
 
     canvas.addEventListener('wheel', (e) => {
-      if (isGameMode) return;
-      if (isPlaying) return;
+      if (isPlaying || isGameMode) {
+        const visibleObjects = typeof RoomSystem !== 'undefined' ? RoomSystem.visibleObjects(gameObjects) : gameObjects;
+        if (window.PlumeUISystem?.handleWheel?.(e, canvas, visibleObjects)) {
+          e.preventDefault();
+          renderScene();
+        }
+        return;
+      }
       e.preventDefault();
       const factor = e.deltaY > 0 ? 0.9 : 1.1;
       applyCameraZoom(cameraZoom * factor, true);

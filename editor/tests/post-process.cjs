@@ -50,7 +50,7 @@ const authoring = fs.readFileSync('js/authoring-system.js','utf8');
 assert.ok(html.indexOf('id="postProcessCanvas"') < html.indexOf('id="uiCanvas"'), 'UI canvas must be layered above the post-process canvas');
 assert.ok(html.includes('class="post-process-source"'), 'raw camera canvas must be marked as the postprocess input');
 assert.ok(html.includes('id="openUieditorBtn"') && html.includes('openUIEditorForSelection()'), 'UI editor must have an always-visible toolbar entry');
-for (const type of ['ui_canvas','ui_panel','ui_text','ui_button','ui_timer','ui_health_bar','ui_random_number','ui_progress_bar','ui_checkbox','ui_slider']) {
+for (const type of ['ui_canvas','ui_panel','ui_scroll_view','ui_text','ui_button','ui_timer','ui_health_bar','ui_random_number','ui_progress_bar','ui_checkbox','ui_slider']) {
   assert.ok(authoring.includes(`type:'${type}'`), `Add Component must offer ${type}`);
 }
 assert.ok(core.includes('cameraSettings: { editorZoom: editorCameraZoom, gameZoom: gameCameraZoom }'), 'camera zoom must be serialized');

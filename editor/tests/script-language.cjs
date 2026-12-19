@@ -23,5 +23,5 @@ const suite=fs.readFileSync(__dirname+'/../js/engine-suite.js','utf8');assert.ma
 const editorHtml=fs.readFileSync(__dirname+'/..\/index.html','utf8');assert.doesNotMatch(editorHtml,/<div id="scriptLanguageToolbar">/);
 assert.match(panels,/restoreScriptLanguageBackup/);
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert.doesNotMatch(html,/scriptLanguageToolbar/);assert.match(html,/script-language\.js/);assert.match(suite,/scriptLanguageTarget/);assert.match(suite,/scriptLanguageRestoreButton/);
-const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.80'/);
+const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');assert.match(serviceWorker,/editor\/js\/script-language\.js/);assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.81'/);
 console.log('PlumeCore script-language conversion tests passed.');

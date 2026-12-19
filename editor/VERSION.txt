@@ -1,4 +1,5 @@
-PlumeCore 12.6.18 · Web 1.4.80 · PlumeCore3D 0.6.0
+PlumeCore 12.6.19 · Web 1.4.81 · PlumeCore3D 0.6.0
+PlumeCore Web 1.4.81／Engine 12.6.19：新增 UI 捲動區域元件，內容超出可視範圍時自動顯示水平或垂直捲軸，可設定單向／雙向、滑鼠滾輪、Shift+滾輪與觸控拖曳；支援拖曳捲軸滑塊及內容裁切，舊 UI 面板不受影響。
 PlumeCore Web 1.4.80／Engine 12.6.18：節點程式碼編輯器新增 JavaScript、C#、C++、Python 語言標示與轉換。系統轉換器離線處理共通語法子集，提供行列錯誤、轉換後 JavaScript 語法驗證及最近 5 份原始碼備份／還原；PlumeCoreAI 可使用開發者設定的 Ollama 本機模型或 API 輔助轉換。此版本為實驗性子集，不支援任意完整語言程式或各語言原生執行階段。
 PlumeCore Web 1.4.80／Engine 12.6.18：UI 血量元件新增長條／心心制切換。心心制沿用目標 Player 的 Life.currentHP／maxHP，預設 10 顆心心，可設定心數、大小與間距；支援自訂滿血與失血狀態圖片（PNG、JPG、WebP、GIF，每張上限 2 MB），未上傳時使用內建愛心圖形。既有 UI 血量元件保持長條預設，舊專案不需遷移。首頁新增創作者 YouTube 頻道連結。3D 工作區保留 0.6.0 現有功能並暫停開發。
 

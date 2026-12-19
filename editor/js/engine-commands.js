@@ -261,7 +261,7 @@
   register('editor.ui.open','開啟目前選取節點的 UI 細部編輯器。','editor',NO_FIELDS,[],(p,o)=>{
     if(isAI(o)) throw new Error('UI 編輯視窗僅限控制台操作。'); requireEditor(); requireFn(global.openUIEditorForSelection,'UI 編輯器')(); return {opened:true};
   },false);
-  register('editor.ui.add','新增遊戲 UI 元件。','editor',{type:{type:'string',enum:['ui_panel','ui_text','ui_button','ui_timer','ui_health_bar','ui_random_number','ui_progress_bar','ui_checkbox','ui_slider','ui_virtual_joystick','ui_touch_button']}},['type'],(p,o)=>{
+  register('editor.ui.add','新增遊戲 UI 元件。','editor',{type:{type:'string',enum:['ui_panel','ui_scroll_view','ui_text','ui_button','ui_timer','ui_health_bar','ui_random_number','ui_progress_bar','ui_checkbox','ui_slider','ui_virtual_joystick','ui_touch_button']}},['type'],(p,o)=>{
     if(isAI(o)) throw new Error('UI 元件新增僅限控制台操作。'); requireEditor(); requireFn(global.PlumeUISystem?.addEditorElement,'UI 元件新增')(p.type); return {added:true,type:p.type};
   },false);
   register('editor.effects.apply','套用後處理特效預設。','editor',{preset:{type:'string',enum:['none','crt','scanlines','line_gaps','monitor','sepia','glitch']}},['preset'],(p,o)=>{

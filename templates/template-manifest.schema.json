@@ -47,7 +47,7 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "const": "Plumecore"
+          "const": "PlumeCore"
         },
         "minVersion": {
           "type": "string",

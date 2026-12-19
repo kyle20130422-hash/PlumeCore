@@ -285,9 +285,9 @@
     }
     const meta = global.PlumeProjectMeta || (global.PlumeProjectMeta = {});
     meta.scriptLanguage = global.PlumeScriptLanguage.normalizeLanguage(snapshot.language || 'javascript');
-    meta.scriptLanguageMixed = !!snapshot.mixed;
     meta.scriptLanguageProfile = global.PlumeScriptLanguage.createProjectProfile(meta.scriptLanguage);
     for (const obj of projectScriptLanguageObjects()) global.compileScript?.(obj);
+    meta.scriptLanguageMixed = getProjectScriptLanguageInfo().mixed;
   }
   function validateProjectScriptLanguageCode(source, language) {
     const converter = global.PlumeScriptLanguage;
@@ -304,48 +304,47 @@
     let convertedBlocks = 0;
     const objects = projectScriptLanguageObjects();
     for (const obj of objects) {
-      const sourceLanguage = (() => {
-        try { return converter.normalizeLanguage(obj.scriptLanguage || global.PlumeProjectMeta?.scriptLanguage || 'javascript'); }
-        catch (error) { throw new Error('語言設定無效：' + error.message); }
-      })();
-      const scriptText = String(obj.scriptText || '');
-      const scriptLifecycle = {};
-      const fields = [['主程式', scriptText], ...PROJECT_SCRIPT_HOOKS.map(hook => [hook, String(obj.scriptLifecycle?.[hook] || '')])];
+      let sourceLanguage;
+      try {
+        sourceLanguage = converter.normalizeLanguage(obj.scriptLanguage || global.PlumeProjectMeta?.scriptLanguage || 'javascript');
+      } catch (error) {
+        errors.push({ node: String(obj.name || obj.id || '未命名節點'), field: '語言設定', message: error.message });
+        continue;
+      }
+      const sourceFields = {
+        scriptText: String(obj.scriptText || ''),
+        ...Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => [hook, String(obj.scriptLifecycle?.[hook] || '')]))
+      };
+      const convertedFields = {};
       let failed = false;
-      for (const [fieldName, source] of fields) {
+      for (const [fieldName, source] of Object.entries(sourceFields)) {
         if (source.trim()) {
           scriptBlocks++;
           if (sourceLanguage !== target) convertedBlocks++;
         }
         try {
-          const code = source.trim() ? converter.convert(source, sourceLanguage, target).code : '';
-          validateProjectScriptLanguageCode(code, target);
-          if (fieldName === '主程式') {
-            entries.push;
-            obj.__unusedProjectScriptLanguageField = undefined;
-          } else scriptLifecycle[fieldName] = code;
-          if (fieldName === '主程式') obj.__unusedProjectScriptLanguageField = undefined;
+          const converted = source.trim() ? converter.convert(source, sourceLanguage, target).code : '';
+          validateProjectScriptLanguageCode(converted, target);
+          convertedFields[fieldName] = converted;
         } catch (error) {
           failed = true;
-          errors.push({ node: String(obj.name || obj.id || '未命名節點'), field: fieldName, message: error.message });
+          const displayField = fieldName === 'scriptText' ? '主程式' : fieldName;
+          errors.push({ node: String(obj.name || obj.id || '未命名節點'), field: displayField, message: error.message });
         }
       }
       if (!failed) {
-        let convertedScript = '';
-        try { convertedScript = scriptText.trim() ? converter.convert(scriptText, sourceLanguage, target).code : ''; }
-        catch (error) { errors.push({ node: String(obj.name || obj.id || '未命名節點'), field: '主程式', message: error.message }); failed = true; }
-        if (!failed) entries.push({
-          id: obj.id, name: String(obj.name || '未命名節點'),
-          scriptText: convertedScript,
-          scriptLifecycle: Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => {
-            const source = String(obj.scriptLifecycle?.[hook] || '');
-            return [hook, source.trim() ? converter.convert(source, sourceLanguage, target).code : ''];
-          }))
+        entries.push({
+          id: obj.id,
+          name: String(obj.name || '未命名節點'),
+          scriptText: convertedFields.scriptText || '',
+          scriptLifecycle: Object.fromEntries(PROJECT_SCRIPT_HOOKS.map(hook => [hook, convertedFields[hook] || '']))
         });
       }
     }
-    return { entries, errors, scriptBlocks, convertedBlocks, totalNodes: objects.length, codedNodes: objects.filter(obj =>
-      String(obj.scriptText || '').trim() || PROJECT_SCRIPT_HOOKS.some(hook => String(obj.scriptLifecycle?.[hook] || '').trim())).length };
+    const codedNodes = objects.filter(obj =>
+      String(obj.scriptText || '').trim() ||
+      PROJECT_SCRIPT_HOOKS.some(hook => String(obj.scriptLifecycle?.[hook] || '').trim())).length;
+    return { entries, errors, scriptBlocks, convertedBlocks, totalNodes: objects.length, codedNodes };
   }
   function applyProjectScriptLanguageEntries(target, entries, method) {
     const meta = global.PlumeProjectMeta || (global.PlumeProjectMeta = {});
@@ -423,7 +422,7 @@
     if (!lastProjectScriptLanguagePreview || lastProjectScriptLanguagePreview.target !== normalizedTarget ||
         lastProjectScriptLanguagePreview.signature !== projectScriptLanguageSignature()) {
       previewProjectScriptLanguageConversion();
-      setProjectScriptLanguageStatus('程式碼在預檢後有變動，已重新檢查。請再次確認預檢結果後套用。');
+      if (lastProjectScriptLanguagePreview) setProjectScriptLanguageStatus('程式碼在預檢後有變動，已重新檢查。請確認更新後的結果，再按「套用整批轉換」。');
       return;
     }
     try {
@@ -472,6 +471,7 @@
       global.log?.('AI 全專案程式語言轉換失敗：' + error.message, 'error');
     } finally {
       setProjectScriptLanguageBusy(false);
+      updateProjectScriptLanguageControls();
     }
   }
   function setProjectScriptLanguageBusy(busy) {
@@ -505,8 +505,6 @@
       setProjectScriptLanguageStatus('備份還原失敗：' + error.message, true);
     }
   }
-  function setProjectScriptLanguageBusyPlaceholder() {}
-
   function openScriptEditor() {
     const obj = typeof findObject === 'function' ? findObject(selectedObjId) : null;
     if (!obj) return;

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kyle20130422-hash.github.io/PlumeCore/template-manifest.schema.json",
+  "title": "PlumeCore Template Manifest",
+  "description": "Template compatibility contract for the PlumeCore template library.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "engine",
+    "scripting",
+    "projectFile",
+    "dependencies"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "PlumeCoreTemplate"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "preview": {
+      "type": "string",
+      "description": "Relative preview image path inside the template package."
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "id",
+        "minVersion",
+        "apiVersion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "PlumeCore"
+        },
+        "minVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "apiVersion": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "scripting": {
+      "type": "object",
+      "required": [
+        "language",
+        "profile",
+        "profileVersion",
+        "apiVersion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "enum": [
+            "javascript",
+            "csharp",
+            "cpp",
+            "python"
+          ]
+        },
+        "profile": {
+          "const": "plumecore-portable-v1"
+        },
+        "profileVersion": {
+          "const": 1
+        },
+        "apiVersion": {
+          "const": 1
+        }
+      }
+    },
+    "projectFile": {
+      "type": "string",
+      "minLength": 1,
+      "default": "project.json"
+    },
+    "dependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -16,13 +16,13 @@ const HUB_PROJECT_NAME = String(HUB_URL_PARAMS.get('name') || '');
 const HUB_PROJECT_ENGINE_TYPE = String(HUB_URL_PARAMS.get('engine') || '').toLowerCase() === '3d' ? '3d' : '2d';
 const PROJECT_STORAGE_KEY = HUB_PROJECT_ID ? `PlumeCore.autosave.v11.${HUB_PROJECT_ID}` : 'PlumeCore.autosave.v11';
 const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
-    const ENGINE_VERSION = '12.6.19';
+    const ENGINE_VERSION = '12.6.20';
     const PROJECT_VERSION = 9; // 專案 JSON 格式維持 v9，採可選欄位向下相容。
     const EMBEDDED_GAME_MARKER = 'PLUMECORE_SINGLE_EXE_V1\n';
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
     let isGameMode = !!startupProjectData;
     let embeddedProjectData = null;
-    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '' };
+    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '', scriptLanguage: 'javascript', scriptLanguageMixed: false, scriptLanguageBackups: [] };
     if (HUB_PROJECT_ID) window.PlumeProjectMeta.engineType = HUB_PROJECT_ENGINE_TYPE;
     if (HUB_PROJECT_NAME && (!window.PlumeProjectMeta.name || window.PlumeProjectMeta.name === '我的 PlumeCore 專案')) window.PlumeProjectMeta.name = HUB_PROJECT_NAME;
 
@@ -352,8 +352,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       const savedRooms = typeof RoomSystem !== 'undefined' ? RoomSystem.serialize() : [];
       const activeRoom = typeof RoomSystem !== 'undefined' ? RoomSystem.getCurrentRoom() : null;
       const activeEngineType = activeRoom?.mode === '3d' ? '3d' : '2d';
+      const projectScriptLanguage = window.PlumeScriptLanguage?.normalizeLanguage?.(window.PlumeProjectMeta?.scriptLanguage || 'javascript') || 'javascript';
+      const contentLanguages = new Set(objects
+        .filter(obj => String(obj.scriptText || '').trim() || Object.values(obj.scriptLifecycle || {}).some(value => String(value || '').trim()))
+        .map(obj => window.PlumeScriptLanguage?.normalizeLanguage?.(obj.scriptLanguage || projectScriptLanguage) || projectScriptLanguage));
+      const scriptLanguageMixed = contentLanguages.size > 1 || !!window.PlumeProjectMeta?.scriptLanguageMixed;
       return {
         name: window.PlumeProjectMeta?.name || '我的 PlumeCore 專案',
+        scriptLanguage: projectScriptLanguage,
+        scriptLanguageMixed,
+        scriptLanguageProfile: window.PlumeScriptLanguage?.createProjectProfile?.(projectScriptLanguage, ENGINE_VERSION) || { language: projectScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
+        scriptLanguageBackups: Array.isArray(window.PlumeProjectMeta?.scriptLanguageBackups) ? window.PlumeProjectMeta.scriptLanguageBackups.slice(-5) : [],
         engineType: activeEngineType,
         version: PROJECT_VERSION,
         exportedAt: new Date().toISOString(),
@@ -698,6 +707,18 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function loadProject(data) {
       if (!data || typeof data !== 'object') { log('專案格式錯誤', 'error'); return; }
       if (!Array.isArray(data.objects)) { log('專案格式錯誤：缺少 objects 陣列', 'error'); return; }
+      const normalizeImportedScriptLanguage = value => {
+        try { return window.PlumeScriptLanguage?.normalizeLanguage?.(value || 'javascript') || String(value || 'javascript'); }
+        catch (_) { return 'javascript'; }
+      };
+      const declaredScriptLanguage = data.scriptLanguage || data.templateManifest?.scripting?.language || data.scriptLanguageProfile?.language || '';
+      const normalizedDeclaredScriptLanguage = declaredScriptLanguage ? normalizeImportedScriptLanguage(declaredScriptLanguage) : '';
+      const importedScriptLanguages = new Set(data.objects.filter(raw => raw && typeof raw === 'object' &&
+        (String(raw.scriptText || '').trim() || Object.values(raw.scriptLifecycle || {}).some(value => String(value || '').trim())))
+        .map(raw => normalizeImportedScriptLanguage(raw.scriptLanguage || normalizedDeclaredScriptLanguage || 'javascript')));
+      const defaultScriptLanguage = normalizedDeclaredScriptLanguage || (importedScriptLanguages.size === 1 ? importedScriptLanguages.values().next().value : 'javascript');
+      const importedScriptLanguageMixed = importedScriptLanguages.size > 1 ||
+        (normalizedDeclaredScriptLanguage && Array.from(importedScriptLanguages).some(language => language !== normalizedDeclaredScriptLanguage));
       window.PlumeBattleCatsAnimation?.setAssetManifest?.(data.battleCatsAssets || null);
 
       gameObjects.forEach(obj => {
@@ -730,6 +751,13 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
           cameraOffsetY: typeof raw.cameraOffsetY === 'number' ? raw.cameraOffsetY : 0,
           cameraZoomMultiplier: typeof raw.cameraZoomMultiplier === 'number' ? raw.cameraZoomMultiplier : 1,
           scriptText: typeof raw.scriptText === 'string' ? raw.scriptText : '',
+          scriptLanguage: normalizeImportedScriptLanguage(raw.scriptLanguage || defaultScriptLanguage),
+          scriptLifecycle: {
+            onStart: typeof raw.scriptLifecycle?.onStart === 'string' ? raw.scriptLifecycle.onStart : '',
+            onFixedUpdate: typeof raw.scriptLifecycle?.onFixedUpdate === 'string' ? raw.scriptLifecycle.onFixedUpdate : '',
+            onStop: typeof raw.scriptLifecycle?.onStop === 'string' ? raw.scriptLifecycle.onStop : ''
+          },
+          scriptLanguageBackups: Array.isArray(raw.scriptLanguageBackups) ? raw.scriptLanguageBackups.slice(-5) : [],
           commandText: typeof raw.commandText === 'string' ? raw.commandText : '',
           roomId: typeof raw.roomId === 'string' ? raw.roomId : null,
           isGlobal: !!raw.isGlobal,
@@ -813,6 +841,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       }
 
       gameObjects = loaded;
+      if (typeof compileScript === 'function') loaded.forEach(obj => compileScript(obj));
       window.PlumeEngineSuite?.load?.(data.engineSuite || {});
       window.PlumeNetwork?.load?.(data.networking || {});
       window.PlumeWorldStreaming?.load?.(data.worldStreaming || {});
@@ -846,7 +875,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         RoomSystem.syncSelector();
       }
       const restoredRoomMode = typeof RoomSystem !== 'undefined' && RoomSystem.getCurrentRoom()?.mode === '3d' ? '3d' : '2d';
-      window.PlumeProjectMeta = { name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案', engineType: restoredRoomMode, iconData: data.iconData || '', iconName: data.iconName || '', lowLevelCode: data.lowLevelCode || '' };
+      window.PlumeProjectMeta = {
+        name: HUB_PROJECT_NAME || data.name || '我的 PlumeCore 專案',
+        engineType: restoredRoomMode,
+        iconData: data.iconData || '',
+        iconName: data.iconName || '',
+        lowLevelCode: data.lowLevelCode || '',
+        scriptLanguage: defaultScriptLanguage,
+        scriptLanguageMixed: !!data.scriptLanguageMixed || !!importedScriptLanguageMixed,
+        scriptLanguageProfile: window.PlumeScriptLanguage?.normalizeProjectProfile?.({ ...(data.scriptLanguageProfile || {}), language: defaultScriptLanguage }, defaultScriptLanguage) || { language: defaultScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
+        scriptLanguageBackups: Array.isArray(data.scriptLanguageBackups) ? data.scriptLanguageBackups.slice(-5) : []
+      };
       if (typeof PlumeComponentSystem !== 'undefined') {
         // 匯入不同專案時必須完整替換 Action Map，不能殘留上一個專案的自訂按鍵。
         Object.keys(PlumeComponentSystem.actionMap).forEach(key => delete PlumeComponentSystem.actionMap[key]);
@@ -1642,7 +1681,9 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         vx: 0, vy: 0, isGrounded: false, _prevJumpPressed: false,
         locked: false, visible: true, clickTrigger: false,
         cameraOffsetX: 0, cameraOffsetY: 0, cameraZoomMultiplier: 1.0,
-        scriptText: '', commandText: '', scriptLifecycle: { onStart: '', onFixedUpdate: '', onStop: '' }, roomId: null, isGlobal: false, runtime: { onUpdate: null, lifecycle: {}, error: null },
+        scriptText: '', scriptLanguage: window.PlumeScriptLanguage?.normalizeLanguage?.(window.PlumeProjectMeta?.scriptLanguage || 'javascript') || 'javascript',
+        commandText: '', scriptLifecycle: { onStart: '', onFixedUpdate: '', onStop: '' }, scriptLanguageBackups: [],
+        roomId: null, isGlobal: false, runtime: { onUpdate: null, lifecycle: {}, error: null },
         _touchingWorld: false, _touchingWall: false, _touchingWallNames: new Set()
       };
       if (nodeType === 'wasd') Object.assign(obj, PlumeComponentSystem.createDefaults('wasd'));

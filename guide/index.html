@@ -373,7 +373,16 @@ PlumeSave.keys()</pre>
 <p>複雜邏輯也可放在節點 JavaScript 或全域底層代碼區。全域程式碼支援多行及巢狀區塊；命令驗證失敗時應先讀取錯誤訊息及解析器建議，不要任意推測語法。</p>
 </section>
 
-<section class="doc" id="script-languages"><h2>節點程式語言轉換（12.6.18）</h2><p>節點程式碼視窗可選 JavaScript、C#、C++ 或 Python。系統轉換器不使用 AI，能離線轉換目前明確支援的共通語法子集；遇到不支援的語法會指出行列位置。轉換後會先轉成 PlumeCore 現有的 JavaScript 執行格式並檢查語法，通過後才套用。這不是完整 C#、C++、Python 編譯器，也不保證任意程式都能無損轉換。</p><p>「AI 輔助轉換」使用 PlumeCoreAI 目前設定的本機 Ollama 或 API 模型。AI 只接收正在轉換的節點程式碼與生命週期腳本，不會把整個專案傳送作為轉換上下文。每個節點最多保留五份原始碼備份，可用「還原上次」切回先前版本。API Key 仍依 PlumeCoreAI 現有工作階段管理方式處理。</p></section>\n\n<section class="doc" id="plumecore-ai">
+<section class="doc" id="script-languages"><h2>專案全域程式語言（12.6.20）</h2>
+<p>在「引擎工作室 → 設定」選擇 JavaScript、C#、C++ 或 Python。這是整個專案的語言設定，會套用至所有房間、全域物件與所有節點；新建立的節點也會繼承目前語言。每個節點的主程式以及 <code>onStart</code>、<code>onFixedUpdate</code>、<code>onStop</code> 生命週期腳本會一起轉換。</p>
+<h3>轉換步驟</h3>
+<ol><li>選擇目標語言，按「系統轉換預檢」或「AI 整批轉換預覽」。</li><li>等待所有節點與生命週期程式碼完成轉換及 JavaScript 語法驗證。展開「檢視轉換後的程式碼預覽」，逐項比較原始碼與轉換結果。</li><li>預覽通過且確認結果後，按「套用整批轉換」。任何程式不支援、語法錯誤或轉換期間內容改變，都不會部分套用。</li><li>如需復原，按「還原上次整批轉換」。最多保留五份專案級程式碼快照。</li></ol>
+<p>系統轉換器離線執行，僅支援明確定義的 PlumeCore 共通語法子集。AI 預覽使用 PlumeCoreAI 目前設定的本機 Ollama 或 API 模型；AI 只會將逐段腳本作為轉換內容，不會將整份場景或專案資產一併傳送。</p>
+<h3>執行階段與限制</h3>
+<p>JavaScript、C#、C++、Python 是同一套 PlumeCore 腳本 API 的不同語法前端，不代表完整的 C#／C++／Python 原生編譯器或執行環境。所有程式最後仍轉換為 PlumeCore JavaScript 執行格式；支援的語法子集以外的語法可能無法轉換，也不保證任意程式碼的語意完全等價。請檢查預覽並執行 Play 測試。</p>
+<p>程式語言轉換不會改動 PlumeCore 命令語言、全域底層代碼、組件欄位或遊戲資產。專案 JSON 會保存專案語言、各節點語言、生命週期腳本、專案級備份，以及 <code>plumecore-portable-v1</code> 腳本 Profile 和 API 版本。載入舊專案時會沿用節點已保存的語言；舊版混合語言專案可在設定中統一。</p>
+<h3>範本相容性</h3>
+<p>範本 Manifest 以 <code>templates/template-manifest.schema.json</code> 描述最低引擎版本、引擎 API、腳本語言、腳本 Profile 與依賴；完整範本匯入可從 Manifest 取得原始腳本語言。將部分節點匯入既有專案並只轉換該批節點的工作流程，會在範本網站／局部匯入功能推出時再接入。</p></section>\n\n<section class="doc" id="plumecore-ai">
 <h2>12. PlumeCoreAI：設定、權限與工具</h2>
 <p>PlumeCoreAI 是編輯器內的 AI 協作助手。可設定雲端模型或本機 Ollama，並在使用者授權後透過工具讀取目前場景與操作編輯器。</p>
 <h3>支援的連線類型</h3>

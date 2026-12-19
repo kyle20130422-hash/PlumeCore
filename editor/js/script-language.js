@@ -90,5 +90,40 @@
     for(let i=0;i<lines.length;i++){const c=blockLine(lines[i],target,i+1);let t=c.text;if(c.close)t='}'.repeat(c.close)+(t?' '+t:'');if(t)out.push(t);if(c.open)out[out.length-1]+=' {';}return out.join('\n');
   }
   function convert(source,sourceLanguage,targetLanguage){const from=normalizeLanguage(sourceLanguage),to=normalizeLanguage(targetLanguage);if(from===to)return{code:String(source||''),sourceLanguage:from,targetLanguage:to,via:'identity'};const code=fromJavaScript(toJavaScript(source,from),to);return{code,sourceLanguage:from,targetLanguage:to,via:'system'};}
-  return Object.freeze({LANGUAGES,UnsupportedScriptSyntaxError,normalizeLanguage,toJavaScript,fromJavaScript,convert});
+  const PROFILE_ID = 'plumecore-portable-v1';
+  const PROFILE_VERSION = 1;
+  const SCRIPT_API_VERSION = 1;
+  function createProjectProfile(language='javascript', engineVersion='12.6.20') {
+    return {
+      language: normalizeLanguage(language),
+      profileId: PROFILE_ID,
+      profileVersion: PROFILE_VERSION,
+      apiVersion: SCRIPT_API_VERSION,
+      minEngineVersion: String(engineVersion || '12.6.20')
+    };
+  }
+  function normalizeProjectProfile(profile, fallbackLanguage='javascript') {
+    const source = profile && typeof profile === 'object' ? profile : {};
+    const language = normalizeLanguage(source.language || fallbackLanguage);
+    return {
+      language,
+      profileId: PROFILE_ID,
+      profileVersion: PROFILE_VERSION,
+      apiVersion: SCRIPT_API_VERSION,
+      minEngineVersion: String(source.minEngineVersion || '12.6.20')
+    };
+  }
+  function createTemplateScripting(language='javascript', engineVersion='12.6.20') {
+    const project = createProjectProfile(language, engineVersion);
+    return {
+      language: project.language,
+      profile: project.profileId,
+      profileVersion: project.profileVersion,
+      apiVersion: project.apiVersion
+    };
+  }
+  return Object.freeze({
+    LANGUAGES, UnsupportedScriptSyntaxError, normalizeLanguage, toJavaScript, fromJavaScript, convert,
+    PROFILE_ID, PROFILE_VERSION, SCRIPT_API_VERSION, createProjectProfile, normalizeProjectProfile, createTemplateScripting
+  });
 });

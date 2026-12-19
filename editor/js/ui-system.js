@@ -3,7 +3,7 @@
   'use strict';
 
   const TYPES = new Set([
-    'ui_canvas', 'ui_panel', 'ui_text', 'ui_button', 'ui_timer',
+    'ui_canvas', 'ui_panel', 'ui_scroll_view', 'ui_text', 'ui_button', 'ui_timer',
     'ui_health_bar', 'ui_random_number', 'ui_progress_bar', 'ui_checkbox', 'ui_slider',
     'ui_virtual_joystick', 'ui_touch_button'
   ]);
@@ -12,8 +12,10 @@
   let editorSelectedId = null;
   let editorDrag = null;
   let sliderPointer = null;
+  let scrollPointer = null;
   let suppressSliderClick = null;
   const activeControlPointers = new Map();
+  const scrollOffsets = new WeakMap();
   const heartImageCache = new Map();
 
   const clamp = (value, min, max, fallback) => {
@@ -51,6 +53,7 @@
     const defaults = {
       ui_canvas: { width: 520, height: 340, designWidth: 520, designHeight: 340, visible: true, inputEnabled: true, color: '#000000' },
       ui_panel: { x: 12, y: 12, width: 180, height: 100, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.92, anchor: 'top-left', zIndex: 0 },
+      ui_scroll_view: { x: 24, y: 24, width: 190, height: 140, backgroundColor: '#202a36', borderColor: '#63788a', borderWidth: 1, radius: 6, opacity: 0.96, anchor: 'top-left', scrollMode: 'both', contentWidth: 0, contentHeight: 0, scrollbarThickness: 9, scrollbarColor: '#a8c2d3', scrollbarTrackColor: '#2c3b46', zIndex: 1 },
       ui_text: { x: 20, y: 20, width: 240, height: 60, text: '文字標籤', fontSize: 18, color: '#ffffff', wrapText: true, align: 'left', anchor: 'top-left', opacity: 1, zIndex: 10 },
       ui_button: { x: 20, y: 60, width: 140, height: 38, text: '按鈕', fontSize: 15, backgroundColor: '#176b9d', hoverColor: '#2187bd', textColor: '#ffffff', borderColor: '#5aa6cf', borderWidth: 1, radius: 5, opacity: 1, anchor: 'top-left', enabled: true, action: 'emit_event', eventName: 'UIButtonClicked', targetName: '', actionValue: 1, embeddedCommands: '[]', zIndex: 20 },
       ui_timer: { x: 20, y: 105, width: 160, height: 30, label: '時間', mode: 'countdown', duration: 60, running: true, startOnPlay: true, fontSize: 18, color: '#ffffff', anchor: 'top-left', zIndex: 10 },
@@ -265,11 +268,89 @@
     }
   }
 
+  function getScrollOffset(obj) {
+    let offset = scrollOffsets.get(obj);
+    if (!offset) { offset = { x: 0, y: 0 }; scrollOffsets.set(obj, offset); }
+    return offset;
+  }
+
+  function computeScrollMetrics(obj, rect, children) {
+    const mode = ['vertical', 'horizontal', 'both'].includes(obj.scrollMode) ? obj.scrollMode : 'both';
+    const canScrollX = mode === 'horizontal' || mode === 'both';
+    const canScrollY = mode === 'vertical' || mode === 'both';
+    let contentWidth = Math.max(rect.width, clamp(obj.contentWidth, 0, 100000, 0));
+    let contentHeight = Math.max(rect.height, clamp(obj.contentHeight, 0, 100000, 0));
+    (children || []).forEach(child => {
+      contentWidth = Math.max(contentWidth, (Number(child.x) || 0) + clamp(child.width, 1, 10000, 100));
+      contentHeight = Math.max(contentHeight, (Number(child.y) || 0) + clamp(child.height, 1, 10000, 30));
+    });
+    const thickness = clamp(obj.scrollbarThickness, 4, 24, 9);
+    let showX = canScrollX && contentWidth > rect.width + 0.5;
+    let showY = canScrollY && contentHeight > rect.height + 0.5;
+    for (let i = 0; i < 3; i++) {
+      const availableWidth = Math.max(1, rect.width - (showY ? thickness : 0));
+      const availableHeight = Math.max(1, rect.height - (showX ? thickness : 0));
+      const nextX = canScrollX && contentWidth > availableWidth + 0.5;
+      const nextY = canScrollY && contentHeight > availableHeight + 0.5;
+      if (nextX === showX && nextY === showY) break;
+      showX = nextX; showY = nextY;
+    }
+    const viewWidth = Math.max(1, rect.width - (showY ? thickness : 0));
+    const viewHeight = Math.max(1, rect.height - (showX ? thickness : 0));
+    const maxScrollX = Math.max(0, contentWidth - viewWidth);
+    const maxScrollY = Math.max(0, contentHeight - viewHeight);
+    const offset = getScrollOffset(obj);
+    offset.x = clamp(offset.x, 0, maxScrollX, 0);
+    offset.y = clamp(offset.y, 0, maxScrollY, 0);
+    const horizontal = showX ? (() => {
+      const track = { x: rect.x, y: rect.y + viewHeight, width: viewWidth, height: thickness };
+      const thumbWidth = Math.min(track.width, Math.max(18, track.width * viewWidth / contentWidth));
+      const travel = Math.max(0, track.width - thumbWidth);
+      return {
+        track,
+        thumb: { x: track.x + (maxScrollX ? offset.x / maxScrollX * travel : 0), y: track.y, width: thumbWidth, height: track.height },
+        maxScroll: maxScrollX, trackStart: track.x, trackLength: track.width, thumbLength: thumbWidth
+      };
+    })() : null;
+    const vertical = showY ? (() => {
+      const track = { x: rect.x + viewWidth, y: rect.y, width: thickness, height: viewHeight };
+      const thumbHeight = Math.min(track.height, Math.max(18, track.height * viewHeight / contentHeight));
+      const travel = Math.max(0, track.height - thumbHeight);
+      return {
+        track,
+        thumb: { x: track.x, y: track.y + (maxScrollY ? offset.y / maxScrollY * travel : 0), width: track.width, height: thumbHeight },
+        maxScroll: maxScrollY, trackStart: track.y, trackLength: track.height, thumbLength: thumbHeight
+      };
+    })() : null;
+    return {
+      contentWidth, contentHeight, viewWidth, viewHeight, maxScrollX, maxScrollY,
+      canScrollX, canScrollY, horizontal, vertical, offsetX: offset.x, offsetY: offset.y,
+      viewportRect: { x: rect.x, y: rect.y, width: viewWidth, height: viewHeight }
+    };
+  }
+
+  function drawScrollbars(ctx, obj, metrics) {
+    if (!metrics || (!metrics.horizontal && !metrics.vertical)) return;
+    ctx.save();
+    ctx.globalAlpha *= clamp(obj.opacity, 0, 1, 1);
+    ctx.fillStyle = obj.scrollbarTrackColor || '#2c3b46';
+    for (const bar of [metrics.horizontal, metrics.vertical]) {
+      if (!bar) continue;
+      roundRect(ctx, bar.track.x, bar.track.y, bar.track.width, bar.track.height, bar.track.height / 2);
+      ctx.fill();
+      ctx.fillStyle = obj.scrollbarColor || '#a8c2d3';
+      roundRect(ctx, bar.thumb.x, bar.thumb.y, bar.thumb.width, bar.thumb.height, Math.min(bar.thumb.width, bar.thumb.height) / 2);
+      ctx.fill();
+      ctx.fillStyle = obj.scrollbarTrackColor || '#2c3b46';
+    }
+    ctx.restore();
+  }
+
   function drawElement(ctx, obj, rect, objects, editMode) {
     const alpha = clamp(obj.opacity, 0, 1, 1);
     ctx.save(); ctx.globalAlpha *= alpha;
     const { x, y, width: w, height: h } = rect;
-    if (obj.nodeType === 'ui_panel') {
+    if (obj.nodeType === 'ui_panel' || obj.nodeType === 'ui_scroll_view') {
       roundRect(ctx, x, y, w, h, obj.radius);
       ctx.fillStyle = obj.backgroundColor || '#202a36'; ctx.fill();
       if (Number(obj.borderWidth) > 0) { ctx.lineWidth = Number(obj.borderWidth); ctx.strokeStyle = obj.borderColor || '#63788a'; ctx.stroke(); }
@@ -369,28 +450,59 @@
       const viewport = computeViewport(canvas.width, canvas.height, designW, designH);
       ctx.save(); ctx.translate(viewport.offsetX, viewport.offsetY); ctx.scale(viewport.scale, viewport.scale);
       const baseRect = { x: 0, y: 0, width: designW, height: designH };
-      function visit(parent, parentRect) {
+      function visit(parent, parentRect, clipRects = []) {
         const list = childrenOf(objects, parent.id).sort((a,b) => (Number(a.zIndex)||0) - (Number(b.zIndex)||0));
         for (const obj of list) {
           const isTouchControl = obj.nodeType === 'ui_virtual_joystick' || obj.nodeType === 'ui_touch_button';
           if (isTouchControl && !options.editMode && obj.mobileOnly === true && obj.desktopPreview === false && options.mobileControls !== true && !isTouchDevice()) continue;
           const rect = resolveRect(obj, parentRect);
+          const scrollData = obj.nodeType === 'ui_scroll_view'
+            ? computeScrollMetrics(obj, rect, childrenOf(objects, obj.id))
+            : null;
           drawElement(ctx, obj, rect, objects, !!options.editMode);
           const record = {
             id: obj.id, nodeType: obj.nodeType, rect,
             screenRect: { x: viewport.offsetX + rect.x * viewport.scale, y: viewport.offsetY + rect.y * viewport.scale, width: rect.width * viewport.scale, height: rect.height * viewport.scale },
             rootId: root.id, designWidth: designW, designHeight: designH, viewport,
-            inputEnabled: root.inputEnabled !== false
+            inputEnabled: root.inputEnabled !== false,
+            clipRects: clipRects.map(item => ({ ...item }))
           };
-          if (['ui_button','ui_checkbox','ui_slider','ui_virtual_joystick','ui_touch_button'].includes(obj.nodeType)) record.interactive = true;
+          if (scrollData) record.scrollbars = scrollData;
+          if (['ui_button','ui_checkbox','ui_slider','ui_virtual_joystick','ui_touch_button','ui_scroll_view'].includes(obj.nodeType)) record.interactive = true;
           lastLayout.push(record);
-          if (obj.nodeType === 'ui_panel') visit(obj, rect);
+          if (obj.nodeType === 'ui_panel') {
+            visit(obj, rect, clipRects);
+          } else if (obj.nodeType === 'ui_scroll_view' && scrollData) {
+            const clip = scrollData.viewportRect;
+            ctx.save();
+            ctx.beginPath();
+            roundRect(ctx, clip.x, clip.y, clip.width, clip.height, Math.max(0, Number(obj.radius) || 0));
+            ctx.clip();
+            const contentRect = {
+              x: rect.x - scrollData.offsetX,
+              y: rect.y - scrollData.offsetY,
+              width: scrollData.contentWidth,
+              height: scrollData.contentHeight
+            };
+            visit(obj, contentRect, clipRects.concat([clip]));
+            ctx.restore();
+            drawScrollbars(ctx, obj, scrollData);
+          }
         }
       }
       if (options.editMode) drawElement(ctx, root, baseRect, objects, true);
       visit(root, baseRect);
       ctx.restore();
     }
+  }
+
+  function pointInRect(point, rect) {
+    return !!rect && point.x >= rect.x && point.x <= rect.x + rect.width &&
+      point.y >= rect.y && point.y <= rect.y + rect.height;
+  }
+  function pointInRecord(point, record) {
+    return pointInRect(point, record.rect) &&
+      !(record.clipRects || []).some(clip => !pointInRect(point, clip));
   }
 
   function applySliderValue(slider, px, rect) {
@@ -413,12 +525,12 @@
     const hit = [...lastLayout].reverse().find(item => {
       if (!item.interactive || !item.inputEnabled) return false;
       const point = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight));
-      return point.x >= item.rect.x && point.x <= item.rect.x + item.rect.width && point.y >= item.rect.y && point.y <= item.rect.y + item.rect.height;
+      return pointInRecord(point, item);
     });
     if (!hit) return false;
     const button = findById(objects, hit.id);
     if (!button || button.enabled === false) return true;
-    if (button.nodeType === 'ui_virtual_joystick' || button.nodeType === 'ui_touch_button') return true;
+    if (button.nodeType === 'ui_virtual_joystick' || button.nodeType === 'ui_touch_button' || button.nodeType === 'ui_scroll_view') return true;
     const localX = toDesignPoint(px, py, hit.viewport || computeViewport(canvas.width, canvas.height, hit.designWidth, hit.designHeight)).x;
     if (button.nodeType === 'ui_checkbox') {
       button.checked = !button.checked;
@@ -511,6 +623,101 @@
     }) || null;
   }
 
+  function findScrollBarHit(event, canvas) {
+    if (!event || !canvas) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    for (const record of [...lastLayout].reverse()) {
+      if (record.nodeType !== 'ui_scroll_view' || !record.inputEnabled) continue;
+      const point = toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
+      if ((record.clipRects || []).some(clip => !pointInRect(point, clip))) continue;
+      for (const axis of ['vertical', 'horizontal']) {
+        const bar = record.scrollbars?.[axis];
+        if (bar && pointInRect(point, bar.track)) return { record, point, axis, bar };
+      }
+    }
+    return null;
+  }
+
+  function findTouchScrollView(event, canvas) {
+    if (!event || !canvas) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    const interactiveChild = [...lastLayout].reverse().find(record => {
+      if (!record.interactive || record.nodeType === 'ui_scroll_view' || !record.inputEnabled) return false;
+      const point = toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
+      return pointInRecord(point, record);
+    });
+    if (interactiveChild) return null;
+    for (const record of [...lastLayout].reverse()) {
+      if (record.nodeType !== 'ui_scroll_view' || !record.inputEnabled || !record.scrollbars) continue;
+      const point = toDesignPoint(px, py, record.viewport || computeViewport(canvas.width, canvas.height, record.designWidth, record.designHeight));
+      if (!pointInRecord(point, record) || !pointInRect(point, record.scrollbars.viewportRect)) continue;
+      if (record.scrollbars.maxScrollX > 0 || record.scrollbars.maxScrollY > 0) return { record, point };
+    }
+    return null;
+  }
+
+  function updateScrollPointer(event, canvas) {
+    if (!scrollPointer || !event || !canvas) return false;
+    const point = eventDesignPoint(event, canvas, scrollPointer.record);
+    const offset = getScrollOffset(scrollPointer.object);
+    if (scrollPointer.mode === 'content') {
+      const dx = point.x - scrollPointer.startX;
+      const dy = point.y - scrollPointer.startY;
+      offset.x = clamp(scrollPointer.offsetX - (scrollPointer.canScrollX ? dx : 0), 0, scrollPointer.maxScrollX, 0);
+      offset.y = clamp(scrollPointer.offsetY - (scrollPointer.canScrollY ? dy : 0), 0, scrollPointer.maxScrollY, 0);
+      return true;
+    }
+    const coordinate = scrollPointer.axis === 'vertical' ? point.y : point.x;
+    const travel = Math.max(1, scrollPointer.trackLength - scrollPointer.thumbLength);
+    const position = clamp(coordinate - scrollPointer.trackStart - scrollPointer.grabOffset, 0, travel, 0);
+    const value = travel > 0 ? position / travel * scrollPointer.maxScroll : 0;
+    if (scrollPointer.axis === 'vertical') offset.y = value;
+    else offset.x = value;
+    return true;
+  }
+
+  function beginScrollPointer(event, canvas, objects) {
+    const hit = findScrollBarHit(event, canvas);
+    if (hit) {
+      const object = findById(objects || [], hit.record.id);
+      if (!object) return false;
+      const position = hit.axis === 'vertical' ? hit.point.y : hit.point.x;
+      const thumbStart = hit.axis === 'vertical' ? hit.bar.thumb.y : hit.bar.thumb.x;
+      const onThumb = position >= thumbStart && position <= thumbStart + hit.bar.thumbLength;
+      scrollPointer = {
+        id: pointerKey(event), object, mode: 'bar', axis: hit.axis,
+        record: hit.record, maxScroll: hit.bar.maxScroll,
+        trackStart: hit.bar.trackStart, trackLength: hit.bar.trackLength,
+        thumbLength: hit.bar.thumbLength,
+        grabOffset: onThumb ? position - thumbStart : hit.bar.thumbLength / 2
+      };
+      if (!onThumb) updateScrollPointer(event, canvas);
+      event.preventDefault?.();
+      return true;
+    }
+    if (event?.pointerType !== 'touch') return false;
+    const touchHit = findTouchScrollView(event, canvas);
+    if (!touchHit) return false;
+    const object = findById(objects || [], touchHit.record.id);
+    if (!object) return false;
+    const offset = getScrollOffset(object);
+    scrollPointer = {
+      id: pointerKey(event), object, mode: 'content', record: touchHit.record,
+      startX: touchHit.point.x, startY: touchHit.point.y,
+      offsetX: offset.x, offsetY: offset.y,
+      maxScrollX: touchHit.record.scrollbars.maxScrollX,
+      maxScrollY: touchHit.record.scrollbars.maxScrollY,
+      canScrollX: touchHit.record.scrollbars.canScrollX,
+      canScrollY: touchHit.record.scrollbars.canScrollY
+    };
+    event.preventDefault?.();
+    return true;
+  }
+
   function setControlKey(key, pressed, source) {
     if (!key) return;
     global.PlumeInput?.setVirtualKey?.(key, !!pressed, source);
@@ -554,6 +761,7 @@
   function clearTouchInput() {
     for (const pointer of activeControlPointers.values()) releaseMobileControl(pointer);
     activeControlPointers.clear();
+    scrollPointer = null;
     if (sliderPointer?.moved) suppressSliderClick = { id: sliderPointer.id, until: Date.now() + 500 };
     sliderPointer = null;
     global.PlumeInput?.clearVirtualInputs?.();
@@ -561,6 +769,7 @@
 
   function handlePointerDown(event, canvas, objects) {
     if (event?.button != null && event.button !== 0) return false;
+    if (beginScrollPointer(event, canvas, objects)) return true;
     const controlHit = findMobileControlHit(event, canvas);
     if (controlHit) {
       const object = findById(objects || [], controlHit.id);
@@ -586,6 +795,7 @@
 
   function handlePointerMove(event, canvas, objects) {
     const id = pointerKey(event);
+    if (scrollPointer && String(scrollPointer.id) === id) return updateScrollPointer(event, canvas);
     const control = activeControlPointers.get(id);
     if (control) return updateJoystickControl(control, event, canvas);
     if (!sliderPointer || String(sliderPointer.id) !== id) return false;
@@ -601,6 +811,7 @@
 
   function handlePointerUp(event) {
     const id = pointerKey(event);
+    if (scrollPointer && String(scrollPointer.id) === id) { scrollPointer = null; return true; }
     const control = activeControlPointers.get(id);
     if (control) {
       releaseMobileControl(control);
@@ -615,12 +826,40 @@
     return false;
   }
 
+  function handleWheel(event, canvas, objects) {
+    if (!event || !canvas) return false;
+    const bounds = canvas.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
+    const py = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    const record = [...lastLayout].reverse().find(item => {
+      if (item.nodeType !== 'ui_scroll_view' || !item.inputEnabled || !item.scrollbars) return false;
+      const point = toDesignPoint(px, py, item.viewport || computeViewport(canvas.width, canvas.height, item.designWidth, item.designHeight));
+      return pointInRecord(point, item);
+    });
+    if (!record) return false;
+    const view = findById(objects || [], record.id);
+    if (!view) return false;
+    const metrics = record.scrollbars;
+    let dx = Number(event.deltaX) || 0;
+    let dy = Number(event.deltaY) || 0;
+    if (event.shiftKey && metrics.canScrollX) { dx += dy; dy = 0; }
+    else if (!metrics.canScrollY && metrics.canScrollX && !dx) { dx = dy; dy = 0; }
+    if (metrics.maxScrollX <= 0) dx = 0;
+    if (metrics.maxScrollY <= 0) dy = 0;
+    if (!dx && !dy) return false;
+    const offset = getScrollOffset(view);
+    offset.x = clamp(offset.x + dx, 0, metrics.maxScrollX, 0);
+    offset.y = clamp(offset.y + dy, 0, metrics.maxScrollY, 0);
+    return true;
+  }
+
   function handlePointerCancel(event) { return handlePointerUp(event); }
 
   function getEditorFields(type) {
     const common = [['zIndex','顯示層級','number']];
     const schemas = {
       ui_canvas: [['designWidth','設計寬度','number'],['designHeight','設計高度','number'],['inputEnabled','接收 UI 點擊','checkbox'],['visible','顯示 UI','checkbox']],
+      ui_scroll_view: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['scrollMode','捲動方向','select',['vertical','horizontal','both','none']],['contentWidth','內容寬度（0＝自動）','number'],['contentHeight','內容高度（0＝自動）','number'],['scrollbarThickness','捲軸厚度','number'],['scrollbarColor','滑塊顏色','color'],['scrollbarTrackColor','軌道顏色','color'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_panel: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['backgroundColor','背景色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center-left','center','center-right','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_text: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','文字','textarea'],['fontSize','字體大小','number'],['fontFamily','字體','text'],['color','文字顏色','color'],['wrapText','自動換行','checkbox'],['align','對齊','select',['left','center','right']],['opacity','不透明度','number'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
       ui_button: [['x','X','number'],['y','Y','number'],['width','寬度','number'],['height','高度','number'],['text','按鈕文字','text'],['fontSize','字體大小','number'],['backgroundColor','按鈕色','color'],['hoverColor','滑鼠懸停色','color'],['textColor','文字色','color'],['borderColor','邊框色','color'],['borderWidth','邊框寬度','number'],['radius','圓角','number'],['opacity','不透明度','number'],['action','點擊動作','select',['emit_event','toggle_visibility','show','hide','roll_random','start_timer','stop_timer','reset_timer','set_value','increase_value','decrease_value','run_embedded_commands']],['embeddedCommands','內嵌指令（JSON 陣列）','textarea'],['eventName','事件名稱','text'],['targetName','目標物件名稱','text'],['actionValue','動作數值','number'],['enabled','啟用','checkbox'],['anchor','錨點','select',['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right']],['visible','顯示','checkbox']],
@@ -641,6 +880,8 @@
     if (key === 'heartCount') return { min:1, max:30, step:1 };
     if (key === 'heartSize') return { min:4, max:100, step:1 };
     if (key === 'heartGap') return { min:0, max:24, step:1 };
+    if (['contentWidth','contentHeight'].includes(key)) return { min:0, max:100000, step:1 };
+    if (key === 'scrollbarThickness') return { min:4, max:24, step:1 };
     if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) return { min:1, max:10000, step:1 };
     if (['borderWidth','radius'].includes(key)) return { min:0, max:500, step:0.5 };
     if (['zIndex'].includes(key)) return { step:1 };
@@ -725,6 +966,8 @@
             if (key === 'heartCount') value = clamp(Math.round(value),1,30,10);
             if (key === 'heartSize') value = clamp(value,4,100,22);
             if (key === 'heartGap') value = clamp(value,0,24,3);
+            if (['contentWidth','contentHeight'].includes(key)) value = clamp(value,0,100000,0);
+            if (key === 'scrollbarThickness') value = clamp(value,4,24,9);
             if (['designWidth','designHeight','width','height','fontSize','boxSize'].includes(key)) value = Math.max(1,value);
             if (['borderWidth','radius'].includes(key)) value = Math.max(0,value);
           } else value = input.value;
@@ -774,7 +1017,7 @@
   function addEditorElement(type) {
     const root = findById(editorObjects(), editorRootId); if (!root) return;
     const defaults = getDefaults(type);
-    const label = ({ui_panel:'UI 面板',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_timer:'UI 計時器',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'})[type] || type;
+    const label = ({ui_panel:'UI 面板',ui_scroll_view:'UI 捲動區域',ui_text:'UI 文字',ui_button:'UI 按鈕',ui_health_bar:'UI 血條',ui_random_number:'UI 隨機數字',ui_progress_bar:'UI 進度條',ui_checkbox:'UI 勾選框',ui_slider:'UI 滑桿',ui_virtual_joystick:'手機虛擬搖桿',ui_touch_button:'手機觸控按鈕'})[type] || type;
     const obj = global.createNewObject?.(root.id,type,label,defaults.x||0,defaults.y||0,defaults.width||120,defaults.height||30,'#ffffff');
     if (obj) { Object.assign(obj, defaults); editorSelectedId = obj.id; global.selectGameObject?.(obj.id); renderInspector(obj); global.markProjectDirty?.(); renderEditor(); }
   }
@@ -803,7 +1046,7 @@
   }
   function collectDescendants(objects, parentId) {
     const result=[];
-    for (const child of objects.filter(o => String(o.parentId)===String(parentId) && isUIElement(o))) { result.push(child); if (child.nodeType==='ui_panel') result.push(...collectDescendants(objects,child.id)); }
+    for (const child of objects.filter(o => String(o.parentId)===String(parentId) && isUIElement(o))) { result.push(child); if (child.nodeType==='ui_panel' || child.nodeType==='ui_scroll_view') result.push(...collectDescendants(objects,child.id)); }
     return result;
   }
   function canvasPoint(event, canvas) {
@@ -876,7 +1119,7 @@
 
   global.PlumeUISystem = Object.freeze({
     types: [...TYPES], isUIObject, isUIElement, getDefaults, getEditorFields,
-    tick, render, handleClick, handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel, clearTouchInput, resetForPlay, rollRandom, resetTimer, computeViewport,
+    tick, render, handleClick, handleWheel, handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel, clearTouchInput, resetForPlay, rollRandom, resetTimer, computeViewport,
     openEditor, closeEditor, addEditorElement, renderEditor, renderInspector, focusSelectedInInspector, bindEditor
   });
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', bindEditor);

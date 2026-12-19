@@ -288,7 +288,10 @@
     }
     const meta = global.PlumeProjectMeta || (global.PlumeProjectMeta = {});
     meta.scriptLanguage = global.PlumeScriptLanguage.normalizeLanguage(snapshot.language || 'javascript');
-    meta.scriptLanguageProfile = global.PlumeScriptLanguage.createProjectProfile(meta.scriptLanguage);
+    meta.scriptLanguageMixed = !!snapshot.mixed;
+    meta.scriptLanguageProfile = global.PlumeScriptLanguage.normalizeProjectProfile(
+      { ...(snapshot.profile || {}), language: meta.scriptLanguage }, meta.scriptLanguage
+    );
     for (const obj of projectScriptLanguageObjects()) global.compileScript?.(obj);
     meta.scriptLanguageMixed = getProjectScriptLanguageInfo().mixed;
   }
@@ -326,7 +329,9 @@
           if (sourceLanguage !== target) convertedBlocks++;
         }
         try {
-          const converted = source.trim() ? converter.convert(source, sourceLanguage, target).code : '';
+          const converted = source.trim()
+            ? (sourceLanguage === target ? source : converter.convert(source, sourceLanguage, target).code)
+            : '';
           validateProjectScriptLanguageCode(converted, target);
           convertedFields[fieldName] = converted;
         } catch (error) {
@@ -495,6 +500,10 @@
           const value = String(source || '');
           if (!value.trim()) return '';
           sourceCounts.blocks++;
+          if (sourceLanguage === normalizedTarget) {
+            validateProjectScriptLanguageCode(value, normalizedTarget);
+            return value;
+          }
           const output = await ai.convertScriptLanguage(value, sourceLanguage, normalizedTarget);
           validateProjectScriptLanguageCode(output, normalizedTarget);
           return output;

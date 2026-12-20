@@ -4,6 +4,9 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
+const zlib = require('node:zlib');
+const ScriptLanguage = require('../js/script-language.js');
+const TemplateSystem = require('../js/template-system.js');
 const source = fs.readFileSync(path.join(__dirname, '../js/browser-platform.js'), 'utf8');
 const start = source.indexOf('  function zipCrc32(bytes) {');
 const end = source.indexOf('  async function exportStandaloneHtml(', start);
@@ -47,5 +50,76 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   const verify = spawnSync('python', ['-c', python, file], { encoding: 'utf8' });
   fs.unlinkSync(file);
   assert.equal(verify.status, 0, 'Browser ZIP folder/DEFLATE/CRC/UTF-8 check failed: ' + verify.stderr);
+  const imageBytes = Buffer.from('89504e470d0a1a0a10325476', 'hex');
+  const templateProject = {
+    name: '可攜範本測試',
+    scriptLanguage: 'javascript',
+    objects: [{
+      id: 'player',
+      name: '玩家',
+      scriptLanguage: 'javascript',
+      scriptText: 'function start() {\n  log("ready");\n}',
+      scriptLifecycle: { onStart: 'log("begin");' },
+      srcData: 'assets/images/image-a.png'
+    }]
+  };
+  const templateManifest = TemplateSystem.createManifest(
+    templateProject,
+    { name: '可攜範本測試', author: 'Test', description: 'ZIP import round-trip' },
+    { converter: ScriptLanguage, engineVersion: '12.6.22' }
+  );
+  templateProject.templateManifest = templateManifest;
+  const portableAssetIndex = {
+    format: 'PlumeCorePortableAssets',
+    version: 1,
+    assetCount: 1,
+    totalBytes: imageBytes.length,
+    assets: [{
+      id: 'image-a',
+      ids: ['image-a'],
+      name: 'image-a.png',
+      names: ['image-a.png'],
+      type: 'image',
+      mime: 'image/png',
+      size: imageBytes.length,
+      hash: 'test',
+      path: 'assets/images/image-a.png'
+    }]
+  };
+  const templateEntries = [
+    { name: 'manifest.json', data: JSON.stringify(templateManifest) },
+    { name: 'project.json', data: JSON.stringify(templateProject) },
+    { name: 'assets/manifest.json', data: JSON.stringify(portableAssetIndex) },
+    { name: 'assets/images/image-a.png', data: imageBytes }
+  ];
+  const templateBlob = await sandbox.__buildBrowserZip(
+    sandbox.__nestBrowserZipEntries(templateEntries, '可攜範本測試')
+  );
+  const imported = await TemplateSystem.importArchive(
+    new Uint8Array(await templateBlob.arrayBuffer()),
+    {
+      converter: ScriptLanguage,
+      engineVersion: '12.6.22',
+      targetLanguage: 'python',
+      inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
+    }
+  );
+  assert.equal(imported.sourceLanguage, 'javascript');
+  assert.equal(imported.targetLanguage, 'python');
+  assert.equal(imported.project.scriptLanguage, 'python');
+  assert.equal(imported.project.objects[0].scriptLanguage, 'python');
+  assert.match(imported.project.objects[0].scriptText, /def start/);
+  assert.equal(imported.restoredAssetCount, 1);
+  assert.equal(imported.project.objects[0].srcData, 'data:image/png;base64,' + imageBytes.toString('base64'));
+  assert.equal(imported.project.templateManifest.scripting.language, 'python');
+
+  const unsafeZip = await sandbox.__buildBrowserZip([{ name: 'template/../escape.txt', data: 'not allowed' }]);
+  await assert.rejects(
+    () => TemplateSystem.readZipArchive(new Uint8Array(await unsafeZip.arrayBuffer()), {
+      inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
+    }),
+    /不安全的檔案路徑/
+  );
+  console.log('PASS: Template ZIP round-trip restores assets, converts script language transactionally, and rejects unsafe paths.');
   console.log('PASS: Browser ZIP uses DEFLATE and keeps every game file inside one project folder.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

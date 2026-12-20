@@ -560,6 +560,11 @@
     <div id="scriptModalWindow">
       <div id="scriptModalHeader">
         <span id="scriptModalTitle">節點程式碼</span>
+        <label class="script-language-declaration">程式語言
+          <select id="scriptLanguageNode" onchange="setScriptLanguageForNode(this.value)" aria-label="此節點程式語言">
+            <option value="javascript">JavaScript</option><option value="csharp">C#</option><option value="cpp">C++</option><option value="python">Python</option>
+          </select>
+        </label>
         <button id="scriptModalClose" onclick="closeScriptEditor()" title="關閉編輯器">×</button>
       </div>
       <textarea id="scriptEditor" spellcheck="false" oninput="updateScript()" placeholder="// 可用變數：self, dt, Input, canvas, log, gameObjects"></textarea>

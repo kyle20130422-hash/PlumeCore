@@ -1,5 +1,6 @@
 {
   "name": "plumecore",
+  "description": "PlumeCore editor with transactional template and portable script language compatibility",
   "main": "index.html",
   "version": "12.6.21",
   "window": {

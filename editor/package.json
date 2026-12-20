@@ -2,9 +2,9 @@
   "name": "plumecore",
   "description": "PlumeCore editor with transactional template and portable script language compatibility",
   "main": "index.html",
-  "version": "12.6.21",
+  "version": "12.6.22",
   "window": {
-    "title": "PlumeCore v12.6.21｜2D 遊戲編輯器（3D 工作區暫停更新）",
+    "title": "PlumeCore v12.6.22｜2D 遊戲編輯器（3D 工作區暫停更新）",
     "width": 1440,
     "height": 900,
     "min_width": 1000,

@@ -77,6 +77,7 @@ assert.match(core, /PlumeTemplateSystem\.prepareProject/);
 assert.match(core, /accept = '\.json,\.zip,\.plumetemplate/);
 assert.match(core, /PlumeTemplateSystem\.importArchive/);
 assert.match(browserPlatform, /async function exportTemplateZip/);
+assert.match(browserPlatform, /PlumeTemplateSystem\.validateProject\(project, manifest/);
 assert.match(browserPlatform, /data-export-template/);
 assert.match(browserPlatform, /manifest\.json/);
 assert.match(browserPlatform, /assets\/manifest\.json/);

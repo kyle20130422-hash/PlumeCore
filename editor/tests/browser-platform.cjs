@@ -77,9 +77,9 @@ assert.ok(core.includes('await window.PlumeCoreBrowserStore.get(PROJECT_STORAGE_
 assert.ok(storage.includes("indexedDB.open(DB_NAME, DB_VERSION)"), 'IndexedDB database is not initialized.');
 assert.ok(storage.includes('onversionchange'), 'IndexedDB connections must release stale database handles after schema changes.');
 assert.match(core, /const ENGINE_VERSION = '12.6.23'/, 'Engine runtime version metadata is stale.');
-assert.match(platform, /engineVersion: '12.6.22'/, 'Standalone export metadata is stale.');
-assert.match(platform, /name: projectName, engineVersion: '12.6.22'/, 'Browser ZIP metadata must use the current engine version.');
-assert.match(html, /v12.6.22/, 'Editor page title does not match the engine release.');
+assert.match(platform, /engineVersion: '12.6.23'/, 'Standalone export metadata is stale.');
+assert.match(platform, /name: projectName, engineVersion: '12.6.23'/, 'Browser ZIP metadata must use the current engine version.');
+assert.match(html, /v12.6.23/, 'Editor page title does not match the engine release.');
 assert.ok(html.includes('js/browser-storage.js') && html.includes('js/browser-platform.js'), 'Browser scripts are not wired into editor page.');
 assert.ok(html.includes('匯出遊戲'), 'Browser editor export button label is incorrect.');
 assert.ok(platform.includes('pcExportCenter') && platform.includes('匯出 Windows 建置檔'), 'Export center is not wired into the browser editor.');

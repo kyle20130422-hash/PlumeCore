@@ -18,7 +18,7 @@ const cppOutput=ScriptLanguage.toJavaScript('#include <iostream>\nstd::cout << \
 assert.throws(()=>ScriptLanguage.toJavaScript('class Player:\n    pass','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
 assert.throws(()=>ScriptLanguage.convert('const fn = (x) => x + 1;','javascript','python'),e=>e.name==='UnsupportedScriptSyntaxError'&&e.line===1);
 assert.deepEqual(ScriptLanguage.createProjectProfile('C#'), {
-  language:'csharp', profileId:'plumecore-portable-v1', profileVersion:1, apiVersion:1, minEngineVersion:'12.6.21'
+  language:'csharp', profileId:'plumecore-portable-v1', profileVersion:1, apiVersion:1, minEngineVersion:'12.6.22'
 });
 assert.deepEqual(ScriptLanguage.createTemplateScripting('python'), {
   language:'python', profile:'plumecore-portable-v1', profileVersion:1, apiVersion:1

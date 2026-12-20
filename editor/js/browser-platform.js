@@ -568,11 +568,14 @@ ${embeddedScripts}
       const nameInput = document.querySelector('#pcExportCenter [data-template-name]');
       const authorInput = document.querySelector('#pcExportCenter [data-template-author]');
       const descriptionInput = document.querySelector('#pcExportCenter [data-template-description]');
+      const languageInput = document.querySelector('#pcExportCenter [data-template-language]');
       const templateName = String(nameInput?.value || sourceProject.name || 'PlumeCore 範本').trim().slice(0, 120) || 'PlumeCore 範本';
+      if (!languageInput?.value) throw new Error('請先選擇範本使用的程式語言。');
       const metadata = {
         name: templateName,
         author: String(authorInput?.value || '').trim().slice(0, 120),
-        description: String(descriptionInput?.value || '').trim().slice(0, 2000)
+        description: String(descriptionInput?.value || '').trim().slice(0, 2000),
+        scriptingLanguage: languageInput.value
       };
       const portable = collectBrowserExportAssets(sourceProject);
       const project = portable.project;
@@ -591,7 +594,7 @@ ${embeddedScripts}
           metadata.name + '\nPlumeCore 專案範本\n\n' +
           '匯入方式：在 PlumeCore 編輯器上方選擇「開啟專案／範本」，再選取本 ZIP。\n' +
           '範本包含 manifest.json、project.json 與 assets/ 素材資料夾。匯入時會檢查引擎、API、程式語言及素材完整性。\n' +
-          '若目前專案語言與範本不同，可在匯入時選擇轉換；轉換未通過驗證時不會載入。\n\n' +
+          '匯入時只檢查程式語言宣告與專案內容是否一致；PlumeCore 不會自動改寫或轉換任何程式碼。\n\n' +
           '素材以原始位元組保存；啟用像素顏色替換的圖片與影片會繼續保留為內嵌資料，以維持取色與透明度功能。'
         }
       ];
@@ -659,8 +662,8 @@ ${embeddedScripts}
       '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
       '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾；圖片、影片、音訊與字型改以獨立檔案存放於 assets/，專案資料只保留相對路徑，重複二進位資源只封裝一份；啟用顏色替換的圖片／影片會保留內嵌，以確保 Canvas 像素取色及目標透明度正常。程式碼使用 DEFLATE，媒體不做有損轉碼。解壓後開啟 index.html，遊戲呈現與功能維持相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
-      '<article class="pc-export-card"><h3>PlumeCore 專案範本 ZIP</h3><p>輸出可再次編輯的專案範本。會保存場景、房間、組件、程式碼與素材；範本 Manifest 記錄引擎及程式語言相容資訊。</p>' +
-      '<div class="pc-template-meta"><label>範本名稱<input type="text" maxlength="120" data-template-name></label><label>作者<input type="text" maxlength="120" data-template-author placeholder="選填"></label><label>簡介<textarea maxlength="2000" data-template-description placeholder="簡單介紹這個範本"></textarea></label></div>' +
+      '<article class="pc-export-card"><h3>PlumeCore 專案範本 ZIP</h3><p>輸出可再次編輯的專案範本。上傳者必須標示此專案使用的程式語言；匯入只檢查標記與專案內容，不會改寫程式碼。</p>' +
+      '<div class="pc-template-meta"><label>範本名稱<input type="text" maxlength="120" data-template-name></label><label>程式語言<select data-template-language required><option value="javascript">JavaScript</option><option value="csharp">C#</option><option value="cpp">C++</option><option value="python">Python</option></select></label><label>作者<input type="text" maxlength="120" data-template-author placeholder="選填"></label><label>簡介<textarea maxlength="2000" data-template-description placeholder="簡單介紹這個範本"></textarea></label></div>' +
       '<button type="button" data-export-template>建立範本 ZIP</button><small>匯入：關閉此視窗，使用上方「開啟專案／範本」選擇 ZIP。</small></article>' +
       '</div><div class="pc-export-foot"><span>範本 ZIP 不會發布到網站；它是可自行分享的專案套件。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';
@@ -674,7 +677,12 @@ ${embeddedScripts}
     modal.querySelector('[data-export-template]').addEventListener('click', exportTemplateZip);
     const templateNameInput = modal.querySelector('[data-template-name]');
     if (templateNameInput && window.PlumeCoreAIHost?.getProjectData) {
-      try { templateNameInput.value = String(window.PlumeCoreAIHost.getProjectData().name || '我的 PlumeCore 範本'); } catch (_) {}
+      try {
+        const project = window.PlumeCoreAIHost.getProjectData();
+        templateNameInput.value = String(project.name || '我的 PlumeCore 範本');
+        const languageInput = modal.querySelector('[data-template-language]');
+        if (languageInput && project.scriptLanguage) languageInput.value = String(project.scriptLanguage);
+      } catch (_) {}
     }
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
   }

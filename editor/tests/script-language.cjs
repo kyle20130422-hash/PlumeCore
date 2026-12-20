@@ -70,5 +70,5 @@ assert.match(html,/script-language\.js/);
 assert.match(suite,/scriptLanguageRestoreButton/);
 const serviceWorker=fs.readFileSync(__dirname+'/../../sw.js','utf8');
 assert.match(serviceWorker,/editor\/js\/script-language\.js/);
-assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.82'/);
+assert.match(serviceWorker,/CACHE_VERSION = '1\.4\.84'/);
 console.log('PlumeCore script-language conversion tests passed.');

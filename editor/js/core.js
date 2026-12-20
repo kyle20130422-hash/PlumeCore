@@ -1558,14 +1558,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       for (const hook of SCRIPT_HOOKS) obj.scriptLifecycle[hook] = String(obj.scriptLifecycle[hook] || '');
       const toRuntimeJavaScript = source => {
         if (obj.scriptLanguage === 'javascript') return String(source || '');
-        if (!window.PlumeScriptLanguage) throw new Error('程式語言轉換模組尚未載入，無法執行非 JavaScript 腳本。');
+        if (!window.PlumeScriptLanguage) throw new Error('語法執行適配器尚未載入，無法執行非 JavaScript 腳本。');
         return window.PlumeScriptLanguage.toJavaScript(source, obj.scriptLanguage);
       };
       try {
         if (obj.scriptText && obj.scriptText.trim()) obj.runtime.onUpdate = new Function(...SCRIPT_ARGUMENTS, toRuntimeJavaScript(obj.scriptText));
       } catch (error) {
         obj.runtime.error = error.message;
-        log('[' + obj.name + '] 腳本轉換／編譯錯誤: ' + error.message, 'error');
+        log('[' + obj.name + '] 腳本執行編譯錯誤: ' + error.message, 'error');
       }
       for (const hook of SCRIPT_HOOKS) {
         const source = obj.scriptLifecycle[hook];

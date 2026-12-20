@@ -136,7 +136,7 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
     sandbox.__nestBrowserZipEntries(mismatchEntries, '語言不一致範本')
   );
   await assert.rejects(
-    () => TemplateSystem.importArchive(new Uint8Array(await mismatchBlob.arrayBuffer()), importerOptions),
+    async () => TemplateSystem.importArchive(new Uint8Array(await mismatchBlob.arrayBuffer()), importerOptions),
     /程式語言宣告不一致/
   );
 

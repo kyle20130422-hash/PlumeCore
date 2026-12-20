@@ -71,59 +71,7 @@
     }); return out.join('\n');
   }
   function toJavaScript(source,language='javascript'){const l=normalizeLanguage(language);return l==='javascript'?String(source||''):l==='python'?pythonToJavaScript(source):typedToJavaScript(source,l);}
-  function blockLine(raw,target,line){
-    let t=raw.trim();if(!t)return {text:'',open:false,close:0};if(t==='}')return {text:'',open:false,close:1};let m;
-    if((m=t.match(/^\}\s*else\s+if\s*\((.*)\)\s*\{$/)))return{text:target==='python'?`elif ${m[1]}`:`else if (${m[1]})`,open:true,close:1};
-    if(/^\}\s*else\s*\{$/.test(t))return{text:'else',open:true,close:1};
-    if((m=t.match(/^function\s+([A-Za-z_$][\w$]*)\s*\((.*)\)\s*\{$/))){const a=m[2].split(',').map(x=>x.trim()).filter(Boolean);const sig=target==='python'?`def ${m[1]}(${a.join(', ')})`:target==='csharp'?`dynamic ${m[1]}(${a.map(x=>`dynamic ${x}`).join(', ')})`:`auto ${m[1]}(${a.map(x=>`auto ${x}`).join(', ')})`;return{text:sig,open:true,close:0};}
-    if((m=t.match(/^if\s*\((.*)\)\s*\{$/)))return{text:target==='python'?`if ${m[1]}`:`if (${m[1]})`,open:true,close:0};
-    if(/^else\s*\{$/.test(t))return{text:'else',open:true,close:0};
-    if((m=t.match(/^while\s*\((.*)\)\s*\{$/)))return{text:target==='python'?`while ${m[1]}`:`while (${m[1]})`,open:true,close:0};
-    if((m=t.match(/^for\s*\(\s*(?:let|const|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.*?);\s*\1\s*<\s*(.*?);\s*\1\+\+\s*\)\s*\{$/))){if(target==='python')return{text:`for ${m[1]} in range(${m[2]}, ${m[3]})`,open:true,close:0};const ty=target==='csharp'?'var':'auto';return{text:`for (${ty} ${m[1]} = ${m[2]}; ${m[1]} < ${m[3]}; ${m[1]}++)`,open:true,close:0};}
-    if(target==='python' && t.startsWith('//'))return{text:'#'+t.slice(2),open:false,close:0};
-    if(target==='python'){t=t.replace(/^(?:let|const|var)\s+/,'').replace(/\+\+/g,' += 1').replace(/--/g,' -= 1');t=replaceOutsideStrings(t,/&&|\|\||\btrue\b|\bfalse\b|\bnull\b|!/g,x=>({'&&':'and','||':'or',true:'True',false:'False',null:'None','!':'not '}[x]||x));return{text:t.replace(/;\s*$/,''),open:false,close:0};}
-    if(target==='csharp')t=t.replace(/^(?:let|const|var)\s+/,'var ');else if(target==='cpp')t=t.replace(/^(?:let|const|var)\s+/,'auto ');if(!/[;{}]$/.test(t))t+=';';return{text:t,open:false,close:0};
-  }
-  function fromJavaScript(source,targetLanguage='javascript'){
-    const target=normalizeLanguage(targetLanguage),js=String(source||'');if(target==='javascript')return js;checkPortable(js,'javascript');const lines=js.replace(/\r/g,'').split('\n'),out=[];
-    if(target==='python'){let indent=0;for(let i=0;i<lines.length;i++){const c=blockLine(lines[i],target,i+1);if(c.close)indent=Math.max(0,indent-c.close);if(c.text)out.push('    '.repeat(indent)+c.text+(c.open?':':''));if(c.open)indent++;}return out.join('\n');}
-    for(let i=0;i<lines.length;i++){const c=blockLine(lines[i],target,i+1);let t=c.text;if(c.close)t='}'.repeat(c.close)+(t?' '+t:'');if(t)out.push(t);if(c.open)out[out.length-1]+=' {';}return out.join('\n');
-  }
-  function convert(source,sourceLanguage,targetLanguage){const from=normalizeLanguage(sourceLanguage),to=normalizeLanguage(targetLanguage);if(from===to)return{code:String(source||''),sourceLanguage:from,targetLanguage:to,via:'identity'};const code=fromJavaScript(toJavaScript(source,from),to);return{code,sourceLanguage:from,targetLanguage:to,via:'system'};}
-  const PROFILE_ID = 'plumecore-portable-v1';
-  const PROFILE_VERSION = 1;
-  const SCRIPT_API_VERSION = 1;
-  function createProjectProfile(language='javascript', engineVersion='12.6.22') {
-    return {
-      language: normalizeLanguage(language),
-      profileId: PROFILE_ID,
-      profileVersion: PROFILE_VERSION,
-      apiVersion: SCRIPT_API_VERSION,
-      minEngineVersion: String(engineVersion || '12.6.22')
-    };
-  }
-  function normalizeProjectProfile(profile, fallbackLanguage='javascript') {
-    const source = profile && typeof profile === 'object' ? profile : {};
-    const language = normalizeLanguage(source.language || fallbackLanguage);
-    return {
-      language,
-      profileId: PROFILE_ID,
-      profileVersion: PROFILE_VERSION,
-      apiVersion: SCRIPT_API_VERSION,
-      minEngineVersion: String(source.minEngineVersion || '12.6.22')
-    };
-  }
-  function createTemplateScripting(language='javascript', engineVersion='12.6.22') {
-    const project = createProjectProfile(language, engineVersion);
-    return {
-      language: project.language,
-      profile: project.profileId,
-      profileVersion: project.profileVersion,
-      apiVersion: project.apiVersion
-    };
-  }
   return Object.freeze({
-    LANGUAGES, UnsupportedScriptSyntaxError, normalizeLanguage, toJavaScript, fromJavaScript, convert,
-    PROFILE_ID, PROFILE_VERSION, SCRIPT_API_VERSION, createProjectProfile, normalizeProjectProfile, createTemplateScripting
+    LANGUAGES, UnsupportedScriptSyntaxError, normalizeLanguage, toJavaScript
   });
 });

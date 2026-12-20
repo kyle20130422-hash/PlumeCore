@@ -76,20 +76,17 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 - PlumeCore3D: 0.6.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
 
-## Template language compatibility (Engine 12.6.22)
+## Template ZIP and script-language declarations (Engine 12.6.23)
 
-- Project JSON may embed `templateManifest`. The editor validates engine minimum version, engine/script API versions, the portable syntax profile, safe relative project paths, and declared script-language consistency before loading.
-- Import can convert all node main scripts and lifecycle hooks as one transaction. It validates the resulting runtime JavaScript before accepting the import; any unsupported script aborts the entire template load.
-- The manifest is retained in project JSON. Project-wide language changes and undo snapshots keep its scripting language synchronized.
-- Template ZIP export creates a single named root folder containing `manifest.json`, `project.json`, `assets/manifest.json`, original media files and a README. Images, video, audio and fonts are deduplicated by byte content; color-replacement source media remains embedded to preserve pixel access. ZIP import supports STORE/DEFLATE, validates path traversal, symlinks, CRC, file count and expanded-size limits, restores asset paths into Data URLs, then preflights and converts all node scripts/lifecycle hooks before replacing the current scene. A failed conversion or missing asset rejects the full import. Use the editor's `開啟專案／範本 (JSON／ZIP)` button. The public template portal and partial-node import are not implemented.
+- Template ZIP export creates one named root folder containing `manifest.json`, `project.json`, `assets/manifest.json`, original media files and a README.
+- The uploader must explicitly declare the project's source language in `manifest.json` as `scripting.language` (JavaScript, C#, C++ or Python).
+- Import validates the archive paths, symlinks, CRC, file count, expanded-size limits, engine version, asset index and language declaration. Project and coded-node language labels must match the manifest; otherwise the whole import is rejected.
+- Template import restores asset paths into Data URLs but **never rewrites, translates or converts script source**. Scripts and lifecycle hooks are preserved byte-for-byte as text.
+- The editor's Engine Studio setting selects the default language for newly created nodes only. Each node can set its own language label in the script editor. Changing either label does not rewrite existing code.
+- PlumeCore no longer offers system or AI source-to-source language conversion, batch conversion previews, or conversion backups. Developers must edit code themselves before changing its language label.
+- Runtime retains limited Python/C#/C++ syntax adapters that feed supported scripts into the shared PlumeCore JavaScript runtime. These are not full native language compilers or runtimes; unsupported syntax may fail. Runtime adaptation does not create or save translated source.
+- Use the editor's `開啟專案／範本 (JSON／ZIP)` button to import a template. The public template portal and partial-node import are not implemented.
 
-## Project-wide script language (Engine 12.6.20)
-
-Engine Studio → Settings selects one language for the whole project: JavaScript, C#, C++, or Python. Conversion covers every room, global object, node main script and lifecycle hook (onStart, onFixedUpdate, onStop). New nodes inherit the project language. PlumeCore command text and global low-level code are separate and are not converted.
-
-System conversion preflights every script and validates generated JavaScript before applying. Any unsupported syntax or validation error cancels the entire batch. AI conversion first produces a before/after code preview; the developer must explicitly apply it. Applying saves a project-level snapshot, rolls back on compile failure, and retains up to five snapshots for restore. Script language, lifecycle code, backups, and script profile/API metadata persist in project JSON. Loading legacy mixed-language projects retains per-node language for conversion.
-
-These are portable syntax subsets and language frontends to the shared PlumeCore JavaScript runtime, not native C# / C++ / Python compilers or runtimes. Arbitrary source code is not guaranteed to convert with equivalent semantics. `templates/template-manifest.schema.json` defines template engine/API compatibility, scripting language/profile versions and dependencies. When a project JSON embeds `templateManifest`, the editor validates engine/API/profile compatibility, checks script-language declarations, and transactionally converts every node script and lifecycle hook to the requested project language before loading. The manifest is retained in saved project JSON. Standalone ZIP/manifest package extraction and the public template portal remain future integration work. The project loader accepts an inline `templateManifest.scripting.language` field; standalone manifest/ZIP package import and the template portal are not yet integrated. Partial-node import conversion is not yet implemented.
 
 Always distinguish available 2D features from experimental or planned 3D features. Do not describe 3D rigid-body physics, 3D collision solving, GLTF/GLB import, UV/texture binding, skeleton animation, Transform Gizmo, 3D script runtime, or a complete 3D game publishing pipeline as implemented. Current 3D editor supports basic cube/sphere/plane meshes, Wavefront OBJ geometry import (triangulated mesh only; no UV/material/rig/animation), real perspective WebGL rendering, selection, XYZ transforms, a few physical material presets, lighting/shadows, and first-person/third-person/fixed camera modes.
 

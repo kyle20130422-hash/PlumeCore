@@ -266,6 +266,7 @@
       language: meta.scriptLanguage || 'javascript',
       mixed: !!meta.scriptLanguageMixed,
       profile: meta.scriptLanguageProfile ? JSON.parse(JSON.stringify(meta.scriptLanguageProfile)) : null,
+      templateManifest: meta.templateManifest ? JSON.parse(JSON.stringify(meta.templateManifest)) : null,
       savedAt: new Date().toISOString(),
       nodes: projectScriptLanguageObjects().map(obj => ({
         id: obj.id,
@@ -292,6 +293,9 @@
     meta.scriptLanguageProfile = global.PlumeScriptLanguage.normalizeProjectProfile(
       { ...(snapshot.profile || {}), language: meta.scriptLanguage }, meta.scriptLanguage
     );
+    if (Object.prototype.hasOwnProperty.call(snapshot, 'templateManifest')) {
+      meta.templateManifest = snapshot.templateManifest ? JSON.parse(JSON.stringify(snapshot.templateManifest)) : null;
+    }
     for (const obj of projectScriptLanguageObjects()) global.compileScript?.(obj);
     meta.scriptLanguageMixed = getProjectScriptLanguageInfo().mixed;
   }
@@ -374,6 +378,9 @@
       meta.scriptLanguage = target;
       meta.scriptLanguageMixed = false;
       meta.scriptLanguageProfile = global.PlumeScriptLanguage.createProjectProfile(target);
+      if (meta.templateManifest?.scripting) {
+        meta.templateManifest.scripting = global.PlumeScriptLanguage.createTemplateScripting(target);
+      }
       meta.scriptLanguageBackups = nextBackupHistory;
       for (const obj of projectScriptLanguageObjects()) {
         global.compileScript?.(obj);

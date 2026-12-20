@@ -1184,32 +1184,7 @@
     }
   }
 
-  async function convertScriptLanguage(source, sourceLanguage, targetLanguage) {
-    const from = String(sourceLanguage || 'javascript');
-    const to = String(targetLanguage || 'javascript');
-    const sourceText = String(source || '');
-    const config = currentConfig();
-    const messages = [
-      {
-        role: 'system',
-        content: '你是 PlumeCore 程式語言轉換器。只輸出目標語言程式碼，不要 Markdown 圍欄、解說或摘要。保留程式邏輯、變數與函式名稱、執行順序；不要新增外部依賴、類別、非必要架構或不存在的 PlumeCore API。腳本會在 PlumeCore 節點環境執行，可用名稱為 self、dt、Input、canvas、log、gameObjects、Physics。若無法保留行為，請以 PLUMECORE_CONVERSION_ERROR: 開頭明確回報，不要猜測。'
-      },
-      { role: 'user', content: '請將以下節點腳本從 ' + from + ' 轉換為 ' + to + '。只輸出程式碼。\n\n來源程式碼：\n' + sourceText }
-    ];
-    const answer = String(await requestCompletion(messages, true, config) || '').trim();
-    if (/^PLUMECORE_CONVERSION_ERROR:/i.test(answer)) throw new Error(answer.replace(/^PLUMECORE_CONVERSION_ERROR:\s*/i, ''));
-    const fence = String.fromCharCode(96).repeat(3);
-    const firstFence = answer.indexOf(fence);
-    let code = answer;
-    if (firstFence >= 0) {
-      const lineEnd = answer.indexOf('\n', firstFence);
-      const endFence = lineEnd >= 0 ? answer.indexOf(fence, lineEnd + 1) : -1;
-      if (lineEnd >= 0 && endFence > lineEnd) code = answer.slice(lineEnd + 1, endFence);
-    }
-    code = code.trim();
-    if (!code && sourceText.trim()) throw new Error('AI 沒有回傳可用程式碼。');
-    return code;
-  }
+
   function init() {
     if (initialized || typeof document === 'undefined') return;
     const panel = byId('plumeAIModal'); if (!panel) return;
@@ -1241,7 +1216,6 @@
     isLoopbackEndpoint, buildBrowserFetchOptions, getLoopbackPermissionState, getConnectionTroubleshooting,
     buildProjectContext, parseActionDocument, parseEngineActionDocument, previewPatch, previewEngineSourcePatch, assertActionPermissions,
     executeEngineTool, ENGINE_TOOLS, PROVIDER_PRESETS, DEFAULT_PERMISSIONS,
-    convertScriptLanguage,
     get systemPrompt() { return SYSTEM_PROMPT; }
   };
 });

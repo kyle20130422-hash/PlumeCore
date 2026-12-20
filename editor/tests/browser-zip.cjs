@@ -51,6 +51,8 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   fs.unlinkSync(file);
   assert.equal(verify.status, 0, 'Browser ZIP folder/DEFLATE/CRC/UTF-8 check failed: ' + verify.stderr);
   const imageBytes = Buffer.from('89504e470d0a1a0a10325476', 'hex');
+  const originalScript = 'function start() {\n  log("ready");\n}';
+  const originalHook = 'log("begin");';
   const templateProject = {
     name: '可攜範本測試',
     scriptLanguage: 'javascript',
@@ -58,17 +60,24 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
       id: 'player',
       name: '玩家',
       scriptLanguage: 'javascript',
-      scriptText: 'function start() {\n  log("ready");\n}',
-      scriptLifecycle: { onStart: 'log("begin");' },
+      scriptText: originalScript,
+      scriptLifecycle: { onStart: originalHook },
       srcData: 'assets/images/image-a.png'
     }]
   };
   const templateManifest = TemplateSystem.createManifest(
     templateProject,
-    { name: '可攜範本測試', author: 'Test', description: 'ZIP import round-trip' },
-    { converter: ScriptLanguage, engineVersion: '12.6.22' }
+    {
+      name: '可攜範本測試',
+      author: 'Test',
+      description: 'ZIP import language declaration',
+      scriptingLanguage: 'javascript'
+    },
+    { languageApi: ScriptLanguage, engineVersion: '12.6.22' }
   );
   templateProject.templateManifest = templateManifest;
+  assert.deepEqual(templateManifest.scripting, { language: 'javascript' });
+
   const portableAssetIndex = {
     format: 'PlumeCorePortableAssets',
     version: 1,
@@ -95,23 +104,41 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   const templateBlob = await sandbox.__buildBrowserZip(
     sandbox.__nestBrowserZipEntries(templateEntries, '可攜範本測試')
   );
+  const importerOptions = {
+    languageApi: ScriptLanguage,
+    engineVersion: '12.6.22',
+    inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
+  };
   const imported = await TemplateSystem.importArchive(
     new Uint8Array(await templateBlob.arrayBuffer()),
-    {
-      converter: ScriptLanguage,
-      engineVersion: '12.6.22',
-      targetLanguage: 'python',
-      inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
-    }
+    importerOptions
   );
-  assert.equal(imported.sourceLanguage, 'javascript');
-  assert.equal(imported.targetLanguage, 'python');
-  assert.equal(imported.project.scriptLanguage, 'python');
-  assert.equal(imported.project.objects[0].scriptLanguage, 'python');
-  assert.match(imported.project.objects[0].scriptText, /def start/);
+  assert.equal(imported.language, 'javascript');
+  assert.equal(imported.project.scriptLanguage, 'javascript');
+  assert.equal(imported.project.objects[0].scriptLanguage, 'javascript');
+  assert.equal(imported.project.objects[0].scriptText, originalScript);
+  assert.equal(imported.project.objects[0].scriptLifecycle.onStart, originalHook);
+  assert.equal(imported.convertedScripts, 0, 'Template import must never rewrite scripts.');
   assert.equal(imported.restoredAssetCount, 1);
   assert.equal(imported.project.objects[0].srcData, 'data:image/png;base64,' + imageBytes.toString('base64'));
-  assert.equal(imported.project.templateManifest.scripting.language, 'python');
+  assert.equal(imported.project.templateManifest.scripting.language, 'javascript');
+
+  const mismatchedProject = {
+    ...templateProject,
+    scriptLanguage: 'python',
+    objects: templateProject.objects.map(node => ({ ...node, scriptLanguage: 'python' }))
+  };
+  const mismatchEntries = [
+    { name: 'manifest.json', data: JSON.stringify(templateManifest) },
+    { name: 'project.json', data: JSON.stringify(mismatchedProject) }
+  ];
+  const mismatchBlob = await sandbox.__buildBrowserZip(
+    sandbox.__nestBrowserZipEntries(mismatchEntries, '語言不一致範本')
+  );
+  await assert.rejects(
+    () => TemplateSystem.importArchive(new Uint8Array(await mismatchBlob.arrayBuffer()), importerOptions),
+    /程式語言宣告不一致/
+  );
 
   const unsafeZip = await sandbox.__buildBrowserZip([{ name: 'template/../escape.txt', data: 'not allowed' }]);
   const unsafeZipBytes = new Uint8Array(await unsafeZip.arrayBuffer());
@@ -121,6 +148,6 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
     }),
     /不安全的檔案路徑/
   );
-  console.log('PASS: Template ZIP round-trip restores assets, converts script language transactionally, and rejects unsafe paths.');
+  console.log('PASS: Template ZIP import restores assets, preserves scripts verbatim, validates declared language, and rejects unsafe paths.');
   console.log('PASS: Browser ZIP uses DEFLATE and keeps every game file inside one project folder.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

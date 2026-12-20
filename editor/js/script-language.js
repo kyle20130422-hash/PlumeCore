@@ -93,13 +93,13 @@
   const PROFILE_ID = 'plumecore-portable-v1';
   const PROFILE_VERSION = 1;
   const SCRIPT_API_VERSION = 1;
-  function createProjectProfile(language='javascript', engineVersion='12.6.21') {
+  function createProjectProfile(language='javascript', engineVersion='12.6.22') {
     return {
       language: normalizeLanguage(language),
       profileId: PROFILE_ID,
       profileVersion: PROFILE_VERSION,
       apiVersion: SCRIPT_API_VERSION,
-      minEngineVersion: String(engineVersion || '12.6.21')
+      minEngineVersion: String(engineVersion || '12.6.22')
     };
   }
   function normalizeProjectProfile(profile, fallbackLanguage='javascript') {
@@ -110,10 +110,10 @@
       profileId: PROFILE_ID,
       profileVersion: PROFILE_VERSION,
       apiVersion: SCRIPT_API_VERSION,
-      minEngineVersion: String(source.minEngineVersion || '12.6.21')
+      minEngineVersion: String(source.minEngineVersion || '12.6.22')
     };
   }
-  function createTemplateScripting(language='javascript', engineVersion='12.6.21') {
+  function createTemplateScripting(language='javascript', engineVersion='12.6.22') {
     const project = createProjectProfile(language, engineVersion);
     return {
       language: project.language,

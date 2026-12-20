@@ -577,6 +577,10 @@ ${embeddedScripts}
       const portable = collectBrowserExportAssets(sourceProject);
       const project = portable.project;
       const manifest = window.PlumeTemplateSystem.createManifest(project, metadata, { engineVersion: '12.6.22' });
+      const compatibility = window.PlumeTemplateSystem.validateProject(project, manifest, { engineVersion: '12.6.22' });
+      if (!compatibility.valid) {
+        throw new Error('目前專案尚未符合範本語言規則：' + compatibility.errors.join('；'));
+      }
       project.templateManifest = manifest;
       const entries = [
         { name: 'manifest.json', data: JSON.stringify(manifest, null, 2) },

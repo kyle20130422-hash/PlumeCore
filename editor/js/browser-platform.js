@@ -581,7 +581,7 @@ ${embeddedScripts}
       const entries = [
         { name: 'manifest.json', data: JSON.stringify(manifest, null, 2) },
         { name: manifest.projectFile, data: JSON.stringify(project, null, 2) },
-        { name: 'assets/manifest.json', data: JSON.stringify(portable.manifest, null, 2) },
+        { name: 'assets/' + 'manifest.json', data: JSON.stringify(portable.manifest, null, 2) },
         ...portable.files,
         { name: 'README.txt', data:
           metadata.name + '\nPlumeCore 專案範本\n\n' +

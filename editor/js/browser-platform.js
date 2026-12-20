@@ -593,6 +593,9 @@ ${embeddedScripts}
       ];
       const archiveEntries = nestBrowserZipEntries(entries, safeFileName(templateName));
       const blob = await buildBrowserZip(archiveEntries);
+      if (blob.size > 64 * 1024 * 1024) {
+        throw new Error('範本 ZIP 超過 64 MB 匯入上限；請減少大型素材後再匯出。');
+      }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

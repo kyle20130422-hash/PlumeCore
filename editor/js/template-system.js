@@ -40,7 +40,7 @@
   function validateManifest(manifest, options = {}) {
     const errors = [];
     const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    const engineVersion = String(options.engineVersion || '12.6.21');
+    const engineVersion = String(options.engineVersion || '12.6.22');
     const apiVersion = Number.isInteger(options.apiVersion) ? options.apiVersion : 1;
 
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
@@ -204,9 +204,9 @@
     }
     project.scriptLanguage = targetLanguage;
     project.scriptLanguageMixed = false;
-    project.scriptLanguageProfile = converter.createProjectProfile(targetLanguage, options.engineVersion || '12.6.21');
+    project.scriptLanguageProfile = converter.createProjectProfile(targetLanguage, options.engineVersion || '12.6.22');
     project.templateManifest = clone(manifest);
-    project.templateManifest.scripting = converter.createTemplateScripting(targetLanguage, options.engineVersion || '12.6.21');
+    project.templateManifest.scripting = converter.createTemplateScripting(targetLanguage, options.engineVersion || '12.6.22');
 
     return {
       project,
@@ -232,10 +232,10 @@
       ...(metadata.preview ? { preview: String(metadata.preview) } : {}),
       engine: {
         id: 'PlumeCore',
-        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.21'),
+        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.22'),
         apiVersion: Number.isInteger(metadata.engineApiVersion) ? metadata.engineApiVersion : 1
       },
-      scripting: converter.createTemplateScripting(language, options.engineVersion || '12.6.21'),
+      scripting: converter.createTemplateScripting(language, options.engineVersion || '12.6.22'),
       projectFile: 'project.json',
       dependencies: Array.from(new Set((Array.isArray(metadata.dependencies) ? metadata.dependencies : []).map(String).filter(Boolean))),
       tags: Array.isArray(metadata.tags) ? Array.from(new Set(metadata.tags.map(String).filter(Boolean))) : []

@@ -137,7 +137,7 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   );
   await assert.rejects(
     async () => TemplateSystem.importArchive(new Uint8Array(await mismatchBlob.arrayBuffer()), importerOptions),
-    /程式語言宣告不一致/
+    /Manifest 宣告不一致/
   );
 
   const unsafeZip = await sandbox.__buildBrowserZip([{ name: 'template/../escape.txt', data: 'not allowed' }]);

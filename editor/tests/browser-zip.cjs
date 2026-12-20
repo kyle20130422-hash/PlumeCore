@@ -126,7 +126,7 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   const mismatchedProject = {
     ...templateProject,
     scriptLanguage: 'python',
-    objects: templateProject.objects.map(node => ({ ...node, scriptLanguage: 'python' }))
+    objects: templateProject.objects.map(node => ({ ...node, scriptLanguage: 'python', srcData: '' }))
   };
   const mismatchEntries = [
     { name: 'manifest.json', data: JSON.stringify(templateManifest) },

@@ -22,7 +22,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
     let isGameMode = !!startupProjectData;
     let embeddedProjectData = null;
-    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '', scriptLanguage: 'javascript', scriptLanguageMixed: false, scriptLanguageBackups: [] };
+    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '', scriptLanguage: 'javascript', scriptLanguageMixed: false, scriptLanguageBackups: [], templateManifest: null };
     if (HUB_PROJECT_ID) window.PlumeProjectMeta.engineType = HUB_PROJECT_ENGINE_TYPE;
     if (HUB_PROJECT_NAME && (!window.PlumeProjectMeta.name || window.PlumeProjectMeta.name === '我的 PlumeCore 專案')) window.PlumeProjectMeta.name = HUB_PROJECT_NAME;
 
@@ -363,6 +363,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         scriptLanguageMixed,
         scriptLanguageProfile: window.PlumeScriptLanguage?.createProjectProfile?.(projectScriptLanguage, ENGINE_VERSION) || { language: projectScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
         scriptLanguageBackups: Array.isArray(window.PlumeProjectMeta?.scriptLanguageBackups) ? window.PlumeProjectMeta.scriptLanguageBackups.slice(-5) : [],
+        templateManifest: window.PlumeProjectMeta?.templateManifest ? JSON.parse(JSON.stringify(window.PlumeProjectMeta.templateManifest)) : null,
         engineType: activeEngineType,
         version: PROJECT_VERSION,
         exportedAt: new Date().toISOString(),
@@ -895,7 +896,8 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         scriptLanguage: defaultScriptLanguage,
         scriptLanguageMixed: !!data.scriptLanguageMixed || !!importedScriptLanguageMixed,
         scriptLanguageProfile: window.PlumeScriptLanguage?.normalizeProjectProfile?.({ ...(data.scriptLanguageProfile || {}), language: defaultScriptLanguage }, defaultScriptLanguage) || { language: defaultScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
-        scriptLanguageBackups: Array.isArray(data.scriptLanguageBackups) ? data.scriptLanguageBackups.slice(-5) : []
+        scriptLanguageBackups: Array.isArray(data.scriptLanguageBackups) ? data.scriptLanguageBackups.slice(-5) : [],
+        templateManifest: data.templateManifest && typeof data.templateManifest === 'object' ? JSON.parse(JSON.stringify(data.templateManifest)) : null
       };
       if (typeof PlumeComponentSystem !== 'undefined') {
         // 匯入不同專案時必須完整替換 Action Map，不能殘留上一個專案的自訂按鍵。

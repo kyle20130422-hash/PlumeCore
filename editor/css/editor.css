@@ -105,7 +105,7 @@ main { position: relative; }
 #scriptModalHeader { height:42px; flex:none; background:#2d2d2d; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-bottom:1px solid #111; color:#9cdcfe; font-size:12px; }
 #scriptModalClose { border:0; background:#713b3b; color:#fff; font-size:20px; width:30px; height:28px; cursor:pointer; border-radius:3px; }
 #scriptModalHeader .script-language-declaration { display:flex; align-items:center; gap:7px; color:#c5d7df; font-size:11px; white-space:nowrap; }
-#scriptModalHeader #scriptLanguageNode { max-width:150px; padding:5px 7px; border:1px solid #52616c; border-radius:3px; background:#171d23; color:#e8f1f5; font:11px inherit; }
+#scriptModalHeader #scriptLanguageNode { max-width:150px; padding:5px 7px; border:1px solid #52616c; border-radius:3px; background:#171d23; color:#e8f1f5; font:inherit; font-size:11px; }
 #plume-engine-suite #pc-script-language-settings { margin-top:22px; padding-top:16px; border-top:1px solid #2b3a44; }
 #plume-engine-suite #pc-script-language-settings h3 { margin:0 0 8px; color:#d5e5eb; font-size:13px; }
 #plume-engine-suite #pc-script-language-settings .pc-script-language-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }

@@ -1,0 +1,64 @@
+const assert = require('node:assert/strict');
+const ScriptLanguage = require('../js/script-language.js');
+const TemplateSystem = require('../js/template-system.js');
+
+const manifest = {
+  format: 'PlumeCoreTemplate',
+  formatVersion: 1,
+  name: '跨語言範本',
+  engine: { id: 'PlumeCore', minVersion: '12.6.20', apiVersion: 1 },
+  scripting: { language: 'javascript', profile: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1 },
+  projectFile: 'project.json',
+  dependencies: [],
+  tags: ['2D']
+};
+
+const project = {
+  name: '範本測試',
+  scriptLanguage: 'javascript',
+  objects: [
+    { id: 'n1', name: '玩家', scriptLanguage: 'javascript', scriptText: 'function update() {\n  log("ready");\n}', scriptLifecycle: { onStart: 'log("start");' } },
+    { id: 'n2', name: '牆壁', scriptLanguage: 'javascript', scriptText: '', scriptLifecycle: {} }
+  ]
+};
+
+assert.equal(TemplateSystem.validateManifest(manifest, { converter: ScriptLanguage }).valid, true);
+assert.equal(TemplateSystem.validateProject(project, manifest, { converter: ScriptLanguage }).valid, true);
+
+const prepared = TemplateSystem.prepareProject(project, manifest, {
+  converter: ScriptLanguage,
+  engineVersion: '12.6.20',
+  targetLanguage: 'python'
+});
+assert.equal(prepared.project.scriptLanguage, 'python');
+assert.equal(prepared.project.scriptLanguageMixed, false);
+assert.equal(prepared.project.objects.every(node => node.scriptLanguage === 'python'), true);
+assert.match(prepared.project.objects[0].scriptText, /def update/);
+assert.equal(prepared.project.scriptLanguageBackups.length, 1);
+assert.equal(project.scriptLanguage, 'javascript');
+assert.match(project.objects[0].scriptText, /function update/);
+
+const sameLanguage = TemplateSystem.prepareProject(project, manifest, { converter: ScriptLanguage });
+assert.equal(sameLanguage.targetLanguage, 'javascript');
+assert.equal(sameLanguage.project.scriptLanguageBackups?.length || 0, 0);
+
+const unsupportedManifest = { ...manifest, scripting: { ...manifest.scripting, profile: 'native-csharp' } };
+assert.equal(TemplateSystem.validateManifest(unsupportedManifest, { converter: ScriptLanguage }).valid, false);
+
+const tooNew = { ...manifest, engine: { ...manifest.engine, minVersion: '99.0.0' } };
+assert.equal(TemplateSystem.validateManifest(tooNew, { converter: ScriptLanguage, engineVersion: '12.6.20' }).valid, false);
+
+const unsafePath = { ...manifest, projectFile: '../outside.json' };
+assert.equal(TemplateSystem.validateManifest(unsafePath, { converter: ScriptLanguage }).valid, false);
+
+const mismatchProject = { ...project, scriptLanguage: 'python' };
+assert.equal(TemplateSystem.validateProject(mismatchProject, manifest, { converter: ScriptLanguage }).valid, false);
+
+const failedProject = {
+  scriptLanguage: 'javascript',
+  objects: [{ id: 'bad', name: '不支援語法', scriptLanguage: 'javascript', scriptText: 'class Unsupported {}', scriptLifecycle: {} }]
+};
+assert.throws(() => TemplateSystem.prepareProject(failedProject, manifest, { converter: ScriptLanguage, targetLanguage: 'python' }));
+assert.match(failedProject.objects[0].scriptText, /class Unsupported/);
+
+console.log('PlumeCore template language compatibility tests passed.');

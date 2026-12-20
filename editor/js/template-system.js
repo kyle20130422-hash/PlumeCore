@@ -484,8 +484,8 @@
         restoredAssetCount++;
       }
       project = restoreTemplateAssetReferences(project, assetsByPath);
-    } else if (project.objects.some(node => typeof node?.srcData === 'string' && /^assets\//i.test(node.srcData))) {
-      throw new Error('範本引用外部素材，但缺少 assets/manifest.json。');
+    } else {
+      project = restoreTemplateAssetReferences(project, new Map());
     }
 
     project.templateManifest = manifest;

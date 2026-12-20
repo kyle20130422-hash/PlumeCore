@@ -1391,35 +1391,25 @@
   function renderSettingsTab() {
     const meta = global.PlumeProjectMeta || {};
     const language = global.PlumeScriptLanguage?.normalizeLanguage?.(meta.scriptLanguage || 'javascript') || 'javascript';
-    const info = global.getProjectScriptLanguageInfo?.() || { language, mixed: false, codedNodes: 0, totalNodes: 0 };
+    const info = global.getProjectScriptLanguageInfo?.() || { codedNodes: 0, totalNodes: 0, mixed: false };
     const languageOptions = [['javascript','JavaScript'],['csharp','C#'],['cpp','C++'],['python','Python']]
       .map(([value,label]) => '<option value="' + value + '"' + (language === value ? ' selected' : '') + '>' + label + '</option>').join('');
-    const currentLabel = info.mixed
-      ? '混合語言（舊專案）'
-      : ({ javascript: 'JavaScript', csharp: 'C#', cpp: 'C++', python: 'Python' }[info.language || language] || language);
     return '<h2>引擎工作室設定</h2>' +
-      '<p>調整工作室的介面語言與整個專案使用的程式語言。</p>' +
+      '<p>調整工作室介面語言，以及新建節點預設使用的程式語言。</p>' +
       '<div class="pc-field-grid"><div><label>介面語言</label><div id="pc-language-setting-mount" aria-label="介面語言選擇"></div></div></div>' +
       '<div class="pc-note">介面語言偏好已儲存於此瀏覽器，Hub 與工作室會自動同步。</div>' +
       '<section id="pc-script-language-settings">' +
         '<h3>專案程式語言</h3>' +
-        '<p>這是專案層級設定。變更時會一次轉換所有房間、全域物件與所有節點的主程式及生命週期腳本；之後新增的節點也會使用此語言。</p>' +
+        '<p>這是範本與新節點使用的語言標記。變更時只更新預設值，不會改寫任何既有節點程式碼。</p>' +
         '<div class="pc-field-grid pc-script-language-grid">' +
-          '<div><label>目前專案語言</label><div class="pc-script-language-value" id="scriptLanguageCurrent">' + currentLabel + '</div></div>' +
-          '<div><label>程式碼節點數</label><div class="pc-script-language-value" id="scriptLanguageNodeName">' + info.codedNodes + ' / ' + info.totalNodes + '</div></div>' +
-          '<label for="scriptLanguageTarget">目標程式語言<select id="scriptLanguageTarget" onchange="clearProjectScriptLanguagePreview()">' + languageOptions + '</select></label>' +
+          '<div><label>程式碼節點數</label><div class="pc-script-language-value" id="scriptLanguageNodeName">' + info.codedNodes + ' / ' + info.totalNodes + (info.mixed ? '（混合語言）' : '') + '</div></div>' +
+          '<label for="scriptLanguageDefault">新建節點預設語言<select id="scriptLanguageDefault" onchange="setProjectScriptLanguage(this.value)">' + languageOptions + '</select></label>' +
         '</div>' +
-        '<div class="pc-suite-row">' +
-          '<button class="pc-action" type="button" id="scriptLanguagePreviewButton" onclick="previewProjectScriptLanguageConversion()">系統轉換預檢</button>' +
-          '<button class="pc-action" type="button" id="scriptLanguageAIButton" onclick="convertProjectScriptLanguageAI()">AI 整批轉換預覽</button>' +
-          '<button class="pc-action primary" type="button" id="scriptLanguageSystemButton" onclick="applyProjectScriptLanguagePreview()" disabled>套用整批轉換</button>' +
-          '<button class="pc-action" type="button" id="scriptLanguageRestoreButton" onclick="restoreProjectScriptLanguageBackup()" disabled>還原上次整批轉換</button>' +
-        '</div>' +
-        '<div class="pc-note" id="scriptLanguageStatus" role="status" aria-live="polite">先執行預檢或 AI 預覽；所有程式碼驗證通過後才可套用。</div>' +
-        '<details class="pc-script-preview"><summary>檢視轉換後的程式碼預覽</summary><pre id="scriptLanguagePreviewDetails">尚未產生轉換預覽。</pre></details>' +
-      '</section>' +
-      '<div class="pc-note">系統轉換支援 JavaScript、C#、C++、Python 的 PlumeCore 共通語法子集，不是完整原生編譯器。轉換只改變程式碼語法，並以相同的 PlumeCore JavaScript 執行環境運作；不轉換 PlumeCore 指令、全域底層代碼或組件欄位。任何節點／生命週期腳本不支援或語法檢查失敗，整批都不會套用。每次整批轉換會建立專案級備份，最多保留五份。</div>';
+        '<div class="pc-note" id="scriptLanguageCurrent">目前預設語言：' + language + '</div>' +
+        '<div class="pc-note" id="scriptLanguageStatus" role="status" aria-live="polite">切換預設語言不會轉換既有程式碼。每個節點可在程式碼編輯器中單獨標記語言。</div>' +
+      '</section>';
   }
+
   function renderExternalEditorTab() {
     const bridge = global.PlumeExternalEditor;
     const settings = bridge?.getSettings?.() || { editor: 'vscode', workspacePath: '', relativeFile: '' };

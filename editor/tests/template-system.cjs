@@ -80,6 +80,7 @@ assert.match(browserPlatform, /async function exportTemplateZip/);
 assert.match(browserPlatform, /data-export-template/);
 assert.match(browserPlatform, /manifest\.json/);
 assert.match(browserPlatform, /assets\/manifest\.json/);
+assert.match(browserPlatform, /blob\.size > 64 \* 1024 \* 1024/);
 assert.match(core, /templateManifest: window\.PlumeProjectMeta/);
 assert.match(core, /templateManifest: data\.templateManifest/);
 assert.match(panels, /templateManifest: meta\.templateManifest/);

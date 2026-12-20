@@ -7,10 +7,6 @@
 
   const FORMAT = 'PlumeCoreTemplate';
   const FORMAT_VERSION = 1;
-  const PROFILE = 'plumecore-portable-v1';
-  const PROFILE_VERSION = 1;
-  const SCRIPT_API_VERSION = 1;
-  const BACKUP_LIMIT = 5;
   const HOOKS = ['onStart', 'onFixedUpdate', 'onStop'];
 
   function clone(value) {
@@ -409,7 +405,7 @@
   }
 
   return Object.freeze({
-    FORMAT, FORMAT_VERSION, PROFILE, PROFILE_VERSION, SCRIPT_API_VERSION,
+    FORMAT, FORMAT_VERSION,
     compareVersions, validateManifest, validateProject, createManifest,
     readZipArchive, importArchive, restoreTemplateAssetReferences
   });

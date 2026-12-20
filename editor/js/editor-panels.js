@@ -71,7 +71,13 @@
   function setProjectScriptLanguage(language) {
     const meta = global.PlumeProjectMeta || (global.PlumeProjectMeta = {});
     try {
-      meta.scriptLanguage = global.PlumeScriptLanguage.normalizeLanguage(language);
+      const nextLanguage = global.PlumeScriptLanguage.normalizeLanguage(language);
+      const changed = nextLanguage !== String(meta.scriptLanguage || 'javascript');
+      meta.scriptLanguage = nextLanguage;
+      if (changed && meta.templateManifest) {
+        meta.templateManifest = null;
+        setProjectScriptLanguageStatus('已變更新建節點的預設語言；範本來源宣告已解除，原有程式碼未修改。');
+      }
     } catch (error) {
       setProjectScriptLanguageStatus('程式語言標記無效：' + error.message, true);
       return false;
@@ -95,7 +101,12 @@
     const obj = getScriptEditingObject();
     if (!obj) return false;
     try {
-      obj.scriptLanguage = global.PlumeScriptLanguage.normalizeLanguage(language);
+      const nextLanguage = global.PlumeScriptLanguage.normalizeLanguage(language);
+      const changed = nextLanguage !== String(obj.scriptLanguage || global.PlumeProjectMeta?.scriptLanguage || 'javascript');
+      obj.scriptLanguage = nextLanguage;
+      if (changed && global.PlumeProjectMeta?.templateManifest) {
+        global.PlumeProjectMeta.templateManifest = null;
+      }
       global.compileScript?.(obj);
       global.markProjectDirty?.();
       global.refreshHierarchy?.();

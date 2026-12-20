@@ -37,12 +37,16 @@
       path.split('/').every(part => part && part !== '.' && part !== '..');
   }
 
+  function normalizeDeclaredLanguage(value, options = {}) {
+    const languageApi = options.languageApi || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
+    if (!languageApi?.normalizeLanguage) throw new Error('程式語言標記模組尚未載入。');
+    return languageApi.normalizeLanguage(value || 'javascript');
+  }
+
   function validateManifest(manifest, options = {}) {
     const errors = [];
-    const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
     const engineVersion = String(options.engineVersion || '12.6.22');
     const apiVersion = Number.isInteger(options.apiVersion) ? options.apiVersion : 1;
-
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
       return { valid: false, errors: ['範本缺少有效的 Manifest。'] };
     }
@@ -54,26 +58,19 @@
     else {
       if (engine.id !== 'PlumeCore') errors.push('範本不是由 PlumeCore 建立。');
       if (!versionParts(engine.minVersion)) errors.push('範本最低引擎版本格式錯誤。');
-      else {
-        const comparison = compareVersions(engine.minVersion, engineVersion);
-        if (comparison === 1) errors.push('範本需要 PlumeCore ' + engine.minVersion + ' 或更新版本；目前版本為 ' + engineVersion + '。');
+      else if (compareVersions(engine.minVersion, engineVersion) === 1) {
+        errors.push('範本需要 PlumeCore ' + engine.minVersion + ' 或更新版本；目前版本為 ' + engineVersion + '。');
       }
       if (!Number.isInteger(engine.apiVersion) || engine.apiVersion < 1) errors.push('範本引擎 API 版本無效。');
       else if (engine.apiVersion > apiVersion) errors.push('範本使用較新的引擎 API（' + engine.apiVersion + '），目前無法安全載入。');
     }
 
+    let language = '';
     const scripting = manifest.scripting;
-    if (!scripting || typeof scripting !== 'object') errors.push('範本缺少程式語言中繼資料。');
+    if (!scripting || typeof scripting !== 'object') errors.push('範本缺少程式語言宣告。');
     else {
-      try {
-        if (!converter?.normalizeLanguage) throw new Error('轉換器尚未載入。');
-        converter.normalizeLanguage(scripting.language);
-      } catch (error) {
-        errors.push('範本程式語言無效：' + error.message);
-      }
-      if (scripting.profile !== PROFILE) errors.push('範本使用不支援的可攜語法設定檔。');
-      if (scripting.profileVersion !== PROFILE_VERSION) errors.push('範本可攜語法設定檔版本不支援。');
-      if (scripting.apiVersion !== SCRIPT_API_VERSION || scripting.apiVersion > apiVersion) errors.push('範本腳本 API 版本不相容。');
+      try { language = normalizeDeclaredLanguage(scripting.language, options); }
+      catch (error) { errors.push('範本程式語言宣告無效：' + error.message); }
     }
 
     if (typeof manifest.projectFile !== 'string' || !safeRelativePath(manifest.projectFile)) {
@@ -88,8 +85,7 @@
         new Set(manifest.dependencies).size !== manifest.dependencies.length) {
       errors.push('範本依賴清單格式錯誤或包含重複項目。');
     }
-
-    return { valid: errors.length === 0, errors, manifest: errors.length ? undefined : clone(manifest) };
+    return { valid: errors.length === 0, errors, manifest: errors.length ? undefined : clone(manifest), language };
   }
 
   function validateProject(projectData, manifest, options = {}) {
@@ -100,13 +96,12 @@
     const manifestResult = validateManifest(manifest, options);
     errors.push(...manifestResult.errors);
     if (!manifestResult.valid) return { valid: false, errors };
+    const declared = manifestResult.language;
 
-    const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    const declared = converter.normalizeLanguage(manifest.scripting.language);
     if (projectData.scriptLanguage) {
       try {
-        if (converter.normalizeLanguage(projectData.scriptLanguage) !== declared) {
-          errors.push('專案 JSON 的程式語言與 Manifest 宣告不一致。');
+        if (normalizeDeclaredLanguage(projectData.scriptLanguage, options) !== declared) {
+          errors.push('專案 JSON 的程式語言與範本 Manifest 宣告不一致；不會自動改寫程式碼。');
         }
       } catch (error) {
         errors.push('專案 JSON 的程式語言無效：' + error.message);
@@ -117,10 +112,11 @@
       if (!node || typeof node !== 'object') continue;
       const hasCode = String(node.scriptText || '').trim() ||
         HOOKS.some(hook => String(node.scriptLifecycle?.[hook] || '').trim());
-      if (!hasCode || !node.scriptLanguage) continue;
+      if (!hasCode) continue;
+      const nodeLanguage = node.scriptLanguage || projectData.scriptLanguage || declared;
       try {
-        if (converter.normalizeLanguage(node.scriptLanguage) !== declared) {
-          errors.push('節點「' + String(node.name || node.id || '未命名') + '」的語言與範本 Manifest 不一致。');
+        if (normalizeDeclaredLanguage(nodeLanguage, options) !== declared) {
+          errors.push('節點「' + String(node.name || node.id || '未命名') + '」的語言與範本宣告不一致；請先自行整理程式碼，再建立範本。');
         }
       } catch (error) {
         errors.push('節點「' + String(node.name || node.id || '未命名') + '」的語言無效：' + error.message);
@@ -129,100 +125,8 @@
     return { valid: errors.length === 0, errors, language: declared };
   }
 
-  function validateCode(source, language, converter) {
-    const code = String(source || '');
-    if (!code.trim()) return;
-    const javascript = converter.toJavaScript(code, language);
-    new Function('self', 'dt', 'Input', 'canvas', 'log', 'gameObjects', 'Physics', javascript);
-  }
-
-  function makeSnapshot(project, sourceLanguage) {
-    return {
-      language: sourceLanguage,
-      mixed: false,
-      profile: project.scriptLanguageProfile ? clone(project.scriptLanguageProfile) : null,
-      savedAt: new Date().toISOString(),
-      nodes: project.objects.map(node => ({
-        id: node.id,
-        name: String(node.name || '未命名節點'),
-        language: node.scriptLanguage || sourceLanguage,
-        scriptText: String(node.scriptText || ''),
-        scriptLifecycle: Object.fromEntries(HOOKS.map(hook => [hook, String(node.scriptLifecycle?.[hook] || '')]))
-      }))
-    };
-  }
-
-  function prepareProject(projectData, manifest, options = {}) {
-    const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    if (!converter) throw new Error('程式語言轉換器尚未載入。');
-    const validation = validateProject(projectData, manifest, { ...options, converter });
-    if (!validation.valid) {
-      const error = new Error('範本相容性檢查失敗：' + validation.errors.join('；'));
-      error.issues = validation.errors;
-      throw error;
-    }
-
-    const project = clone(projectData);
-    const sourceLanguage = validation.language;
-    const targetLanguage = converter.normalizeLanguage(options.targetLanguage || sourceLanguage);
-    const snapshot = targetLanguage === sourceLanguage ? null : makeSnapshot(project, sourceLanguage);
-    const issues = [];
-
-    for (const node of project.objects) {
-      if (!node || typeof node !== 'object') continue;
-      const sourceFields = {
-        scriptText: String(node.scriptText || ''),
-        ...Object.fromEntries(HOOKS.map(hook => [hook, String(node.scriptLifecycle?.[hook] || '')]))
-      };
-      const convertedFields = {};
-      for (const [field, source] of Object.entries(sourceFields)) {
-        try {
-          const converted = source.trim() && sourceLanguage !== targetLanguage
-            ? converter.convert(source, sourceLanguage, targetLanguage).code
-            : source;
-          validateCode(converted, targetLanguage, converter);
-          convertedFields[field] = converted;
-        } catch (error) {
-          issues.push('節點「' + String(node.name || node.id || '未命名') + '」/' +
-            (field === 'scriptText' ? '主程式' : field) + '：' + error.message);
-        }
-      }
-      node.scriptText = convertedFields.scriptText ?? sourceFields.scriptText;
-      node.scriptLifecycle = Object.fromEntries(HOOKS.map(hook => [hook, convertedFields[hook] ?? sourceFields[hook]]));
-      node.scriptLanguage = targetLanguage;
-    }
-
-    if (issues.length) {
-      const error = new Error('範本程式碼無法完整轉換，尚未載入任何節點：' + issues.slice(0, 8).join('；'));
-      error.issues = issues;
-      throw error;
-    }
-
-    if (snapshot) {
-      project.scriptLanguageBackups = (Array.isArray(project.scriptLanguageBackups) ? project.scriptLanguageBackups : [])
-        .concat([snapshot]).slice(-BACKUP_LIMIT);
-    }
-    project.scriptLanguage = targetLanguage;
-    project.scriptLanguageMixed = false;
-    project.scriptLanguageProfile = converter.createProjectProfile(targetLanguage, options.engineVersion || '12.6.22');
-    project.templateManifest = clone(manifest);
-    project.templateManifest.scripting = converter.createTemplateScripting(targetLanguage, options.engineVersion || '12.6.22');
-
-    return {
-      project,
-      sourceLanguage,
-      targetLanguage,
-      convertedNodes: snapshot ? project.objects.length : 0,
-      convertedScripts: snapshot ? project.objects.reduce((count, node) => count +
-        (String(node.scriptText || '').trim() ? 1 : 0) +
-        HOOKS.filter(hook => String(node.scriptLifecycle?.[hook] || '').trim()).length, 0) : 0
-    };
-  }
-
   function createManifest(projectData, metadata = {}, options = {}) {
-    const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    if (!converter) throw new Error('程式語言轉換器尚未載入。');
-    const language = converter.normalizeLanguage(projectData?.scriptLanguage || 'javascript');
+    const language = normalizeDeclaredLanguage(metadata.scriptingLanguage || metadata.language || projectData?.scriptLanguage || 'javascript', options);
     return {
       format: FORMAT,
       formatVersion: FORMAT_VERSION,
@@ -235,13 +139,12 @@
         minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.22'),
         apiVersion: Number.isInteger(metadata.engineApiVersion) ? metadata.engineApiVersion : 1
       },
-      scripting: converter.createTemplateScripting(language, options.engineVersion || '12.6.22'),
+      scripting: { language },
       projectFile: 'project.json',
       dependencies: Array.from(new Set((Array.isArray(metadata.dependencies) ? metadata.dependencies : []).map(String).filter(Boolean))),
       tags: Array.isArray(metadata.tags) ? Array.from(new Set(metadata.tags.map(String).filter(Boolean))) : []
     };
   }
-
 
   function zipCrc32(bytes) {
     let crc = 0xffffffff;
@@ -450,8 +353,6 @@
   }
 
   async function importArchive(input, options = {}) {
-    const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    if (!converter) throw new Error('程式語言轉換器尚未載入。');
     const files = stripTemplateRoot(await readZipArchive(input, options));
     const manifestBytes = files.get('manifest.json');
     if (!manifestBytes) throw new Error('範本 ZIP 缺少 manifest.json。');
@@ -488,23 +389,28 @@
       project = restoreTemplateAssetReferences(project, new Map());
     }
 
-    project.templateManifest = manifest;
-    const prepared = prepareProject(project, manifest, {
-      ...options,
-      converter,
-      targetLanguage: options.targetLanguage || project.scriptLanguage || manifest.scripting?.language
-    });
+    const compatibility = validateProject(project, manifest, options);
+    if (!compatibility.valid) {
+      const error = new Error('範本相容性檢查失敗：' + compatibility.errors.join('；'));
+      error.issues = compatibility.errors;
+      throw error;
+    }
+    project.scriptLanguage = compatibility.language;
+    project.templateManifest = clone(manifest);
     return {
-      ...prepared,
+      project,
       manifest,
+      language: compatibility.language,
+      sourceLanguage: compatibility.language,
       restoredAssetCount,
-      fileCount: files.size
+      fileCount: files.size,
+      convertedScripts: 0
     };
   }
 
   return Object.freeze({
     FORMAT, FORMAT_VERSION, PROFILE, PROFILE_VERSION, SCRIPT_API_VERSION,
-    compareVersions, validateManifest, validateProject, prepareProject, createManifest,
+    compareVersions, validateManifest, validateProject, createManifest,
     readZipArchive, importArchive, restoreTemplateAssetReferences
   });
 });

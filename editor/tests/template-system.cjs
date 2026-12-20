@@ -8,7 +8,7 @@ const manifest = {
   format: 'PlumeCoreTemplate',
   formatVersion: 1,
   name: 'JavaScript 範本',
-  engine: { id: 'PlumeCore', minVersion: '12.6.22', apiVersion: 1 },
+  engine: { id: 'PlumeCore', minVersion: '12.6.23', apiVersion: 1 },
   scripting: { language: 'javascript' },
   projectFile: 'project.json',
   dependencies: [],

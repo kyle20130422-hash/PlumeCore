@@ -24,8 +24,8 @@ const project = {
 
 assert.equal(TemplateSystem.validateManifest(manifest, { converter: ScriptLanguage }).valid, true);
 assert.equal(TemplateSystem.validateProject(project, manifest, { converter: ScriptLanguage }).valid, true);
-assert.equal(ScriptLanguage.createProjectProfile('javascript').minEngineVersion, '12.6.21');
-assert.equal(TemplateSystem.createManifest(project, {}, { converter: ScriptLanguage }).engine.minVersion, '12.6.21');
+assert.equal(ScriptLanguage.createProjectProfile('javascript').minEngineVersion, '12.6.22');
+assert.equal(TemplateSystem.createManifest(project, {}, { converter: ScriptLanguage }).engine.minVersion, '12.6.22');
 
 const prepared = TemplateSystem.prepareProject(project, manifest, {
   converter: ScriptLanguage,

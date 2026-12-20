@@ -114,8 +114,9 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   assert.equal(imported.project.templateManifest.scripting.language, 'python');
 
   const unsafeZip = await sandbox.__buildBrowserZip([{ name: 'template/../escape.txt', data: 'not allowed' }]);
+  const unsafeZipBytes = new Uint8Array(await unsafeZip.arrayBuffer());
   await assert.rejects(
-    () => TemplateSystem.readZipArchive(new Uint8Array(await unsafeZip.arrayBuffer()), {
+    () => TemplateSystem.readZipArchive(unsafeZipBytes, {
       inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
     }),
     /不安全的檔案路徑/

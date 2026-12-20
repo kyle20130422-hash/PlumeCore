@@ -74,7 +74,7 @@ const serviceWorker = fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8
 const browserPlatform = fs.readFileSync(path.join(__dirname, '../js/browser-platform.js'), 'utf8');
 const panels = fs.readFileSync(path.join(__dirname, '../js/editor-panels.js'), 'utf8');
 assert.match(core, /PlumeTemplateSystem\.prepareProject/);
-assert.match(core, /\.zip\|\\.plumetemplate/);
+assert.match(core, /accept = '\\.json,\\.zip,\\.plumetemplate/);
 assert.match(core, /PlumeTemplateSystem\.importArchive/);
 assert.match(browserPlatform, /async function exportTemplateZip/);
 assert.match(browserPlatform, /data-export-template/);

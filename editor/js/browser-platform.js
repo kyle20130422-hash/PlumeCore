@@ -552,6 +552,66 @@ ${embeddedScripts}
     }
   }
 
+
+  async function exportTemplateZip() {
+    const host = window.PlumeCoreAIHost;
+    if (!host || typeof host.getProjectData !== 'function') {
+      alert('引擎尚未完成初始化，請稍後再建立範本。');
+      return;
+    }
+    const button = document.querySelector('#pcExportCenter [data-export-template]');
+    const previousText = button?.textContent;
+    if (button) { button.disabled = true; button.textContent = '正在建立範本…'; }
+    try {
+      if (!window.PlumeTemplateSystem?.createManifest) throw new Error('範本系統尚未載入。');
+      const sourceProject = host.getProjectData();
+      const nameInput = document.querySelector('#pcExportCenter [data-template-name]');
+      const authorInput = document.querySelector('#pcExportCenter [data-template-author]');
+      const descriptionInput = document.querySelector('#pcExportCenter [data-template-description]');
+      const templateName = String(nameInput?.value || sourceProject.name || 'PlumeCore 範本').trim().slice(0, 120) || 'PlumeCore 範本';
+      const metadata = {
+        name: templateName,
+        author: String(authorInput?.value || '').trim().slice(0, 120),
+        description: String(descriptionInput?.value || '').trim().slice(0, 2000)
+      };
+      const portable = collectBrowserExportAssets(sourceProject);
+      const project = portable.project;
+      const manifest = window.PlumeTemplateSystem.createManifest(project, metadata, { engineVersion: '12.6.22' });
+      project.templateManifest = manifest;
+      const entries = [
+        { name: 'manifest.json', data: JSON.stringify(manifest, null, 2) },
+        { name: manifest.projectFile, data: JSON.stringify(project, null, 2) },
+        { name: 'assets/manifest.json', data: JSON.stringify(portable.manifest, null, 2) },
+        ...portable.files,
+        { name: 'README.txt', data:
+          metadata.name + '\nPlumeCore 專案範本\n\n' +
+          '匯入方式：在 PlumeCore 編輯器上方選擇「開啟專案／範本」，再選取本 ZIP。\n' +
+          '範本包含 manifest.json、project.json 與 assets/ 素材資料夾。匯入時會檢查引擎、API、程式語言及素材完整性。\n' +
+          '若目前專案語言與範本不同，可在匯入時選擇轉換；轉換未通過驗證時不會載入。\n\n' +
+          '素材以原始位元組保存；啟用像素顏色替換的圖片與影片會繼續保留為內嵌資料，以維持取色與透明度功能。'
+        }
+      ];
+      const archiveEntries = nestBrowserZipEntries(entries, safeFileName(templateName));
+      const blob = await buildBrowserZip(archiveEntries);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = safeFileName(templateName) + '.plumetemplate.zip';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const message = '已建立 PlumeCore 範本 ZIP：' + anchor.download + '（' + entries.length + ' 個檔案，含 ' + portable.files.length + ' 個外部素材檔）。';
+      if (typeof window.log === 'function') window.log(message, 'sys'); else alert(message);
+    } catch (error) {
+      console.error(error);
+      alert('範本 ZIP 建立失敗：' + error.message);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = previousText || '建立範本 ZIP'; }
+    }
+  }
+
   function installExportCenter() {
     if (document.getElementById('pcExportCenter')) return;
     const style = document.createElement('style');
@@ -564,7 +624,7 @@ ${embeddedScripts}
       '#pcExportCenter .pc-export-close{width:30px;height:30px;background:#202c35;border:1px solid #3b4a55;color:#aab8c0;border-radius:4px;cursor:pointer}' +
       '#pcExportCenter .pc-export-body{padding:20px}' +
       '#pcExportCenter .pc-export-intro{font-size:11px;line-height:1.7;color:#91a1aa;margin:0 0 16px}' +
-      '#pcExportCenter .pc-export-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' +
+      '#pcExportCenter .pc-export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}' +
       '#pcExportCenter .pc-export-card{min-width:0;background:#10171d;border:1px solid #34434d;border-radius:5px;padding:16px;display:flex;flex-direction:column;gap:10px}' +
       '#pcExportCenter .pc-export-card h3{font-size:13px;margin:0;color:#e2edf2}' +
       '#pcExportCenter .pc-export-card p{font-size:10px;line-height:1.7;color:#8698a3;margin:0;flex:1}' +
@@ -572,6 +632,10 @@ ${embeddedScripts}
       '#pcExportCenter .pc-export-card button:hover{background:#1a718b}' +
       '#pcExportCenter .pc-export-card.windows{border-color:#326b68}' +
       '#pcExportCenter .pc-export-card.windows button{background:#17685c;border-color:#2b9b89}' +
+      '#pcExportCenter .pc-template-meta{display:grid;gap:7px;margin:2px 0 4px}' +
+      '#pcExportCenter .pc-template-meta label{display:grid;gap:4px;font-size:10px;color:#9db0bb}' +
+      '#pcExportCenter .pc-template-meta input,#pcExportCenter .pc-template-meta textarea{width:100%;box-sizing:border-box;border:1px solid #3a4a55;background:#0d141a;color:#e0eaf0;border-radius:3px;padding:7px;font:11px Segoe UI,"Microsoft JhengHei",sans-serif}' +
+      '#pcExportCenter .pc-template-meta textarea{min-height:48px;resize:vertical}' +
       '#pcExportCenter .pc-export-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #2b3741;font-size:10px;color:#83949e}' +
       '#pcExportCenter a{color:#82d9dc;text-decoration:none}' +
       '@media(max-width:760px){#pcExportCenter .pc-export-options{grid-template-columns:1fr}#pcExportCenter .pc-export-body{padding:14px}}';
@@ -583,12 +647,15 @@ ${embeddedScripts}
       '<section class="pc-export-window" role="dialog" aria-modal="true" aria-labelledby="pcExportTitle">' +
       '<header class="pc-export-head"><strong id="pcExportTitle">PlumeCore 匯出中心</strong><button type="button" class="pc-export-close" aria-label="關閉">×</button></header>' +
       '<div class="pc-export-body">' +
-      '<p class="pc-export-intro">選擇輸出格式。單檔 HTML 適合快速分享；瀏覽器 ZIP 會將遊戲拆分為 HTML、CSS、JS 元件與場景資料，使用 DEFLATE 壓縮並集中放在專案資料夾；Windows EXE 由本機 Builder 打包。遊戲使用 1920px 寬的高解析度畫布，攝影機仍維持原本 520×340 邏輯視野。</p>' +
+      '<p class="pc-export-intro">選擇輸出格式。HTML 與瀏覽器 ZIP 用於發佈遊戲；PlumeCore 範本 ZIP 用於分享可再次編輯的專案，保留節點、組件、程式碼、房間與素材，可從上方「開啟專案／範本」匯入。</p>' +
       '<div class="pc-export-options">' +
       '<article class="pc-export-card"><h3>HTML5 單檔網頁遊戲</h3><p>輸出單一自包含 HTML 檔，可用 Chrome、Edge 開啟，也能放到網站或 GitHub Pages。</p><button type="button" data-export-web>匯出網頁遊戲 (.html)</button></article>' +
       '<article class="pc-export-card"><h3>瀏覽器版資料夾 ZIP</h3><p>ZIP 會先建立專案名稱資料夾；圖片、影片、音訊與字型改以獨立檔案存放於 assets/，專案資料只保留相對路徑，重複二進位資源只封裝一份；啟用顏色替換的圖片／影片會保留內嵌，以確保 Canvas 像素取色及目標透明度正常。程式碼使用 DEFLATE，媒體不做有損轉碼。解壓後開啟 index.html，遊戲呈現與功能維持相同。</p><button type="button" data-export-browser-zip>匯出瀏覽器版 ZIP</button></article>' +
       '<article class="pc-export-card windows"><h3>Windows 桌面遊戲</h3><p>匯出專用 HTML 建置輸入檔。接著在 Builder 選擇「單檔可攜 EXE」、「安裝程式 Setup.exe」或「未封裝資料夾」。</p><button type="button" data-export-windows>匯出 Windows 建置檔</button></article>' +
-      '</div><div class="pc-export-foot"><span>Windows 打包需要在本機執行 PlumeCore Builder。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
+      '<article class="pc-export-card"><h3>PlumeCore 專案範本 ZIP</h3><p>輸出可再次編輯的專案範本。會保存場景、房間、組件、程式碼與素材；範本 Manifest 記錄引擎及程式語言相容資訊。</p>' +
+      '<div class="pc-template-meta"><label>範本名稱<input type="text" maxlength="120" data-template-name></label><label>作者<input type="text" maxlength="120" data-template-author placeholder="選填"></label><label>簡介<textarea maxlength="2000" data-template-description placeholder="簡單介紹這個範本"></textarea></label></div>' +
+      '<button type="button" data-export-template>建立範本 ZIP</button><small>匯入：關閉此視窗，使用上方「開啟專案／範本」選擇 ZIP。</small></article>' +
+      '</div><div class="pc-export-foot"><span>範本 ZIP 不會發布到網站；它是可自行分享的專案套件。</span><a href="../builder/" target="_blank" rel="noopener">Builder 安裝與使用說明 ↗</a></div>' +
       '</div></section>';
     document.body.appendChild(modal);
     const close = () => { modal.hidden = true; };
@@ -597,6 +664,11 @@ ${embeddedScripts}
     modal.querySelector('[data-export-web]').addEventListener('click', () => { close(); exportStandaloneHtml({ windows: false }); });
     modal.querySelector('[data-export-browser-zip]').addEventListener('click', () => { close(); exportBrowserZip(); });
     modal.querySelector('[data-export-windows]').addEventListener('click', () => { close(); exportStandaloneHtml({ windows: true }); });
+    modal.querySelector('[data-export-template]').addEventListener('click', exportTemplateZip);
+    const templateNameInput = modal.querySelector('[data-template-name]');
+    if (templateNameInput && window.PlumeCoreAIHost?.getProjectData) {
+      try { templateNameInput.value = String(window.PlumeCoreAIHost.getProjectData().name || '我的 PlumeCore 範本'); } catch (_) {}
+    }
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
   }
 
@@ -610,6 +682,7 @@ ${embeddedScripts}
 
   window.exportGame = () => openExportCenter(false);
   window.exportBrowserZip = exportBrowserZip;
+  window.exportTemplateZip = exportTemplateZip;
   window.exportProjectExe = () => openExportCenter(true);
   applyBrowserUI();
   installExportCenter();

@@ -408,13 +408,7 @@
   }
 
   function bytesToDataUrl(bytes, mime) {
-    const safeMime = /^[a-z0-9][a-z0-9!#  return Object.freeze({
-    FORMAT, FORMAT_VERSION, PROFILE, PROFILE_VERSION, SCRIPT_API_VERSION,
-    compareVersions, validateManifest, validateProject, prepareProject, createManifest
-  });^_.+-]*\/[a-z0-9][a-z0-9!#  return Object.freeze({
-    FORMAT, FORMAT_VERSION, PROFILE, PROFILE_VERSION, SCRIPT_API_VERSION,
-    compareVersions, validateManifest, validateProject, prepareProject, createManifest
-  });^_.+-]*$/i.test(String(mime || ''));
+    const safeMime = /^[a-z0-9][a-z0-9!#_.+-]*\/[a-z0-9][a-z0-9!#_.+-]*$/i.test(String(mime || ''));
     if (!safeMime) throw new Error('素材 MIME 類型無效：' + mime);
     let binary = '';
     const chunk = 0x8000;

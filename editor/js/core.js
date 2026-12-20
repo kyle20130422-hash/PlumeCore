@@ -711,9 +711,10 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
       if (data.templateManifest) {
         try {
           if (!window.PlumeTemplateSystem) throw new Error('範本相容性模組尚未載入。');
-          const preparedTemplate = window.PlumeTemplateSystem.prepareProject(data, data.templateManifest, { engineVersion: ENGINE_VERSION });
-          data = preparedTemplate.project;
-          log('範本語言相容檢查通過：' + preparedTemplate.sourceLanguage + ' → ' + preparedTemplate.targetLanguage + '。', 'sys');
+          const compatibility = window.PlumeTemplateSystem.validateProject(data, data.templateManifest, { engineVersion: ENGINE_VERSION });
+          if (!compatibility.valid) throw new Error(compatibility.errors.join('；'));
+          data.scriptLanguage = compatibility.language;
+          log('範本程式語言宣告檢查通過：' + compatibility.language + '；原始碼保持不變。', 'sys');
         } catch (error) {
           log('範本匯入已中止：' + error.message, 'error');
           return;
@@ -950,31 +951,14 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             if (!window.PlumeTemplateSystem?.importArchive) {
               throw new Error('範本 ZIP 匯入模組尚未載入，請重新整理 PlumeCore。');
             }
-            const currentLanguage = window.PlumeScriptLanguage?.normalizeLanguage?.(
-              window.PlumeProjectMeta?.scriptLanguage || 'javascript'
-            ) || 'javascript';
-            let imported = await window.PlumeTemplateSystem.importArchive(file, {
-              engineVersion: ENGINE_VERSION,
-              targetLanguage: currentLanguage
+            const imported = await window.PlumeTemplateSystem.importArchive(file, {
+              engineVersion: ENGINE_VERSION
             });
-            if (imported.sourceLanguage !== imported.targetLanguage) {
-              const convert = confirm(
-                '這個範本使用 ' + imported.sourceLanguage +
-                '，目前工作區的程式語言是 ' + imported.targetLanguage +
-                '。是否先將所有節點程式碼轉換成目前語言？\n\n' +
-                '選擇「確定」：轉換後匯入。\n選擇「取消」：保留範本原本語言。'
-              );
-              if (!convert) {
-                imported = await window.PlumeTemplateSystem.importArchive(file, {
-                  engineVersion: ENGINE_VERSION,
-                  targetLanguage: imported.sourceLanguage
-                });
-              }
-            }
             if (!confirm(
               '即將匯入範本「' + (imported.manifest.name || file.name) + '」。\n' +
-              '程式語言：' + imported.sourceLanguage + ' → ' + imported.targetLanguage + '\n' +
-              '已還原素材：' + imported.restoredAssetCount + ' 個\n\n' +
+              '程式語言：' + imported.language + '\n' +
+              '已還原素材：' + imported.restoredAssetCount + ' 個\n' +
+              '程式碼會依原本內容載入，不會自動轉換。\n\n' +
               '目前編輯中的場景將被替換，是否繼續？'
             )) return;
             if (isPlaying) togglePlay();
@@ -982,7 +966,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             log(
               '已匯入範本「' + (imported.manifest.name || file.name) + '」：' +
               imported.fileCount + ' 個檔案、' + imported.restoredAssetCount +
-              ' 個素材；程式語言 ' + imported.sourceLanguage + ' → ' + imported.targetLanguage + '。',
+              ' 個素材；程式語言：' + imported.language + '（原始碼未改寫）。',
               'sys'
             );
             return;

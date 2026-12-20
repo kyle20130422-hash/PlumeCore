@@ -73,7 +73,7 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
       description: 'ZIP import language declaration',
       scriptingLanguage: 'javascript'
     },
-    { languageApi: ScriptLanguage, engineVersion: '12.6.22' }
+    { languageApi: ScriptLanguage, engineVersion: '12.6.23' }
   );
   templateProject.templateManifest = templateManifest;
   assert.deepEqual(templateManifest.scripting, { language: 'javascript' });

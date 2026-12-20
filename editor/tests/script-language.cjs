@@ -59,7 +59,8 @@ assert.throws(
 
 const core = fs.readFileSync(__dirname + '/../js/core.js', 'utf8');
 assert.match(core, /PlumeScriptLanguage\.toJavaScript/);
-assert.doesNotMatch(core, /PlumeScriptLanguage\.convert|prepareProject|scriptLanguageBackups|scriptLanguageProfile/);
+assert.doesNotMatch(core, /PlumeScriptLanguage\.convert|prepareProject|scriptLanguageBackups|createProjectProfile/);
+assert.match(core, /data\.scriptLanguageProfile\?\.language/, 'Legacy language profile should remain a read-only import fallback.');
 assert.match(core, /scriptLanguage:\s*normalizeImportedScriptLanguage/);
 assert.match(core, /scriptLifecycle:\s*\{/);
 assert.match(core, /loaded\.forEach\(obj => compileScript\(obj\)\)/);

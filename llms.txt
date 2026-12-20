@@ -81,7 +81,7 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 - Project JSON may embed `templateManifest`. The editor validates engine minimum version, engine/script API versions, the portable syntax profile, safe relative project paths, and declared script-language consistency before loading.
 - Import can convert all node main scripts and lifecycle hooks as one transaction. It validates the resulting runtime JavaScript before accepting the import; any unsupported script aborts the entire template load.
 - The manifest is retained in project JSON. Project-wide language changes and undo snapshots keep its scripting language synchronized.
-- This compatibility layer handles an embedded manifest in project JSON. Standalone ZIP extraction and the public template portal are not yet integrated.
+- Template ZIP export creates a single named root folder containing `manifest.json`, `project.json`, `assets/manifest.json`, original media files and a README. Images, video, audio and fonts are deduplicated by byte content; color-replacement source media remains embedded to preserve pixel access. ZIP import supports STORE/DEFLATE, validates path traversal, symlinks, CRC, file count and expanded-size limits, restores asset paths into Data URLs, then preflights and converts all node scripts/lifecycle hooks before replacing the current scene. A failed conversion or missing asset rejects the full import. Use the editor's `開啟專案／範本 (JSON／ZIP)` button. The public template portal and partial-node import are not implemented.
 
 ## Project-wide script language (Engine 12.6.20)
 

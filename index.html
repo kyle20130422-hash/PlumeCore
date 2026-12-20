@@ -31,11 +31,11 @@
     "applicationSubCategory": "2D game engine",
     "operatingSystem": "Modern web browser; Windows x64 for the standalone Builder",
     "browserRequirements": "A modern browser such as Chrome or Edge; WebGL-capable GPU for the 3D workspace",
-    "softwareVersion": "1.4.84",
+    "softwareVersion": "1.4.85",
     "inLanguage": "zh-TW",
     "url": "https://kyle20130422-hash.github.io/PlumeCore/",
     "featureList": [
-      "PlumeCore Engine 12.6.22 with per-room 2D and 3D editing modes",
+      "PlumeCore Engine 12.6.23 with per-room 2D and 3D editing modes",
       "PlumeCore3D 0.6.0 Three.js WebGL editor with viewport transform gizmos",
       "Scene hierarchy, objects, Player and Trigger definitions, components and project-wide node scripts in JavaScript, C#, C++ and Python portable subsets",
       "Rooms, portals, global objects, camera controls and world bounds",
@@ -45,7 +45,7 @@
       "2D materials, point lights, shadows and post-processing effects",
       "PlumeCoreAI with OpenAI, Gemini, OpenRouter, custom compatible endpoints and optional Ollama",
       "Hub project management, IndexedDB autosave, JSON import/export and manual cloud sync",
-      "Editable PlumeCore template ZIP export/import with asset preservation and project-wide script language conversion",
+      "Editable PlumeCore template ZIP export/import with explicit source-language declarations and unchanged script code",
       "HTML, ZIP and Windows EXE game publishing"
     ],
     "description": "PlumeCore 是以 2D 遊戲製作為核心的創作平台，包含瀏覽器編輯器、專案管理、AI 助手、遊戲邏輯與視覺工具，以及網頁和 Windows 發佈流程。3D 工作區保留既有版本並暫停更新。"
@@ -150,7 +150,7 @@
     <div class="status-row">
       <span class="status"><strong>PlumeCore</strong> v12.6.20 · 2D 遊戲編輯</span>
       <span class="status experimental"><strong>3D WebGL</strong> v0.6.0 · 暫停更新</span>
-      <span class="status">Web 1.4.84 · Hub 1.4.36</span>
+      <span class="status">Web 1.4.85 · Hub 1.4.36</span>
     </div>
   </section>
 
@@ -220,7 +220,7 @@
   </section>
 </main>
 
-<footer><div class="wrap footer-row"><span>PlumeCore · 2D Game Engine</span><span>Web 1.4.84 · Engine 12.6.22 · 3D 0.6.0（暫停更新）</span><span><a href="guide/">使用手冊</a> · <a href="llms.txt">AI 索引</a> · <a href="https://github.com/kyle20130422-hash/PlumeCore">GitHub</a> · <a href="https://www.youtube.com/@%E8%BF%B7%E5%B9%BB%E3%81%AE%E7%BD%90%E7%BD%90" target="_blank" rel="noopener noreferrer">創作者 YouTube</a></span></div></footer>
+<footer><div class="wrap footer-row"><span>PlumeCore · 2D Game Engine</span><span>Web 1.4.85 · Engine 12.6.23 · 3D 0.6.0（暫停更新）</span><span><a href="guide/">使用手冊</a> · <a href="llms.txt">AI 索引</a> · <a href="https://github.com/kyle20130422-hash/PlumeCore">GitHub</a> · <a href="https://www.youtube.com/@%E8%BF%B7%E5%B9%BB%E3%81%AE%E7%BD%90%E7%BD%90" target="_blank" rel="noopener noreferrer">創作者 YouTube</a></span></div></footer>
 <script>
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PlumeCore 離線快取註冊失敗：', error)));

@@ -110,10 +110,10 @@
       profileId: PROFILE_ID,
       profileVersion: PROFILE_VERSION,
       apiVersion: SCRIPT_API_VERSION,
-      minEngineVersion: String(source.minEngineVersion || '12.6.20')
+      minEngineVersion: String(source.minEngineVersion || '12.6.21')
     };
   }
-  function createTemplateScripting(language='javascript', engineVersion='12.6.20') {
+  function createTemplateScripting(language='javascript', engineVersion='12.6.21') {
     const project = createProjectProfile(language, engineVersion);
     return {
       language: project.language,

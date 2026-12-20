@@ -305,7 +305,7 @@
       throw new Error('目前範本 ZIP 不支援 ZIP64 格式。');
     }
     if (entryCount > maxEntries) throw new Error('ZIP 項目過多，超過 ' + maxEntries + ' 個檔案上限。');
-    if (eocd + 22 + commentLength > bytes.length || centralOffset + centralSize > eocd) {
+    if (eocd + 22 + commentLength !== bytes.length || centralOffset + centralSize > eocd) {
       throw new Error('ZIP 中央目錄位置不正確。');
     }
 

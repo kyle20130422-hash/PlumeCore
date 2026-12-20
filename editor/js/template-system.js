@@ -40,7 +40,7 @@
   function validateManifest(manifest, options = {}) {
     const errors = [];
     const converter = options.converter || (typeof globalThis !== 'undefined' ? globalThis.PlumeScriptLanguage : null);
-    const engineVersion = String(options.engineVersion || '12.6.20');
+    const engineVersion = String(options.engineVersion || '12.6.21');
     const apiVersion = Number.isInteger(options.apiVersion) ? options.apiVersion : 1;
 
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
@@ -200,9 +200,9 @@
     }
     project.scriptLanguage = targetLanguage;
     project.scriptLanguageMixed = false;
-    project.scriptLanguageProfile = converter.createProjectProfile(targetLanguage, options.engineVersion || '12.6.20');
+    project.scriptLanguageProfile = converter.createProjectProfile(targetLanguage, options.engineVersion || '12.6.21');
     project.templateManifest = clone(manifest);
-    project.templateManifest.scripting = converter.createTemplateScripting(targetLanguage, options.engineVersion || '12.6.20');
+    project.templateManifest.scripting = converter.createTemplateScripting(targetLanguage, options.engineVersion || '12.6.21');
 
     return {
       project,

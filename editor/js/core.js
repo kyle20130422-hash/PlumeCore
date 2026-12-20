@@ -707,6 +707,17 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function loadProject(data) {
       if (!data || typeof data !== 'object') { log('專案格式錯誤', 'error'); return; }
       if (!Array.isArray(data.objects)) { log('專案格式錯誤：缺少 objects 陣列', 'error'); return; }
+      if (data.templateManifest) {
+        try {
+          if (!window.PlumeTemplateSystem) throw new Error('範本相容性模組尚未載入。');
+          const preparedTemplate = window.PlumeTemplateSystem.prepareProject(data, data.templateManifest, { engineVersion: ENGINE_VERSION });
+          data = preparedTemplate.project;
+          log('範本語言相容檢查通過：' + preparedTemplate.sourceLanguage + ' → ' + preparedTemplate.targetLanguage + '。', 'sys');
+        } catch (error) {
+          log('範本匯入已中止：' + error.message, 'error');
+          return;
+        }
+      }
       const normalizeImportedScriptLanguage = value => {
         try { return window.PlumeScriptLanguage?.normalizeLanguage?.(value || 'javascript') || String(value || 'javascript'); }
         catch (_) { return 'javascript'; }

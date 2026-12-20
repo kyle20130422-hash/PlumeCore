@@ -52,6 +52,8 @@ assert.equal(TemplateSystem.validateManifest(tooNew, { converter: ScriptLanguage
 
 const unsafePath = { ...manifest, projectFile: '../outside.json' };
 assert.equal(TemplateSystem.validateManifest(unsafePath, { converter: ScriptLanguage }).valid, false);
+const unsafePreview = { ...manifest, preview: '../../preview.png' };
+assert.equal(TemplateSystem.validateManifest(unsafePreview, { converter: ScriptLanguage }).valid, false);
 
 const mismatchProject = { ...project, scriptLanguage: 'python' };
 assert.equal(TemplateSystem.validateProject(mismatchProject, manifest, { converter: ScriptLanguage }).valid, false);
@@ -69,8 +71,15 @@ const path = require('node:path');
 const core = fs.readFileSync(path.join(__dirname, '../js/core.js'), 'utf8');
 const editorHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8');
+const browserPlatform = fs.readFileSync(path.join(__dirname, '../js/browser-platform.js'), 'utf8');
 const panels = fs.readFileSync(path.join(__dirname, '../js/editor-panels.js'), 'utf8');
 assert.match(core, /PlumeTemplateSystem\.prepareProject/);
+assert.match(core, /\.zip\|\\.plumetemplate/);
+assert.match(core, /PlumeTemplateSystem\.importArchive/);
+assert.match(browserPlatform, /async function exportTemplateZip/);
+assert.match(browserPlatform, /data-export-template/);
+assert.match(browserPlatform, /manifest\.json/);
+assert.match(browserPlatform, /assets\/manifest\.json/);
 assert.match(core, /templateManifest: window\.PlumeProjectMeta/);
 assert.match(core, /templateManifest: data\.templateManifest/);
 assert.match(panels, /templateManifest: meta\.templateManifest/);

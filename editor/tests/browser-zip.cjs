@@ -106,7 +106,7 @@ vm.runInContext(source.slice(start, end) + '\n globalThis.__buildBrowserZip = bu
   );
   const importerOptions = {
     languageApi: ScriptLanguage,
-    engineVersion: '12.6.22',
+    engineVersion: '12.6.23',
     inflateRaw: bytes => zlib.inflateRawSync(Buffer.from(bytes))
   };
   const imported = await TemplateSystem.importArchive(

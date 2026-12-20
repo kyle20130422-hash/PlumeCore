@@ -61,4 +61,16 @@ const failedProject = {
 assert.throws(() => TemplateSystem.prepareProject(failedProject, manifest, { converter: ScriptLanguage, targetLanguage: 'python' }));
 assert.match(failedProject.objects[0].scriptText, /class Unsupported/);
 
+
+const fs = require('node:fs');
+const path = require('node:path');
+const core = fs.readFileSync(path.join(__dirname, '../js/core.js'), 'utf8');
+const editorHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const serviceWorker = fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8');
+assert.match(core, /PlumeTemplateSystem\.prepareProject/);
+assert.match(core, /templateManifest: window\.PlumeProjectMeta/);
+assert.match(core, /templateManifest: data\.templateManifest/);
+assert.match(editorHtml, /js\/template-system\.js/);
+assert.match(serviceWorker, /editor\/js\/template-system\.js/);
+
 console.log('PlumeCore template language compatibility tests passed.');

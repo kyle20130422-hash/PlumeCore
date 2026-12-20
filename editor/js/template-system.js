@@ -228,10 +228,10 @@
       ...(metadata.preview ? { preview: String(metadata.preview) } : {}),
       engine: {
         id: 'PlumeCore',
-        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.20'),
+        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.21'),
         apiVersion: Number.isInteger(metadata.engineApiVersion) ? metadata.engineApiVersion : 1
       },
-      scripting: converter.createTemplateScripting(language, options.engineVersion || '12.6.20'),
+      scripting: converter.createTemplateScripting(language, options.engineVersion || '12.6.21'),
       projectFile: 'project.json',
       dependencies: Array.from(new Set((Array.isArray(metadata.dependencies) ? metadata.dependencies : []).map(String).filter(Boolean))),
       tags: Array.isArray(metadata.tags) ? Array.from(new Set(metadata.tags.map(String).filter(Boolean))) : []

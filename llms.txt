@@ -72,9 +72,16 @@ The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, 
 
 - PlumeCore Web: 1.4.82.
 - PlumeCore Hub Web: 1.4.36.
-- PlumeCore Engine: 12.6.20. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
+- PlumeCore Engine: 12.6.21. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
 - PlumeCore3D: 0.6.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
+
+## Template language compatibility (Engine 12.6.21)
+
+- Project JSON may embed `templateManifest`. The editor validates engine minimum version, engine/script API versions, the portable syntax profile, safe relative project paths, and declared script-language consistency before loading.
+- Import can convert all node main scripts and lifecycle hooks as one transaction. It validates the resulting runtime JavaScript before accepting the import; any unsupported script aborts the entire template load.
+- The manifest is retained in project JSON. Project-wide language changes and undo snapshots keep its scripting language synchronized.
+- This compatibility layer handles an embedded manifest in project JSON. Standalone ZIP extraction and the public template portal are not yet integrated.
 
 ## Project-wide script language (Engine 12.6.20)
 

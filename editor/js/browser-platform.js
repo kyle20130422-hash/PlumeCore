@@ -579,6 +579,7 @@ ${embeddedScripts}
       };
       const portable = collectBrowserExportAssets(sourceProject);
       const project = portable.project;
+      project.scriptLanguage = metadata.scriptingLanguage;
       const manifest = window.PlumeTemplateSystem.createManifest(project, metadata, { engineVersion: '12.6.23' });
       const compatibility = window.PlumeTemplateSystem.validateProject(project, manifest, { engineVersion: '12.6.23' });
       if (!compatibility.valid) {

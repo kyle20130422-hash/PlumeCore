@@ -84,5 +84,5 @@ assert.match(editorHtml, /script-language\.js/);
 
 const serviceWorker = fs.readFileSync(__dirname + '/../../sw.js', 'utf8');
 assert.match(serviceWorker, /editor\/js\/script-language\.js/);
-assert.match(serviceWorker, /CACHE_VERSION = '1\.4\.84'/);
+assert.match(serviceWorker, /CACHE_VERSION = '1\.4\.85'/);
 console.log('PlumeCore runtime language declaration tests passed.');

@@ -935,43 +935,88 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     function openProject() {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.json,application/json';
+      input.accept = '.json,.zip,.plumetemplate,application/json,application/zip';
       input.style.display = 'none';
 
-      input.onchange = (event) => {
+      input.onchange = async event => {
         const file = event.target.files && event.target.files[0];
         input.remove();
         if (!file) return;
+        const isTemplateZip = /\.zip$/i.test(file.name) || /\.plumetemplate$/i.test(file.name) ||
+          file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
 
-        const reader = new FileReader();
-        reader.onload = (loadEvent) => {
-          try {
-            const data = JSON.parse(loadEvent.target.result);
-            if (!data || typeof data !== 'object' || !Array.isArray(data.objects)) {
-              throw new Error('這不是有效的 PlumeCore 專案 JSON（缺少 objects 陣列）。');
+        try {
+          if (isTemplateZip) {
+            if (!window.PlumeTemplateSystem?.importArchive) {
+              throw new Error('範本 ZIP 匯入模組尚未載入，請重新整理 PlumeCore。');
             }
-
-            // 避免較新版本的專案被舊版引擎載入後遺失新欄位。
-            if (Number.isFinite(data.version) && data.version > PROJECT_VERSION) {
-              throw new Error(`此專案使用 v${data.version} 格式，目前引擎支援至 v${PROJECT_VERSION}。請使用較新的 PlumeCore 開啟，以免遺失專案資料。`);
+            const currentLanguage = window.PlumeScriptLanguage?.normalizeLanguage?.(
+              window.PlumeProjectMeta?.scriptLanguage || 'javascript'
+            ) || 'javascript';
+            let imported = await window.PlumeTemplateSystem.importArchive(file, {
+              engineVersion: ENGINE_VERSION,
+              targetLanguage: currentLanguage
+            });
+            if (imported.sourceLanguage !== imported.targetLanguage) {
+              const convert = confirm(
+                '這個範本使用 ' + imported.sourceLanguage +
+                '，目前工作區的程式語言是 ' + imported.targetLanguage +
+                '。是否先將所有節點程式碼轉換成目前語言？\n\n' +
+                '選擇「確定」：轉換後匯入。\n選擇「取消」：保留範本原本語言。'
+              );
+              if (!convert) {
+                imported = await window.PlumeTemplateSystem.importArchive(file, {
+                  engineVersion: ENGINE_VERSION,
+                  targetLanguage: imported.sourceLanguage
+                });
+              }
             }
-
-            if (!confirm(`即將開啟「${file.name}」。\n目前編輯中的場景將被替換，是否繼續？`)) return;
-
+            if (!confirm(
+              '即將匯入範本「' + (imported.manifest.name || file.name) + '」。\n' +
+              '程式語言：' + imported.sourceLanguage + ' → ' + imported.targetLanguage + '\n' +
+              '已還原素材：' + imported.restoredAssetCount + ' 個\n\n' +
+              '目前編輯中的場景將被替換，是否繼續？'
+            )) return;
             if (isPlaying) togglePlay();
-            loadProject(data);
-            log(`已開啟專案檔案：${file.name}`, 'sys');
-          } catch (error) {
-            log(`開啟專案失敗：${error.message}`, 'error');
-            alert(`開啟專案失敗：\n\n${error.message}`);
+            loadProject(imported.project);
+            log(
+              '已匯入範本「' + (imported.manifest.name || file.name) + '」：' +
+              imported.fileCount + ' 個檔案、' + imported.restoredAssetCount +
+              ' 個素材；程式語言 ' + imported.sourceLanguage + ' → ' + imported.targetLanguage + '。',
+              'sys'
+            );
+            return;
           }
-        };
-        reader.onerror = () => {
-          const message = '讀取 JSON 檔案失敗。';
-          log(message, 'error');
-          alert(message);
-        };
-        reader.readAsText(file, 'UTF-8');
+
+          const reader = new FileReader();
+          reader.onload = loadEvent => {
+            try {
+              const data = JSON.parse(loadEvent.target.result);
+              if (!data || typeof data !== 'object' || !Array.isArray(data.objects)) {
+                throw new Error('這不是有效的 PlumeCore 專案 JSON（缺少 objects 陣列）。');
+              }
+              if (Number.isFinite(data.version) && data.version > PROJECT_VERSION) {
+                throw new Error('此專案使用 v' + data.version + ' 格式，目前引擎支援至 v' + PROJECT_VERSION + '。請使用較新的 PlumeCore 開啟，以免遺失專案資料。');
+              }
+              if (!confirm('即將開啟「' + file.name + '」。\n目前編輯中的場景將被替換，是否繼續？')) return;
+              if (isPlaying) togglePlay();
+              loadProject(data);
+              log('已開啟專案檔案：' + file.name, 'sys');
+            } catch (error) {
+              log('開啟專案失敗：' + error.message, 'error');
+              alert('開啟專案失敗：\n\n' + error.message);
+            }
+          };
+          reader.onerror = () => {
+            const message = '讀取 JSON 檔案失敗。';
+            log(message, 'error');
+            alert(message);
+          };
+          reader.readAsText(file, 'UTF-8');
+        } catch (error) {
+          log('開啟範本失敗：' + error.message, 'error');
+          alert('開啟範本失敗：\n\n' + error.message);
+        }
       };
 
       document.body.appendChild(input);

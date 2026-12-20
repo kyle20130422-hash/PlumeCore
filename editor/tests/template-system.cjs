@@ -24,7 +24,7 @@ const project = {
   ]
 };
 
-const options = { languageApi: ScriptLanguage, engineVersion: '12.6.22' };
+const options = { languageApi: ScriptLanguage, engineVersion: '12.6.23' };
 assert.equal(TemplateSystem.validateManifest(manifest, options).valid, true);
 assert.equal(TemplateSystem.validateProject(project, manifest, options).valid, true);
 assert.equal(

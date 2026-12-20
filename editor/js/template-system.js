@@ -41,7 +41,7 @@
 
   function validateManifest(manifest, options = {}) {
     const errors = [];
-    const engineVersion = String(options.engineVersion || '12.6.22');
+    const engineVersion = String(options.engineVersion || '12.6.23');
     const apiVersion = Number.isInteger(options.apiVersion) ? options.apiVersion : 1;
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
       return { valid: false, errors: ['範本缺少有效的 Manifest。'] };
@@ -132,7 +132,7 @@
       ...(metadata.preview ? { preview: String(metadata.preview) } : {}),
       engine: {
         id: 'PlumeCore',
-        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.22'),
+        minVersion: String(metadata.minEngineVersion || options.engineVersion || '12.6.23'),
         apiVersion: Number.isInteger(metadata.engineApiVersion) ? metadata.engineApiVersion : 1
       },
       scripting: { language },

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kyle20130422-hash.github.io/PlumeCore/template-manifest.schema.json",
   "title": "PlumeCore Template Manifest",
-  "description": "Template compatibility contract for the PlumeCore template library.",
+  "description": "Template compatibility contract. The declared project language is informational and must match the source scripts; PlumeCore never rewrites script code during import.",
   "type": "object",
   "required": [
     "format",
@@ -62,10 +62,7 @@
     "scripting": {
       "type": "object",
       "required": [
-        "language",
-        "profile",
-        "profileVersion",
-        "apiVersion"
+        "language"
       ],
       "additionalProperties": false,
       "properties": {
@@ -75,16 +72,22 @@
             "csharp",
             "cpp",
             "python"
-          ]
+          ],
+          "description": "Required source language for all scripts in this project. Import validates this declaration and never converts source code."
         },
         "profile": {
-          "const": "plumecore-portable-v1"
+          "type": "string",
+          "description": "Legacy metadata field; no longer used for source-code conversion."
         },
         "profileVersion": {
-          "const": 1
+          "type": "integer",
+          "minimum": 1,
+          "description": "Legacy metadata field."
         },
         "apiVersion": {
-          "const": 1
+          "type": "integer",
+          "minimum": 1,
+          "description": "Legacy metadata field."
         }
       }
     },

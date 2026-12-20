@@ -22,7 +22,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
     let startupProjectData = (window.__PC_BROWSER_GAME_DATA__ && Array.isArray(window.__PC_BROWSER_GAME_DATA__.objects)) ? window.__PC_BROWSER_GAME_DATA__ : null;
     let isGameMode = !!startupProjectData;
     let embeddedProjectData = null;
-    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '', scriptLanguage: 'javascript', scriptLanguageMixed: false, scriptLanguageBackups: [], templateManifest: null };
+    window.PlumeProjectMeta = window.PlumeProjectMeta || { name: HUB_PROJECT_NAME || '我的 PlumeCore 專案', engineType: HUB_PROJECT_ENGINE_TYPE, iconData: '', lowLevelCode: '', scriptLanguage: 'javascript', scriptLanguageMixed: false, templateManifest: null };
     if (HUB_PROJECT_ID) window.PlumeProjectMeta.engineType = HUB_PROJECT_ENGINE_TYPE;
     if (HUB_PROJECT_NAME && (!window.PlumeProjectMeta.name || window.PlumeProjectMeta.name === '我的 PlumeCore 專案')) window.PlumeProjectMeta.name = HUB_PROJECT_NAME;
 
@@ -361,8 +361,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         name: window.PlumeProjectMeta?.name || '我的 PlumeCore 專案',
         scriptLanguage: projectScriptLanguage,
         scriptLanguageMixed,
-        scriptLanguageProfile: window.PlumeScriptLanguage?.createProjectProfile?.(projectScriptLanguage, ENGINE_VERSION) || { language: projectScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
-        scriptLanguageBackups: Array.isArray(window.PlumeProjectMeta?.scriptLanguageBackups) ? window.PlumeProjectMeta.scriptLanguageBackups.slice(-5) : [],
         templateManifest: window.PlumeProjectMeta?.templateManifest ? JSON.parse(JSON.stringify(window.PlumeProjectMeta.templateManifest)) : null,
         engineType: activeEngineType,
         version: PROJECT_VERSION,
@@ -770,7 +768,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
             onFixedUpdate: typeof raw.scriptLifecycle?.onFixedUpdate === 'string' ? raw.scriptLifecycle.onFixedUpdate : '',
             onStop: typeof raw.scriptLifecycle?.onStop === 'string' ? raw.scriptLifecycle.onStop : ''
           },
-          scriptLanguageBackups: Array.isArray(raw.scriptLanguageBackups) ? raw.scriptLanguageBackups.slice(-5) : [],
           commandText: typeof raw.commandText === 'string' ? raw.commandText : '',
           roomId: typeof raw.roomId === 'string' ? raw.roomId : null,
           isGlobal: !!raw.isGlobal,
@@ -896,8 +893,6 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         lowLevelCode: data.lowLevelCode || '',
         scriptLanguage: defaultScriptLanguage,
         scriptLanguageMixed: !!data.scriptLanguageMixed || !!importedScriptLanguageMixed,
-        scriptLanguageProfile: window.PlumeScriptLanguage?.normalizeProjectProfile?.({ ...(data.scriptLanguageProfile || {}), language: defaultScriptLanguage }, defaultScriptLanguage) || { language: defaultScriptLanguage, profileId: 'plumecore-portable-v1', profileVersion: 1, apiVersion: 1, minEngineVersion: ENGINE_VERSION },
-        scriptLanguageBackups: Array.isArray(data.scriptLanguageBackups) ? data.scriptLanguageBackups.slice(-5) : [],
         templateManifest: data.templateManifest && typeof data.templateManifest === 'object' ? JSON.parse(JSON.stringify(data.templateManifest)) : null
       };
       if (typeof PlumeComponentSystem !== 'undefined') {
@@ -1724,7 +1719,7 @@ const IS_NWJS = (typeof nw !== 'undefined' && nw.App);
         locked: false, visible: true, clickTrigger: false,
         cameraOffsetX: 0, cameraOffsetY: 0, cameraZoomMultiplier: 1.0,
         scriptText: '', scriptLanguage: window.PlumeScriptLanguage?.normalizeLanguage?.(window.PlumeProjectMeta?.scriptLanguage || 'javascript') || 'javascript',
-        commandText: '', scriptLifecycle: { onStart: '', onFixedUpdate: '', onStop: '' }, scriptLanguageBackups: [],
+        commandText: '', scriptLifecycle: { onStart: '', onFixedUpdate: '', onStop: '' },
         roomId: null, isGlobal: false, runtime: { onUpdate: null, lifecycle: {}, error: null },
         _touchingWorld: false, _touchingWall: false, _touchingWallNames: new Set()
       };

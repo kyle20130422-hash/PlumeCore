@@ -79,6 +79,10 @@
     if (typeof manifest.projectFile !== 'string' || !safeRelativePath(manifest.projectFile)) {
       errors.push('範本專案檔路徑無效；不可使用絕對路徑或跳脫資料夾的路徑。');
     }
+    if (manifest.preview !== undefined &&
+        (typeof manifest.preview !== 'string' || String(manifest.preview).includes('\\') || !safeRelativePath(manifest.preview))) {
+      errors.push('範本預覽圖路徑無效；只允許範本資料夾內的相對路徑。');
+    }
     if (!Array.isArray(manifest.dependencies) ||
         manifest.dependencies.some(value => typeof value !== 'string' || !value.trim()) ||
         new Set(manifest.dependencies).size !== manifest.dependencies.length) {

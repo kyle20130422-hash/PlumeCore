@@ -78,7 +78,7 @@ console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, clo
 
 if (!hubHtml.includes('id="view-studio"') || !hubHtml.includes('data-view="studio"') || !hubHtml.includes('PlumeCore Studio')) throw new Error('Hub must expose PlumeCore Studio as an independent sidebar workspace.');
 if (!hubHtml.includes('name="projectType"') || !hubHtml.includes('value="game"') || !hubHtml.includes('value="video"')) throw new Error('New project dialog must offer Game Engine and Video Editing project types.');
-if (!hub.includes("$('input[name=\"projectType\"]').forEach")) throw new Error('Hub project-type radio listeners must query all radio controls.');
+if (!hub.includes("$$('input[name=\"projectType\"]').forEach")) throw new Error('Hub project-type radio listeners must query all radio controls.');
 if (!hub.includes("window.open('about:blank','_blank')") || !hub.includes('openEditor(project.id, launchWindow)') || !hub.includes('launchWindow.location.replace(url.href)')) throw new Error('New project launch must reserve a browser tab synchronously before IndexedDB writes.');
 if (!hub.includes("new URL(isVideo?'video/':'editor/index.html',baseUrl)")) throw new Error('Game and video projects must route to distinct absolute workspace paths.');
 

@@ -16,7 +16,7 @@
   function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
   function setStatus(message) { $('#statusText').textContent = message; }
   function dateLabel(value) { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未修改'; }
-  function projectType(project) { return project?.projectType === 'video' ? 'video' : 'game'; }
+  function projectType(project) { return project?.projectType === 'video' || String(project?.engineVersion || '').startsWith('video-') ? 'video' : 'game'; }
   function engineType(project) { return project?.engineType === '3d' ? '3d' : '2d'; }
   function engineLabel(project) { return projectType(project) === 'video' ? 'PlumeCore Video · 影片剪輯' : 'PlumeCore · 遊戲引擎'; }
   function id() { return crypto.randomUUID ? crypto.randomUUID() : `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
@@ -68,7 +68,7 @@
     }
     const byId = new Map(saved.filter(p => p && p.id).map(p => [String(p.id), p]));
     for (const project of byId.values()) {
-      project.projectType = project.projectType === 'video' ? 'video' : 'game';
+      project.projectType = projectType(project);
       if (project.projectType === 'game' && project.engineType !== '3d') project.engineType = '2d';
     }
     let recoveredCount = 0;

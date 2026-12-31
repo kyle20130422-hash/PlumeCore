@@ -232,7 +232,8 @@
       video.hidden = false;
       if (video.src !== url) video.src = url;
       video.onloadedmetadata = () => { video.currentTime = clip.inPoint; };
-      video.onloadedmetadata();
+      if (video.readyState >= 1) video.onloadedmetadata();
+      else video.load();
     } else if (clip.kind === 'audio') {
       audio.hidden = false;
       if (audio.src !== url) audio.src = url;

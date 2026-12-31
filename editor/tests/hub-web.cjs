@@ -4,6 +4,9 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const hub = fs.readFileSync(path.join(root, 'hub/app.js'), 'utf8');
 const hubHtml = fs.readFileSync(path.join(root, 'hub/index.html'), 'utf8');
+const videoHtml = fs.readFileSync(path.join(root, 'video/index.html'), 'utf8');
+const videoApp = fs.readFileSync(path.join(root, 'video/app.js'), 'utf8');
+const videoCss = fs.readFileSync(path.join(root, 'video/styles.css'), 'utf8');
 const welcomeHtml = fs.readFileSync(path.join(root, 'welcome.html'), 'utf8');
 const landingHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const guideHtml = fs.readFileSync(path.join(root, 'guide/index.html'), 'utf8');
@@ -27,12 +30,13 @@ if (!sitemapXml.includes('<loc>https://kyle20130422-hash.github.io/PlumeCore/</l
 if (!landingHtml.includes('PlumeCore3D') || !landingHtml.includes('PlumeCore2D') || !landingHtml.includes('href="guide/"') || !landingHtml.includes('href="llms.txt"')) throw new Error('Public homepage must represent both engine workspaces and link the documentation and AI index.');
 if (!guideHtml.includes('id="components"') || !guideHtml.includes('id="plumecore-ai"') || !guideHtml.includes('id="3d"') || !guideHtml.includes('組件清單與用途')) throw new Error('Full user guide must document components, PlumeCoreAI and the 3D workspace.');
 if (!llmsText.includes('## Accuracy rules for AI assistants') || !llmsText.includes('PlumeCore3D: 0.6.0') || !llmsText.includes('inspect_scene')) throw new Error('AI-readable product reference must describe engine maturity, safe operating rules and AI tools.');
-if (!serviceWorker.includes('"guide/index.html"') || !serviceWorker.includes('"llms.txt"')) throw new Error('Service worker must precache the public guide and AI reference.');
+if (!serviceWorker.includes('"guide/index.html"') || !serviceWorker.includes('"llms.txt"') || !serviceWorker.includes('"video/index.html"') || !serviceWorker.includes('"video/app.js"')) throw new Error('Service worker must precache the public guide, AI reference and video workspace.');
 if (!hubHtml.includes('name="robots" content="noindex,follow"') || !editorHtml.includes('name="robots" content="noindex,follow"')) throw new Error('Interactive Hub and Editor workspaces must not compete with the public landing page in search results.');
 if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtml.includes('/PlumeCore/builder/')) throw new Error('Windows Builder guide must have indexable metadata and a canonical URL.');
 if (!welcomeHtml.includes('name="robots" content="noindex,follow"') || !welcomeHtml.includes('rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/"')) throw new Error('Legacy welcome page must canonicalize to the public landing page.');
 new vm.Script(hub, { filename: 'hub/app.js' });
-if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.85') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.85.');
+new vm.Script(videoApp, { filename: 'video/app.js' });
+if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.86') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.85.');
 if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
 if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
@@ -41,7 +45,7 @@ if (!hubVersion || !hubHtml.includes(`WEB ${hubVersion}`) || !hubHtml.includes(`
 for (const token of ['signInWithOAuth', "provider: 'google'", "from('plumecore_projects')", 'PlumeCoreBrowser', "  $$('.nav-item').forEach", 'scanProjectAutosaves', 'getAllKeys', 'recoveredFromAutosave', 'PROJECT_RENAME_CHANNEL', 'renameProject(projectId,name)', 'existing.updatedAt = data.exportedAt || existing.updatedAt', '__PLUME_HUB_APP_READY__', 'DEFAULT_SUPABASE_CONFIG', "storageKey: 'plumecore-hub-auth-token'", 'authErrorMessage', "new URL('./', location.href).href", ".eq('user_id',state.user.id)"]) {
   if (!hub.includes(token)) throw new Error(`Hub missing integration or recovery feature: ${token}`);
 }
-for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"', 'data-view="settings"']) {
+for (const token of ['data-view="projects"', 'data-view="engine"', 'data-view="studio"', 'data-view="storage"', 'data-view="export"', 'data-view="cloud"', 'data-view="settings"']) {
   if (!hubHtml.includes(token)) throw new Error(`Hub navigation item missing: ${token}`);
 }
 if (/data-view="templates"|id="view-templates"|templateGrid|loadTemplateCatalog|createProjectFromTemplate/.test(hubHtml + hub)) throw new Error('Template library code must be fully removed from Hub.');
@@ -72,8 +76,14 @@ if (hub.includes("prompt('輸入要顯示的匿名名稱")) throw new Error('Ano
 if (/state\.user\?\.email|user_metadata\?\.full_name|user_metadata\?\.name|Google 帳號已連接/.test(accountRenderer)) throw new Error('Signed-in Hub UI must not expose Google profile names or email addresses.');
 console.log('PASS: Stable Hub core, anonymous account display, Google OAuth, cloud sync and RLS.');
 
-if (hubHtml.includes('name="newProjectEngineType"') || hub.includes('newProjectEngineType') || !hubHtml.includes('房間設定') || !hubHtml.includes('每個房間選擇 2D 或 3D')) throw new Error('New projects must use room-level 2D/3D selection, not a project-wide engine-type picker.');
-for (const token of ['function engineType(project)', 'function engineLabel(project)', "engineType:'2d'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
-  if (!hub.includes(token)) throw new Error('Hub project engine-type routing or persistence is missing: ' + token);
+if (!hubHtml.includes('id="view-studio"') || !hubHtml.includes('data-view="studio"') || !hubHtml.includes('PlumeCore Studio')) throw new Error('Hub must expose PlumeCore Studio as an independent sidebar workspace.');
+if (!hubHtml.includes('name="projectType"') || !hubHtml.includes('value="game"') || !hubHtml.includes('value="video"')) throw new Error('New project dialog must offer Game Engine and Video Editing project types.');
+for (const token of ['function projectType(project)', 'function engineType(project)', 'function engineLabel(project)', 'projectType:type', "const isVideo=projectType(project)==='video'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
+  if (!hub.includes(token)) throw new Error('Hub project type routing or legacy game persistence is missing: ' + token);
 }
-if (!hub.includes("$('#inspectorEngine').textContent = p ? 'PlumeCore（房間式 2D／3D）' : 'PlumeCore'")) throw new Error('Project Inspector must display the selected engine.');
+if (!hub.includes("$('#inspectorEngine').textContent = p ? (isVideo ? '影片剪輯 · PlumeCore Video' : '遊戲引擎 · PlumeCore') : '—'")) throw new Error('Project Inspector must display the selected project purpose.');
+if (!videoHtml.includes('id="mediaInput"') || !videoHtml.includes('id="timelineTrack"') || !videoHtml.includes('id="clipStart"') || !videoHtml.includes('id="clipEnd"')) throw new Error('PlumeCore Video must expose media import, timeline and trim controls.');
+for (const token of ['PlumeCoreVideoProjects', 'async function importFiles', 'function applyTrim()', 'function moveSelected(offset)', 'async function saveProject()']) {
+  if (!videoApp.includes(token)) throw new Error('PlumeCore Video missing local editing feature: ' + token);
+}
+if (!videoCss.includes('.timeline-track') || !videoCss.includes('.preview-stage')) throw new Error('PlumeCore Video workspace styles are missing.');

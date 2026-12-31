@@ -36,7 +36,7 @@ if (!builderHtml.includes('name="robots" content="index,follow"') || !builderHtm
 if (!welcomeHtml.includes('name="robots" content="noindex,follow"') || !welcomeHtml.includes('rel="canonical" href="https://kyle20130422-hash.github.io/PlumeCore/"')) throw new Error('Legacy welcome page must canonicalize to the public landing page.');
 new vm.Script(hub, { filename: 'hub/app.js' });
 new vm.Script(videoApp, { filename: 'video/app.js' });
-if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.86') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.85.');
+if (!webVersion || cacheVersion !== webVersion || webVersion !== '1.4.87') throw new Error('Service worker cache version must match current PlumeCore Web version 1.4.85.');
 if (!hubHtml.includes('src="../editor/assets/plumecore.svg"') || hubHtml.includes('src="../editor/assets/plumecore.png"')) throw new Error('Hub brand must use the current PlumeCore SVG logo.');
 if (!welcomeHtml.includes('src="editor/assets/plumecore.svg"') || welcomeHtml.includes('src="editor/assets/plumecore.png"')) throw new Error('Welcome page must use the current PlumeCore SVG logo.');
 if (!manifest.icons?.some(icon => icon.src.endsWith('plumecore.svg')) || manifest.icons.some(icon => icon.src.endsWith('plumecore.png'))) throw new Error('PWA must use the current SVG logo only.');
@@ -87,6 +87,10 @@ for (const token of ['function projectType(project)', 'function engineType(proje
 }
 if (!hub.includes("$('#inspectorEngine').textContent = p ? (isVideo ? '影片剪輯 · PlumeCore Video' : '遊戲引擎 · PlumeCore') : '—'")) throw new Error('Project Inspector must display the selected project purpose.');
 if (!videoHtml.includes('id="mediaInput"') || !videoHtml.includes('id="timelineTrack"') || !videoHtml.includes('id="clipStart"') || !videoHtml.includes('id="clipEnd"')) throw new Error('PlumeCore Video must expose media import, timeline and trim controls.');
+if (!videoHtml.includes('id="timelineRuler"') || !videoHtml.includes('id="timelineTracks"') || !videoHtml.includes('id="clipPosition"') || !videoHtml.includes('id="clipVolume"')) throw new Error('Video 0.2 must expose the multi-track timeline, clip position and audio volume controls.');
+for (const token of ['function beginClipDrag(event)', 'function finishClipDrag(event)', 'function applyVolume()', 'schemaVersion: 2', 'trackId: track.id', 'startTime: trackEnd(track.id)']) {
+  if (!videoApp.includes(token)) throw new Error('PlumeCore Video multi-track editing is missing: ' + token);
+}
 for (const token of ['PlumeCoreVideoProjects', 'async function importFiles', 'function applyTrim()', 'function moveSelected(offset)', 'async function saveProject()']) {
   if (!videoApp.includes(token)) throw new Error('PlumeCore Video missing local editing feature: ' + token);
 }

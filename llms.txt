@@ -260,11 +260,18 @@ AI engine tools:
 - Browser HTTPS to local Ollama may require Chrome loopback network permission and OLLAMA_ORIGINS to allow the website origin.
 
 ## Hub, storage and cloud
-- Hub manages projects, search/sort, JSON import/export, engine selection, project storage and export center.
+- PlumeCore Hub manages project search/sort, game-engine and video-editing project types, JSON import/export for game projects, local storage, account settings and publishing tools.
+- Legacy Hub projects without a projectType are treated as game-engine projects and continue opening in the PlumeCore game editor.
+- PlumeCore Studio is now a separate left-sidebar workspace entry. The entry exists; additional Studio tools and workflows are planned and are not yet implemented.
 - Local project storage uses browser IndexedDB and is scoped to the site/browser.
 - Google OAuth is provided through Supabase Auth. Cloud project rows use Row Level Security.
-- Cloud project upload/download is manual and user-initiated; it is not silent background overwrite.
-- Download JSON backups regularly. Clearing browser site data can remove local IndexedDB projects.
+- Game project cloud upload/download is manual and user-initiated; video projects and their media are not yet supported by cloud sync.
+- Download JSON backups regularly. Video project media is stored in the separate PlumeCoreVideoProjects IndexedDB database; clearing browser site data can remove projects and media.
+ 
+## PlumeCore Video 0.1.0
+- Video projects open the separate `/video/` workspace and can import browser-supported video, audio and image files.
+- Imported media Blobs and clip metadata are saved locally in IndexedDB. Clips can be selected, reordered, trimmed using in/out points, and previewed one by one.
+- The first editing foundation does not yet provide multi-track compositing, transitions, titles, effects, audio mixing, cloud sync, project media packaging or rendered video export. Do not describe these as implemented.
 
 ## Publishing
 - Single-file HTML5 export.

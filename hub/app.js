@@ -225,7 +225,7 @@
     const now=new Date().toISOString();
     const project={id:id(),name,description,projectType:type,engineType:'2d',createdAt:now,updatedAt:now,engineVersion:type==='game'?'12.6.23':'video-0.1.0'};
     state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true;
-    notify(type==='video'?\`已建立影片專案「${name}」。\`:\`已建立遊戲專案「${name}」。\`);
+    notify(type==='video'?`已建立影片專案「${name}」。`:`已建立遊戲專案「${name}」。`);
     openEditor(project.id);
   }
   function openEditor(projectId) {
@@ -236,7 +236,7 @@
     url.searchParams.set('project',project.id); url.searchParams.set('name',project.name);
     if(!isVideo) url.searchParams.set('engine',engineType(project));
     window.open(url.href,'_blank','noopener');
-    setStatus(isVideo?\`已開啟「${project.name}」影片剪輯工作區\`:\`已開啟「${project.name}」遊戲引擎\`);
+    setStatus(isVideo?`已開啟「${project.name}」影片剪輯工作區`:`已開啟「${project.name}」遊戲引擎`);
   }
   async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); if(!p)throw new Error('找不到專案。'); if(projectType(p)==='video')throw new Error('影片專案的素材封裝匯出尚未加入。'); const raw=await readProjectData(projectId); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }

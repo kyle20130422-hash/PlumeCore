@@ -43,12 +43,20 @@
       </section>
 
       <section class="panel timeline-panel">
-        <div class="panel-heading timeline-heading"><div><span class="eyebrow">EDIT TIMELINE</span><h2>時間軸</h2></div><div class="timeline-tools"><span id="clipCount">0 個片段</span><button class="btn btn-small" id="timelineImportButton">＋ 加入素材</button></div></div>
-        <div class="timeline-ruler"><span>片段順序</span><span id="timelineDuration">總長 00:00.0</span></div>
-        <div class="timeline-track" id="timelineTrack">
-          <div class="timeline-empty">匯入素材後，片段會出現在這裡。使用片段右側的箭頭調整順序。</div>
+        <div class="panel-heading timeline-heading"><div><span class="eyebrow">EDIT TIMELINE</span><h2>多軌時間軸</h2></div><div class="timeline-tools"><span id="clipCount">0 個片段</span><span id="timelineDuration">總長 00:00.0</span><button class="btn btn-small" id="timelineImportButton">＋ 加入素材</button></div></div>
+        <div class="track-toolbar">
+          <button class="btn btn-small" id="addVideoTrack">＋ 影片軌</button>
+          <button class="btn btn-small" id="addImageTrack">＋ 覆疊軌</button>
+          <button class="btn btn-small" id="addAudioTrack">＋ 音訊軌</button>
+          <span class="track-hint">拖曳片段可調整時間與軌道</span>
         </div>
-        <p class="timeline-note">目前支援本機素材匯入、片段排序、起訖裁切及逐段預覽；影片合成與輸出會在後續版本加入。</p>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-track" id="timelineTrack">
+            <div class="timeline-ruler" id="timelineRuler"></div>
+            <div class="timeline-tracks" id="timelineTracks"><div class="timeline-empty">匯入素材後，片段會出現在對應軌道。</div></div>
+          </div>
+        </div>
+        <p class="timeline-note">影片／圖片／音訊可分軌放置。拖曳片段可調整時間位置；音訊可獨立調整片段音量。即時多軌合成與成品輸出仍在開發中。</p>
       </section>
     </section>
 
@@ -63,12 +71,14 @@
         <div id="clipProperties" class="clip-properties-empty">選取時間軸片段以調整裁切範圍。</div>
         <div id="clipPropertiesForm" hidden>
           <div class="selected-clip-title" id="selectedClipName"></div>
-          <label class="property-field">起始時間（秒）<input id="clipStart" type="number" min="0" step="0.1"></label>
-          <label class="property-field">結束時間（秒）<input id="clipEnd" type="number" min="0" step="0.1"></label>
+          <label class="property-field">時間軸位置（秒）<input id="clipPosition" type="number" min="0" step="0.1"></label>
+          <label class="property-field">素材起點（秒）<input id="clipStart" type="number" min="0" step="0.1"></label>
+          <label class="property-field">素材終點（秒）<input id="clipEnd" type="number" min="0" step="0.1"></label>
           <div class="trim-summary" id="trimSummary"></div>
+          <label class="property-field audio-volume-field" id="audioVolumeField">片段音量 <input id="clipVolume" type="range" min="0" max="100" step="1"><span id="clipVolumeValue">100%</span></label>
           <div class="property-actions">
-            <button class="btn btn-small" id="moveLeftButton">向前移動</button>
-            <button class="btn btn-small" id="moveRightButton">向後移動</button>
+            <button class="btn btn-small" id="moveLeftButton">← 1 秒</button>
+            <button class="btn btn-small" id="moveRightButton">1 秒 →</button>
             <button class="btn btn-danger btn-small" id="removeClipButton">移除片段</button>
           </div>
         </div>

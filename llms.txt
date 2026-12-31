@@ -71,8 +71,8 @@ UI language selector: Traditional Chinese (zh-TW), English (en), Japanese (ja), 
 
 The shared i18n runtime is `editor/js/i18n.js`; it is included by the homepage, editor, Hub, guide and Builder. The IP country lookup uses `https://ipwho.is/` without an API key; the browser stores only the returned country code and lookup timestamp, not the returned IP or coordinates. The provider receives the visitor's network IP as part of the request.
 
-- PlumeCore Web: 1.4.86.
-- PlumeCore Hub Web: 1.4.37.
+- PlumeCore Web: 1.4.87.
+- PlumeCore Hub Web: 1.4.38.
 - PlumeCore Engine: 12.6.23. A unified editor with room-specific 2D Canvas and experimental 3D WebGL authoring modes.
 - PlumeCore3D: 0.6.0. This is an experimental Three.js r187 WebGL scene editor prototype, not a complete 3D game engine/runtime.
 - PlumeCore Builder: 0.1.3. Windows x64 local packaging utility.
@@ -269,9 +269,10 @@ AI engine tools:
 - Game project cloud upload/download is manual and user-initiated; video projects and their media are not yet supported by cloud sync.
 - Download JSON backups regularly. Video project media is stored in the separate PlumeCoreVideoProjects IndexedDB database; clearing browser site data can remove projects and media.
  
-## PlumeCore Video 0.1.0
+## PlumeCore Video 0.2.0
 - Video projects open the separate `/video/` workspace and can import browser-supported video, audio and image files.
-- Imported media Blobs and clip metadata are saved locally in IndexedDB. Clips can be selected, reordered, trimmed using in/out points, and previewed one by one.
+- Imported media Blobs, track definitions and clip metadata are saved locally in IndexedDB. The timeline has separate video, image-overlay and audio tracks; clips can be dragged to a timeline position or compatible track, trimmed with source in/out points, and assigned an individual audio volume (audio clips only). Existing 0.1.0 projects migrate automatically to the new track layout.
+- Preview currently plays the selected source clip. It is not yet a real-time composited preview of overlapping tracks.
 - The first editing foundation does not yet provide multi-track compositing, transitions, titles, effects, audio mixing, cloud sync, project media packaging or rendered video export. Do not describe these as implemented.
 
 ## Publishing

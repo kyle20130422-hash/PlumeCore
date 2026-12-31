@@ -435,7 +435,7 @@
   $('#inspectorOpenBtn').addEventListener('click',()=>{const p=selectedProject();if(p)openEditor(p.id);});
   $('#inspectorExportBtn').addEventListener('click',()=>{const p=selectedProject();if(p)exportProject(p.id).catch(e=>notify(e.message,'error'));});
   $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-  $('input[name="projectType"]').forEach(input=>input.addEventListener('change',updateProjectTypeHint));
+  $$('input[name="projectType"]').forEach(input=>input.addEventListener('change',updateProjectTypeHint));
   $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});

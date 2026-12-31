@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11161b">
+  <meta name="robots" content="noindex,follow">
+  <title>PlumeCore Video</title>
+  <link rel="icon" href="../editor/assets/plumecore.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../editor/js/i18n.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../hub/"><span class="brand-mark">PC</span><span><b>PLUMECORE</b><small>VIDEO · 影片剪輯</small></span></a>
+    <div class="project-heading"><small>目前專案</small><strong id="projectName">我的影片專案</strong></div>
+    <div class="top-actions">
+      <label class="btn btn-primary import-button">＋ 匯入素材<input id="mediaInput" type="file" accept="video/*,audio/*,image/*" multiple hidden></label>
+      <button class="btn" id="saveButton">儲存專案</button>
+      <a class="btn" href="../hub/">返回 Hub</a>
+    </div>
+  </header>
+
+  <main class="editor-layout">
+    <section class="main-column">
+      <section class="panel preview-panel">
+        <div class="panel-heading"><div><span class="eyebrow">PREVIEW</span><h1>影片預覽</h1></div><span class="preview-format">預覽視窗</span></div>
+        <div class="preview-stage" id="previewStage">
+          <video id="previewVideo" controls playsinline hidden></video>
+          <audio id="previewAudio" controls hidden></audio>
+          <img id="previewImage" alt="目前選取的圖片素材" hidden>
+          <div class="preview-empty" id="previewEmpty"><div class="preview-empty-mark">PC</div><b>尚未加入素材</b><span>匯入影片、音訊或圖片，即可開始建立時間軸。</span></div>
+        </div>
+        <div class="preview-controls">
+          <div class="transport">
+            <button class="transport-button" id="previousButton" title="上一段" aria-label="上一段">|◀</button>
+            <button class="transport-button play-button" id="playButton">播放</button>
+            <button class="transport-button" id="nextButton" title="下一段" aria-label="下一段">▶|</button>
+          </div>
+          <span class="time-readout" id="timeReadout">00:00.0 / 00:00.0</span>
+          <span class="save-state" id="saveState">本機專案</span>
+        </div>
+      </section>
+
+      <section class="panel timeline-panel">
+        <div class="panel-heading timeline-heading"><div><span class="eyebrow">EDIT TIMELINE</span><h2>時間軸</h2></div><div class="timeline-tools"><span id="clipCount">0 個片段</span><button class="btn btn-small" id="timelineImportButton">＋ 加入素材</button></div></div>
+        <div class="timeline-ruler"><span>片段順序</span><span id="timelineDuration">總長 00:00.0</span></div>
+        <div class="timeline-track" id="timelineTrack">
+          <div class="timeline-empty">匯入素材後，片段會出現在這裡。使用片段右側的箭頭調整順序。</div>
+        </div>
+        <p class="timeline-note">目前支援本機素材匯入、片段排序、起訖裁切及逐段預覽；影片合成與輸出會在後續版本加入。</p>
+      </section>
+    </section>
+
+    <aside class="side-column">
+      <section class="panel media-panel">
+        <div class="panel-heading"><div><span class="eyebrow">MEDIA BIN</span><h2>素材庫</h2></div><span class="count-tag" id="mediaCount">0</span></div>
+        <div class="media-list" id="mediaList"><div class="empty-list">尚無素材</div></div>
+      </section>
+
+      <section class="panel properties-panel">
+        <div class="panel-heading"><div><span class="eyebrow">CLIP INSPECTOR</span><h2>片段屬性</h2></div></div>
+        <div id="clipProperties" class="clip-properties-empty">選取時間軸片段以調整裁切範圍。</div>
+        <div id="clipPropertiesForm" hidden>
+          <div class="selected-clip-title" id="selectedClipName"></div>
+          <label class="property-field">起始時間（秒）<input id="clipStart" type="number" min="0" step="0.1"></label>
+          <label class="property-field">結束時間（秒）<input id="clipEnd" type="number" min="0" step="0.1"></label>
+          <div class="trim-summary" id="trimSummary"></div>
+          <div class="property-actions">
+            <button class="btn btn-small" id="moveLeftButton">向前移動</button>
+            <button class="btn btn-small" id="moveRightButton">向後移動</button>
+            <button class="btn btn-danger btn-small" id="removeClipButton">移除片段</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="local-note">
+        <b>本機儲存</b>
+        <p>專案與匯入的媒體檔會保存在目前瀏覽器的 IndexedDB。清除網站資料可能會刪除這些內容，請保留原始素材備份。</p>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

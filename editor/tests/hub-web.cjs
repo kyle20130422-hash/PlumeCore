@@ -82,6 +82,7 @@ if (!hub.includes("$$('input[name=\"projectType\"]').forEach")) throw new Error(
 if (!hub.includes("window.open('about:blank','_blank')") || !hub.includes('openEditor(project.id, launchWindow)') || !hub.includes('launchWindow.location.replace(url.href)')) throw new Error('New project launch must reserve a browser tab synchronously before IndexedDB writes.');
 if (!hub.includes("new URL(isVideo?'video/':'editor/index.html',baseUrl)")) throw new Error('Game and video projects must route to distinct absolute workspace paths.');
 
+if (!hub.includes("startsWith('video-')")) throw new Error('Hub must recover video projects from the persisted video workspace version marker.');
 for (const token of ['function projectType(project)', 'function engineType(project)', 'function engineLabel(project)', 'projectType:type', "const isVideo=projectType(project)==='video'", "url.searchParams.set('engine',engineType(project))", "data.engineType === '3d'"]) {
   if (!hub.includes(token)) throw new Error('Hub project type routing or legacy game persistence is missing: ' + token);
 }

@@ -615,7 +615,30 @@
     ['向前移動','Move Earlier','前へ移動','앞으로 이동'],
     ['向後移動','Move Later','後ろへ移動','뒤로 이동'],
     ['移除片段','Remove Clip','クリップを削除','클립 제거'],
-    ['影片合成與輸出會在後續版本加入。','Video compositing and export will be added in a future version.','動画の合成と書き出しは今後のバージョンで追加されます。','동영상 합성 및 내보내기는 향후 버전에 추가됩니다.']
+
+    ['多軌時間軸','Multi-track timeline','マルチトラックタイムライン','멀티트랙 타임라인'],
+    ['影片軌','Video track','ビデオトラック','비디오 트랙'],
+    ['覆疊軌','Overlay track','オーバーレイトラック','오버레이 트랙'],
+    ['音訊軌','Audio track','オーディオトラック','오디오 트랙'],
+    ['影片軌道','Video track','ビデオトラック','비디오 트랙'],
+    ['覆疊軌道','Overlay track','オーバーレイトラック','오버레이 트랙'],
+    ['音訊軌道','Audio track','オーディオトラック','오디오 트랙'],
+    ['軌道','Track','トラック','트랙'],
+    ['拖曳片段可調整時間與軌道','Drag clips to change their time and track','クリップをドラッグして時間とトラックを変更','클립을 드래그해 시간과 트랙 변경'],
+    ['拖曳片段到此軌道','Drag a clip to this track','クリップをこのトラックにドラッグ','이 트랙으로 클립 드래그'],
+    ['此素材類型不能放在這條軌道。','This media type cannot be placed on this track.','このメディア形式はこのトラックに配置できません。','이 미디어 유형은 이 트랙에 배치할 수 없습니다.'],
+    ['時間軸位置（秒）','Timeline position (seconds)','タイムライン位置（秒）','타임라인 위치(초)'],
+    ['素材起點（秒）','Source in point (seconds)','素材の開始位置（秒）','소스 시작 지점(초)'],
+    ['素材終點（秒）','Source out point (seconds)','素材の終了位置（秒）','소스 종료 지점(초)'],
+    ['片段音量','Clip volume','クリップ音量','클립 볼륨'],
+    ['已新增','Added','追加しました','추가됨'],
+    ['總長','Total duration','合計時間','총 길이'],
+    ['素材起點','Source in','素材開始','소스 시작'],
+    ['素材終點','Source out','素材終了','소스 끝'],
+    ['保留：','Kept: ','保持：','유지: '],
+    ['原始：','Original: ','元の長さ：','원본: '],
+    ['時間軸：','Timeline: ','タイムライン：','타임라인: ']
+,    ['影片合成與輸出會在後續版本加入。','Video compositing and export will be added in a future version.','動画の合成と書き出しは今後のバージョンで追加されます。','동영상 합성 및 내보내기는 향후 버전에 추가됩니다.']
   ];
 
   const DICT = Object.create(null);

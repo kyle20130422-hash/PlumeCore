@@ -16,8 +16,9 @@
   function notify(message, type = '') { const node = $('#toast'); node.textContent = message; node.className = `toast show ${type}`.trim(); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => node.className = 'toast', 3200); }
   function setStatus(message) { $('#statusText').textContent = message; }
   function dateLabel(value) { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未修改'; }
+  function projectType(project) { return project?.projectType === 'video' ? 'video' : 'game'; }
   function engineType(project) { return project?.engineType === '3d' ? '3d' : '2d'; }
-  function engineLabel(project) { return engineType(project) === '3d' ? 'PlumeCore · 舊版 3D 專案' : 'PlumeCore · 房間式 2D／3D'; }
+  function engineLabel(project) { return projectType(project) === 'video' ? 'PlumeCore Video · 影片剪輯' : 'PlumeCore · 遊戲引擎'; }
   function id() { return crypto.randomUUID ? crypto.randomUUID() : `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
 
   function openDb(name, version, storeName) {
@@ -66,7 +67,10 @@
       console.warn('Hub 專案索引讀取失敗，改用引擎存檔重建。', error);
     }
     const byId = new Map(saved.filter(p => p && p.id).map(p => [String(p.id), p]));
-    for (const project of byId.values()) if (project.engineType !== '3d') project.engineType = '2d';
+    for (const project of byId.values()) {
+      project.projectType = project.projectType === 'video' ? 'video' : 'game';
+      if (project.projectType === 'game' && project.engineType !== '3d') project.engineType = '2d';
+    }
     let recoveredCount = 0;
     try {
       const records = await scanProjectAutosaves();
@@ -91,7 +95,8 @@
               description: '由瀏覽器引擎自動存檔重建',
               createdAt: data.exportedAt || new Date().toISOString(),
               updatedAt: data.exportedAt || new Date().toISOString(),
-              engineVersion: '12.2.9',
+              engineVersion: '12.6.23',
+              projectType: 'game',
               engineType: data.engineType === '3d' ? '3d' : '2d',
               recoveredFromAutosave: true
             });
@@ -127,16 +132,18 @@
     if (!project || !name) return false;
     project.name = name;
     project.updatedAt = new Date().toISOString();
-    // Keep the engine JSON in sync so exports and editor restores use the new name.
-    try {
-      const raw = await readProjectData(projectId);
-      if (raw) {
-        const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        data.name = name;
-        data.exportedAt = project.updatedAt;
-        await writeProjectData(projectId, data);
-      }
-    } catch (error) { console.warn('專案名稱已更新，但引擎存檔名稱同步失敗：', error); }
+    // Game projects mirror the Hub name into the engine autosave. Video project data lives in its own store.
+    if (projectType(project) === 'game') {
+      try {
+        const raw = await readProjectData(projectId);
+        if (raw) {
+          const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          data.name = name;
+          data.exportedAt = project.updatedAt;
+          await writeProjectData(projectId, data);
+        }
+      } catch (error) { console.warn('專案名稱已更新，但引擎存檔名稱同步失敗：', error); }
+    }
     await saveProjects();
     PROJECT_RENAME_CHANNEL?.postMessage({ type: 'rename-project', projectId, name });
     notify(`專案已重新命名為「${name}」。`);
@@ -145,7 +152,7 @@
   function setView(name) {
     $$('.nav-item').forEach(b => b.classList.toggle('active',b.dataset.view===name));
     $$('.view').forEach(v => v.classList.toggle('active',v.id===`view-${name}`));
-    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案'})[name] || '專案管理';
+    $('#crumbTitle').textContent = ({projects:'專案管理',engine:'引擎庫',studio:'PlumeCore Studio',storage:'JSON 存放區',export:'匯出中心',cloud:'雲端專案',settings:'設定'})[name] || '專案管理';
     if (name === 'cloud') refreshCloud().catch(e => notify(e.message,'error'));
     updateInspector();
   }
@@ -162,12 +169,15 @@
     if (!$('#inspectorProjectName')) return;
     $('#inspectorProjectName').textContent = p ? p.name : '尚未選取專案';
     $('#inspectorProjectDescription').textContent = p ? (p.description || '尚未填寫專案簡介。') : '從專案清單選取項目，查看資訊與快速操作。';
-    $('#inspectorEngine').textContent = p ? 'PlumeCore（房間式 2D／3D）' : 'PlumeCore';
-    $('#inspectorVersion').textContent = p ? '2D 12.6.15 · 3D 0.4.2' : 'v12.6.15';
+    const isVideo = p && projectType(p) === 'video';
+    $('#inspectorEngine').textContent = p ? (isVideo ? '影片剪輯 · PlumeCore Video' : '遊戲引擎 · PlumeCore') : '—';
+    $('#inspectorVersion').textContent = p ? (isVideo ? 'Video 0.1.0' : 'Engine 12.6.23') : '—';
     $('#inspectorUpdated').textContent = p ? dateLabel(p.updatedAt) : '—';
     $('#inspectorSaveState').textContent = p ? (p.cloudAt ? '已同步雲端' : '本機 IndexedDB') : '—';
+    $('#inspectorOpenBtn').textContent = isVideo ? '開啟剪輯器' : '開啟引擎';
     $('#inspectorOpenBtn').disabled = !p;
-    $('#inspectorExportBtn').disabled = !p;
+    $('#inspectorExportBtn').disabled = !p || isVideo;
+    $('#inspectorExportBtn').title = isVideo ? '影片專案封裝匯出尚未加入' : '匯出 JSON';
   }
     function visibleProjects() {
     const q = $('#projectSearch').value.trim().toLocaleLowerCase(), sort = $('#projectSort').value;
@@ -198,22 +208,39 @@
   }
     function projectMenu(projectId,anchor) {
     const p = state.projects.find(x=>x.id===projectId); if (!p) return;
-    const choice = prompt(`專案：${p.name}\n輸入 1 匯出 JSON、2 重新命名、3 同步到雲端、4 從 Hub 清單移除`,'1');
-    if (choice==='1') exportProject(projectId).catch(e=>notify(e.message,'error'));
-    if (choice==='2') { const name=prompt('新的專案名稱：',p.name); if(name?.trim())renameProject(projectId,name).catch(e=>notify(e.message,'error')); }
-    if (choice==='3') syncProject(projectId).catch(e=>notify(e.message,'error'));
-    if (choice==='4' && confirm('從 Hub 清單移除？瀏覽器中既有的引擎存檔不會被刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId); if(state.selectedProjectId===projectId)state.selectedProjectId=state.projects[0]?.id||null;saveProjects().catch(e=>notify(e.message,'error')); }
+    const isVideo = projectType(p) === 'video';
+    const promptText = isVideo
+      ? `專案：${p.name}\n輸入 1 重新命名、2 從 Hub 清單移除（影片素材只保存在此瀏覽器）`
+      : `專案：${p.name}\n輸入 1 匯出 JSON、2 重新命名、3 同步到雲端、4 從 Hub 清單移除`;
+    const choice = prompt(promptText, isVideo ? '1' : '1');
+    if (!isVideo && choice==='1') exportProject(projectId).catch(e=>notify(e.message,'error'));
+    if (choice===(isVideo?'1':'2')) { const name=prompt('新的專案名稱：',p.name); if(name?.trim())renameProject(projectId,name).catch(e=>notify(e.message,'error')); }
+    if (!isVideo && choice==='3') syncProject(projectId).catch(e=>notify(e.message,'error'));
+    if (choice===(isVideo?'2':'4') && confirm('從 Hub 清單移除？已儲存的專案媒體資料不會一併刪除。')) { state.projects=state.projects.filter(x=>x.id!==projectId); if(state.selectedProjectId===projectId)state.selectedProjectId=state.projects[0]?.id||null;saveProjects().catch(e=>notify(e.message,'error')); }
   }
   async function createProject() {
     const name=$('#newProjectName').value.trim(), description=$('#newProjectDescription').value.trim();
+    const type=$('input[name="projectType"]:checked')?.value === 'video' ? 'video' : 'game';
     if(!name){notify('請輸入專案名稱。','error');return;}
-    const project={id:id(),name,description,engineType:'2d',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),engineVersion:'12.6.15'};
-    state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true; notify(`已建立「${name}」專案；可在房間設定中選擇每個房間的 2D／3D 模式。`); openEditor(project.id);
+    const now=new Date().toISOString();
+    const project={id:id(),name,description,projectType:type,engineType:'2d',createdAt:now,updatedAt:now,engineVersion:type==='game'?'12.6.23':'video-0.1.0'};
+    state.projects.unshift(project); state.selectedProjectId=project.id; await saveProjects(); $('#modalBackdrop').hidden=true;
+    notify(type==='video'?\`已建立影片專案「${name}」。\`:\`已建立遊戲專案「${name}」。\`);
+    openEditor(project.id);
   }
-  function openEditor(projectId) { const project=state.projects.find(x=>x.id===projectId); if(!project)return; state.selectedProjectId=projectId; updateInspector(); const url=new URL('../editor/index.html',location.href); url.searchParams.set('project',project.id); url.searchParams.set('name',project.name); url.searchParams.set('engine',engineType(project)); window.open(url.href,'_blank','noopener'); setStatus(`已開啟「${project.name}」編輯器`); }
-  async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); const raw=await readProjectData(projectId); if(!p)throw new Error('找不到專案。'); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
+  function openEditor(projectId) {
+    const project=state.projects.find(x=>x.id===projectId); if(!project)return;
+    state.selectedProjectId=projectId; updateInspector();
+    const isVideo=projectType(project)==='video';
+    const url=new URL(isVideo?'../video/':'../editor/index.html',location.href);
+    url.searchParams.set('project',project.id); url.searchParams.set('name',project.name);
+    if(!isVideo) url.searchParams.set('engine',engineType(project));
+    window.open(url.href,'_blank','noopener');
+    setStatus(isVideo?\`已開啟「${project.name}」影片剪輯工作區\`:\`已開啟「${project.name}」遊戲引擎\`);
+  }
+  async function exportProject(projectId) { const p=state.projects.find(x=>x.id===projectId); if(!p)throw new Error('找不到專案。'); if(projectType(p)==='video')throw new Error('影片專案的素材封裝匯出尚未加入。'); const raw=await readProjectData(projectId); if(!raw)throw new Error('這個專案尚未在編輯器中儲存資料。請先開啟並儲存一次。'); downloadJson(JSON.parse(raw),`${p.name}.json`); }
   function downloadJson(data,filename) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'12.2.9',engineType:data.engineType==='3d'?'3d':'2d'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」· ${engineType(project)==='3d'?'3D':'2D'} 專案。`); }
+  async function importProject(file) { const data=JSON.parse(await file.text()); if(!data||!Array.isArray(data.objects))throw new Error('JSON 不符合 PlumeCore 專案格式。'); const project={id:id(),name:String(data.name||file.name.replace(/\.json$/i,'')),description:'由 JSON 匯入',createdAt:new Date().toISOString(),updatedAt:data.exportedAt||new Date().toISOString(),engineVersion:'12.6.23',projectType:'game',engineType:data.engineType==='3d'?'3d':'2d'}; await writeProjectData(project.id,data);state.projects.unshift(project);state.selectedProjectId=project.id;await saveProjects();notify(`已匯入「${project.name}」· ${engineType(project)==='3d'?'3D':'2D'} 專案。`); }
 
   function loadConfig() {
     state.config = DEFAULT_SUPABASE_CONFIG;
@@ -366,7 +393,7 @@
     node.querySelectorAll('[data-action="download"]').forEach(b=>b.addEventListener('click',()=>downloadCloudProject(b.closest('[data-id]').dataset.id).catch(e=>notify(e.message,'error'))));
   }
   async function syncProject(projectId) {
-    await needCloud();const p=state.projects.find(x=>x.id===projectId);if(!p)throw new Error('找不到本機專案。');const raw=await readProjectData(projectId);if(!raw)throw new Error('專案尚未產生編輯器存檔。請先開啟專案，儲存後再同步。');
+    await needCloud();const p=state.projects.find(x=>x.id===projectId);if(!p)throw new Error('找不到本機專案。');if(projectType(p)==='video')throw new Error('影片專案雲端同步尚未支援；影片素材目前保存在此瀏覽器。');const raw=await readProjectData(projectId);if(!raw)throw new Error('專案尚未產生編輯器存檔。請先開啟專案，儲存後再同步。');
     const data=JSON.parse(raw),payload={user_id:state.user.id,project_id:p.id,name:p.name,description:p.description||'',engine_version:'12.2.15',project_data:data,updated_at:new Date().toISOString()};
     const {error}=await state.client.from('plumecore_projects').upsert(payload,{onConflict:'user_id,project_id'});if(error)throw error;p.cloudAt=payload.updated_at;p.updatedAt=payload.updated_at;await saveProjects();await refreshCloud();notify(`「${p.name}」已同步到雲端。`);setStatus('雲端同步完成');
   }
@@ -377,20 +404,22 @@
 
 下載將覆蓋此瀏覽器中的專案存檔，建議先匯出 JSON 備份。
 
-確定繼續？`))return;}if(!local){local={id:projectId,name:data.name,description:data.description||'',createdAt:new Date().toISOString(),updatedAt:data.updated_at,engineVersion:'12.2.9',engineType:downloadedEngineType,cloudAt:data.updated_at};state.projects.unshift(local);}else{local.name=data.name;local.description=data.description||'';local.engineType=downloadedEngineType;local.updatedAt=data.updated_at;local.cloudAt=data.updated_at;}
+確定繼續？`))return;}if(!local){local={id:projectId,name:data.name,description:data.description||'',createdAt:new Date().toISOString(),updatedAt:data.updated_at,engineVersion:'12.6.23',projectType:'game',engineType:downloadedEngineType,cloudAt:data.updated_at};state.projects.unshift(local);}else{local.name=data.name;local.description=data.description||'';local.projectType='game';local.engineType=downloadedEngineType;local.updatedAt=data.updated_at;local.cloudAt=data.updated_at;}
     await writeProjectData(projectId,data.project_data);await saveProjects();notify(`「${data.name}」已下載到本機。`);setStatus('已從雲端還原專案');
   }
   async function exportAll() { const out=[];for(const p of state.projects){let data=null;const raw=await readProjectData(p.id);if(raw)try{data=JSON.parse(raw)}catch(_){}out.push({meta:p,data});}downloadJson({format:'PlumeCore.HubExport',version:1,projects:out},'PlumeCore-Projects-Backup.json'); }
 
-  function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
+  function updateProjectTypeHint(){const type=$('input[name="projectType"]:checked')?.value;$('#projectTypeHint').textContent=type==='video'?'影片專案會開啟 PlumeCore Video；素材保存在此瀏覽器，雲端同步與影片封裝匯出尚未支援。':'遊戲專案會開啟 PlumeCore 引擎；2D／3D 模式仍由各房間設定。';}
+  function openModal(){$('#newProjectName').value='我的 PlumeCore 專案';$('#newProjectDescription').value='';$('#newProjectTypeGame').checked=true;updateProjectTypeHint();$('#modalBackdrop').hidden=false;$('#newProjectName').focus();$('#newProjectName').select();}
   function closeModal(){$('#modalBackdrop').hidden=true;}
   $('#inspectorOpenBtn').addEventListener('click',()=>{const p=selectedProject();if(p)openEditor(p.id);});
   $('#inspectorExportBtn').addEventListener('click',()=>{const p=selectedProject();if(p)exportProject(p.id).catch(e=>notify(e.message,'error'));});
   $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  $('input[name="projectType"]').forEach(input=>input.addEventListener('change',updateProjectTypeHint));
   $('#newProjectBtn').addEventListener('click',openModal);$('#emptyCreateBtn').addEventListener('click',openModal);$('#modalClose').addEventListener('click',closeModal);$('#modalCancel').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#modalCreate').addEventListener('click',()=>createProject().catch(e=>notify(e.message,'error')));$('#newProjectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject().catch(err=>notify(err.message,'error'))});
   $('#projectSearch').addEventListener('input',renderProjects);$('#projectSort').addEventListener('change',renderProjects);$('#refreshBtn').addEventListener('click',()=>loadProjects().then(()=>notify('專案清單已更新。')).catch(e=>notify(e.message,'error')));
   $('#importProjectBtn').addEventListener('click',()=>$('#importProjectFile').click());$('#importProjectFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importProject(f).catch(err=>notify(err.message,'error'));e.target.value=''});
-  $('#launchEngineBtn').addEventListener('click',()=>state.projects[0]?openEditor(state.projects[0].id):openModal());$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
+  $('#launchEngineBtn').addEventListener('click',()=>{const game=state.projects.find(p=>projectType(p)==='game');if(game)openEditor(game.id);else{openModal();$('#newProjectTypeGame').checked=true;updateProjectTypeHint();}});$('#exportAllBtn').addEventListener('click',()=>exportAll().catch(e=>notify(e.message,'error')));
   $('#accountAction').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#cloudLoginBtn').addEventListener('click',()=>login().catch(e=>notify(authErrorMessage(e),'error')));$('#editAnonymousNameBtn').addEventListener('click',openAnonymousNameEditor);$('#topEditAnonymousNameBtn').addEventListener('click',openAnonymousNameEditor);$('#anonymousNameClose').addEventListener('click',closeAnonymousNameEditor);$('#anonymousNameCancel').addEventListener('click',closeAnonymousNameEditor);$('#anonymousNameModal').addEventListener('click',e=>{if(e.target===$('#anonymousNameModal'))closeAnonymousNameEditor()});$('#anonymousNameSave').addEventListener('click',()=>saveAnonymousName().catch(e=>notify(e.message,'error')));$('#anonymousNameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveAnonymousName().catch(err=>notify(err.message,'error'));}if(e.key==='Escape')closeAnonymousNameEditor();});$('#refreshCloudBtn').addEventListener('click',()=>refreshCloud().then(()=>notify('雲端清單已更新。')).catch(e=>notify(authErrorMessage(e),'error')));
   window.__PLUME_HUB_APP_READY__ = true;
 
